@@ -81,8 +81,10 @@
     <!-- 0. 타이틀 로비 화면 오버레이 -->
     <div id="lobby-screen" class="absolute inset-0 bg-slate-950 z-[90] flex flex-col justify-between p-5 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.14),transparent_55%)]">
       <div class="flex items-center justify-between text-[10px] font-mono-num text-slate-400">
-        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">BUILD // LOCAL-SAVE</span>
-        <span>QUARANTINE ZONE 09</span>
+        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.0 // LOCAL-SAVE</span>
+        <button onclick="openPatchNoteModal()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 font-sans font-black text-[10px] transition">
+          📋 패치노트
+        </button>
       </div>
 
       <div class="text-center space-y-3 my-auto">
@@ -326,6 +328,20 @@
     </div>
   </div>
 
+  <!-- 모달: 패치노트 -->
+  <div id="patch-note-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4 z-[96]">
+    <div class="w-full max-w-md bg-slate-900 border-2 border-amber-500/60 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85dvh]">
+      <div class="bg-slate-950 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between shrink-0">
+        <div>
+          <div class="text-[10px] font-mono-num text-amber-400 font-bold">UPDATE LOGS // SECTOR-09</div>
+          <h3 class="text-sm font-black text-white">📋 패치노트</h3>
+        </div>
+        <button onclick="closeModal('patch-note-modal')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">닫기</button>
+      </div>
+      <div id="patch-note-body" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+    </div>
+  </div>
+
   <script>
     // ==========================================
     // 0. 전역 상태 및 저장·클라우드 설정 최상단 선언 (TDZ 방지)
@@ -480,51 +496,51 @@
     // ==========================================
     const RECIPES = [
       // 재료 가공
-      { id: 'r_plank', cat: 'MATERIAL', result: '소나무 판자', count: 2, materials: { '소나무 통나무': 2 } },
-      { id: 'r_cloth', cat: 'MATERIAL', result: '두꺼운 천', count: 1, materials: { '식물 섬유': 3 } },
-      { id: 'r_ingot', cat: 'MATERIAL', result: '철 주괴', count: 1, materials: { '철광석': 2, '고철': 1 } },
-      { id: 'r_steel', cat: 'MATERIAL', result: '강철판', count: 1, materials: { '철 주괴': 3, '고철': 2 } },
-      { id: 'r_pcb', cat: 'MATERIAL', result: '전자회로 기판', count: 1, materials: { '구리 배선': 2, '고무 부품': 2 } },
-      { id: 'r_titanium', cat: 'MATERIAL', result: '티타늄 합금', count: 1, materials: { '강철판': 2, '전자회로 기판': 1 } },
+      { id: 'r_plank', unlockLv: 1, cat: 'MATERIAL', result: '소나무 판자', count: 2, materials: { '소나무 통나무': 2 } },
+      { id: 'r_cloth', unlockLv: 1, cat: 'MATERIAL', result: '두꺼운 천', count: 1, materials: { '식물 섬유': 3 } },
+      { id: 'r_ingot', unlockLv: 2, cat: 'MATERIAL', result: '철 주괴', count: 1, materials: { '철광석': 2, '고철': 1 } },
+      { id: 'r_steel', unlockLv: 5, cat: 'MATERIAL', result: '강철판', count: 1, materials: { '철 주괴': 3, '고철': 2 } },
+      { id: 'r_pcb', unlockLv: 6, cat: 'MATERIAL', result: '전자회로 기판', count: 1, materials: { '구리 배선': 2, '고무 부품': 2 } },
+      { id: 'r_titanium', unlockLv: 9, cat: 'MATERIAL', result: '티타늄 합금', count: 1, materials: { '강철판': 2, '전자회로 기판': 1 } },
 
       // 회복 & 탄약
-      { id: 'r_bandage', cat: 'CONSUMABLE', result: '붕대', count: 2, materials: { '두꺼운 천': 2 } },
-      { id: 'r_stew', cat: 'CONSUMABLE', result: '당근 스튜', count: 1, materials: { '식물 섬유': 2, '생수': 1 } },
-      { id: 'r_medkit', cat: 'CONSUMABLE', result: '구급상자', count: 1, materials: { '붕대': 2, '생수': 1, '두꺼운 천': 1 } },
-      { id: 'r_radaway', cat: 'CONSUMABLE', result: '방사능 해독제', count: 1, materials: { '생수': 2, '식물 섬유': 3, '고무 부품': 1 } },
-      { id: 'r_ammo_9', cat: 'AMMO', result: '9mm 실탄', count: 15, materials: { '고철': 2, '철 주괴': 1 } },
-      { id: 'r_ammo_12', cat: 'AMMO', result: '12게이지 산탄', count: 10, materials: { '고철': 2, '구리 배선': 1 } },
-      { id: 'r_ammo_556', cat: 'AMMO', result: '5.56mm NATO탄', count: 15, materials: { '철 주괴': 2, '고무 부품': 1 } },
-      { id: 'r_ammo_762', cat: 'AMMO', result: '7.62mm 철갑탄', count: 12, materials: { '강철판': 1, '철 주괴': 1 } },
+      { id: 'r_bandage', unlockLv: 1, cat: 'CONSUMABLE', result: '붕대', count: 2, materials: { '두꺼운 천': 2 } },
+      { id: 'r_stew', unlockLv: 2, cat: 'CONSUMABLE', result: '당근 스튜', count: 1, materials: { '식물 섬유': 2, '생수': 1 } },
+      { id: 'r_medkit', unlockLv: 4, cat: 'CONSUMABLE', result: '구급상자', count: 1, materials: { '붕대': 2, '생수': 1, '두꺼운 천': 1 } },
+      { id: 'r_radaway', unlockLv: 5, cat: 'CONSUMABLE', result: '방사능 해독제', count: 1, materials: { '생수': 2, '식물 섬유': 3, '고무 부품': 1 } },
+      { id: 'r_ammo_9', unlockLv: 1, cat: 'AMMO', result: '9mm 실탄', count: 15, materials: { '고철': 2, '철 주괴': 1 } },
+      { id: 'r_ammo_12', unlockLv: 3, cat: 'AMMO', result: '12게이지 산탄', count: 10, materials: { '고철': 2, '구리 배선': 1 } },
+      { id: 'r_ammo_556', unlockLv: 6, cat: 'AMMO', result: '5.56mm NATO탄', count: 15, materials: { '철 주괴': 2, '고무 부품': 1 } },
+      { id: 'r_ammo_762', unlockLv: 7, cat: 'AMMO', result: '7.62mm 철갑탄', count: 12, materials: { '강철판': 1, '철 주괴': 1 } },
 
       // 수리 키트
-      { id: 'r_rep_common', cat: 'REPAIR_KIT', result: '간이 수리 키트', count: 1, materials: { '고철': 3, '소나무 판자': 1 } },
-      { id: 'r_rep_uncommon', cat: 'REPAIR_KIT', result: '표준 공구 수리 키트', count: 1, materials: { '철 주괴': 2, '고무 부품': 1, '고철': 2 } },
-      { id: 'r_rep_rare', cat: 'REPAIR_KIT', result: '군용 정밀 수리 키트', count: 1, materials: { '강철판': 1, '전자회로 기판': 1, '고무 부품': 1 } },
-      { id: 'r_rep_relic', cat: 'REPAIR_KIT', result: '나노 합금 복원 키트', count: 1, materials: { '티타늄 합금': 1, '전자회로 기판': 2 } },
+      { id: 'r_rep_common', unlockLv: 1, cat: 'REPAIR_KIT', result: '간이 수리 키트', count: 1, materials: { '고철': 3, '소나무 판자': 1 } },
+      { id: 'r_rep_uncommon', unlockLv: 3, cat: 'REPAIR_KIT', result: '표준 공구 수리 키트', count: 1, materials: { '철 주괴': 2, '고무 부품': 1, '고철': 2 } },
+      { id: 'r_rep_rare', unlockLv: 6, cat: 'REPAIR_KIT', result: '군용 정밀 수리 키트', count: 1, materials: { '강철판': 1, '전자회로 기판': 1, '고무 부품': 1 } },
+      { id: 'r_rep_relic', unlockLv: 9, cat: 'REPAIR_KIT', result: '나노 합금 복원 키트', count: 1, materials: { '티타늄 합금': 1, '전자회로 기판': 2 } },
 
       // 무기
-      { id: 'r_spear', cat: 'WEAPON', result: '나무 창', count: 1, materials: { '소나무 통나무': 3 } },
-      { id: 'r_crowbar', cat: 'WEAPON', result: '쇠지렛대', count: 1, materials: { '철 주괴': 2, '두꺼운 천': 1 } },
-      { id: 'r_machete', cat: 'WEAPON', result: '마체테', count: 1, materials: { '철 주괴': 3, '소나무 판자': 2, '두꺼운 천': 2 } },
-      { id: 'r_sawmace', cat: 'WEAPON', result: '톱날 철퇴', count: 1, materials: { '강철판': 2, '철 주괴': 3, '고무 부품': 2 } },
-      { id: 'r_katana', cat: 'WEAPON', result: '카타나', count: 1, materials: { '티타늄 합금': 2, '강철판': 2, '두꺼운 천': 3 } },
-      { id: 'r_pipegun', cat: 'WEAPON', result: '사제 파이프 권총', count: 1, materials: { '고철': 4, '소나무 판자': 2, '고무 부품': 1 } },
-      { id: 'r_glock', cat: 'WEAPON', result: '글록 17', count: 1, materials: { '철 주괴': 4, '고무 부품': 2, '구리 배선': 1 } },
-      { id: 'r_shotgun', cat: 'WEAPON', result: '전술 산탄총', count: 1, materials: { '철 주괴': 5, '소나무 판자': 3, '고무 부품': 2 } },
-      { id: 'r_m16', cat: 'WEAPON', result: 'M16 돌격소총', count: 1, materials: { '강철판': 3, '전자회로 기판': 1, '고무 부품': 2 } },
-      { id: 'r_ak47', cat: 'WEAPON', result: 'AK-47', count: 1, materials: { '강철판': 3, '철 주괴': 4, '소나무 판자': 2 } },
-      { id: 'r_scar', cat: 'WEAPON', result: 'SCAR-L', count: 1, materials: { '티타늄 합금': 2, '강철판': 3, '전자회로 기판': 2 } },
+      { id: 'r_spear', unlockLv: 1, cat: 'WEAPON', result: '나무 창', count: 1, materials: { '소나무 통나무': 3 } },
+      { id: 'r_crowbar', unlockLv: 2, cat: 'WEAPON', result: '쇠지렛대', count: 1, materials: { '철 주괴': 2, '두꺼운 천': 1 } },
+      { id: 'r_machete', unlockLv: 3, cat: 'WEAPON', result: '마체테', count: 1, materials: { '철 주괴': 3, '소나무 판자': 2, '두꺼운 천': 2 } },
+      { id: 'r_sawmace', unlockLv: 6, cat: 'WEAPON', result: '톱날 철퇴', count: 1, materials: { '강철판': 2, '철 주괴': 3, '고무 부품': 2 } },
+      { id: 'r_katana', unlockLv: 9, cat: 'WEAPON', result: '카타나', count: 1, materials: { '티타늄 합금': 2, '강철판': 2, '두꺼운 천': 3 } },
+      { id: 'r_pipegun', unlockLv: 1, cat: 'WEAPON', result: '사제 파이프 권총', count: 1, materials: { '고철': 4, '소나무 판자': 2, '고무 부품': 1 } },
+      { id: 'r_glock', unlockLv: 3, cat: 'WEAPON', result: '글록 17', count: 1, materials: { '철 주괴': 4, '고무 부품': 2, '구리 배선': 1 } },
+      { id: 'r_shotgun', unlockLv: 4, cat: 'WEAPON', result: '전술 산탄총', count: 1, materials: { '철 주괴': 5, '소나무 판자': 3, '고무 부품': 2 } },
+      { id: 'r_m16', unlockLv: 6, cat: 'WEAPON', result: 'M16 돌격소총', count: 1, materials: { '강철판': 3, '전자회로 기판': 1, '고무 부품': 2 } },
+      { id: 'r_ak47', unlockLv: 7, cat: 'WEAPON', result: 'AK-47', count: 1, materials: { '강철판': 3, '철 주괴': 4, '소나무 판자': 2 } },
+      { id: 'r_scar', unlockLv: 10, cat: 'WEAPON', result: 'SCAR-L', count: 1, materials: { '티타늄 합금': 2, '강철판': 3, '전자회로 기판': 2 } },
 
       // 방어구 & 배낭
-      { id: 'r_rags', cat: 'ARMOR', result: '누더기 셔츠 세트', count: 1, materials: { '두꺼운 천': 3, '식물 섬유': 2 } },
-      { id: 'r_leather', cat: 'ARMOR', result: '강화 가죽 방어구', count: 1, materials: { '두꺼운 천': 4, '철 주괴': 2, '고무 부품': 1 } },
-      { id: 'r_tacvest', cat: 'ARMOR', result: '전술 방탄복', count: 1, materials: { '강철판': 2, '두꺼운 천': 5, '고무 부품': 2 } },
-      { id: 'r_swat', cat: 'ARMOR', result: 'SWAT 특수기동대 방어구', count: 1, materials: { '강철판': 4, '전자회로 기판': 1, '고무 부품': 3 } },
-      { id: 'r_powerarmor', cat: 'ARMOR', result: '케블라 파워 아머', count: 1, materials: { '티타늄 합금': 3, '강철판': 3, '전자회로 기판': 2 } },
-      { id: 'r_bag_c', cat: 'BACKPACK', result: '낡은 천 배낭', count: 1, materials: { '두꺼운 천': 3, '식물 섬유': 3 } },
-      { id: 'r_bag_u', cat: 'BACKPACK', result: '보강된 등산 배낭', count: 1, materials: { '두꺼운 천': 5, '철 주괴': 2, '고무 부품': 1 } },
-      { id: 'r_bag_r', cat: 'BACKPACK', result: '전술 몰리 백팩', count: 1, materials: { '강철판': 1, '두꺼운 천': 6, '고무 부품': 2 } }
+      { id: 'r_rags', unlockLv: 1, cat: 'ARMOR', result: '누더기 셔츠 세트', count: 1, materials: { '두꺼운 천': 3, '식물 섬유': 2 } },
+      { id: 'r_leather', unlockLv: 3, cat: 'ARMOR', result: '강화 가죽 방어구', count: 1, materials: { '두꺼운 천': 4, '철 주괴': 2, '고무 부품': 1 } },
+      { id: 'r_tacvest', unlockLv: 5, cat: 'ARMOR', result: '전술 방탄복', count: 1, materials: { '강철판': 2, '두꺼운 천': 5, '고무 부품': 2 } },
+      { id: 'r_swat', unlockLv: 7, cat: 'ARMOR', result: 'SWAT 특수기동대 방어구', count: 1, materials: { '강철판': 4, '전자회로 기판': 1, '고무 부품': 3 } },
+      { id: 'r_powerarmor', unlockLv: 10, cat: 'ARMOR', result: '케블라 파워 아머', count: 1, materials: { '티타늄 합금': 3, '강철판': 3, '전자회로 기판': 2 } },
+      { id: 'r_bag_c', unlockLv: 2, cat: 'BACKPACK', result: '낡은 천 배낭', count: 1, materials: { '두꺼운 천': 3, '식물 섬유': 3 } },
+      { id: 'r_bag_u', unlockLv: 5, cat: 'BACKPACK', result: '보강된 등산 배낭', count: 1, materials: { '두꺼운 천': 5, '철 주괴': 2, '고무 부품': 1 } },
+      { id: 'r_bag_r', unlockLv: 8, cat: 'BACKPACK', result: '전술 몰리 백팩', count: 1, materials: { '강철판': 1, '두꺼운 천': 6, '고무 부품': 2 } }
     ];
 
     // ==========================================
@@ -1868,10 +1884,86 @@
     }
 
     function useConsumableFromBag(bagIdx) {
-      const inst = state.backpack[bagIdx];
-      if (!inst) return;
+      if (!useConsumableFromContainer(state.backpack, bagIdx)) return;
+      closeModal('item-detail-modal');
+      if (!document.getElementById('quick-bag-modal').classList.contains('hidden')) {
+        renderQuickBagModalBody();
+      }
+      renderAll();
+    }
+
+    function equipItemFromContainer(container, idx, allowStorageFallback = false) {
+      const inst = container[idx];
+      if (!inst) return false;
       const info = ITEM_DB[inst.name];
-      if (!info || info.category !== 'CONSUMABLE') return;
+      if (!info) return false;
+
+      if (info.category === 'WEAPON') {
+        const prev = state.equippedWeapon;
+        state.equippedWeapon = inst;
+        container.splice(idx, 1);
+        if (prev) {
+          if (container.length < (container === state.backpack ? getMaxBackpackSlots() : state.storageCapacity)) {
+            container.push(prev);
+          } else if (allowStorageFallback && state.storage.length < state.storageCapacity) {
+            state.storage.push(prev);
+          } else {
+            state.backpack.push(prev);
+          }
+        }
+        addLog(`⚔️ 주무기 [${inst.name}]을(를) 장착했습니다.`, 'info');
+        return true;
+      }
+
+      if (info.category === 'ARMOR') {
+        const prev = state.equippedArmor;
+        state.equippedArmor = inst;
+        container.splice(idx, 1);
+        if (prev) {
+          if (container.length < (container === state.backpack ? getMaxBackpackSlots() : state.storageCapacity)) {
+            container.push(prev);
+          } else if (allowStorageFallback && state.storage.length < state.storageCapacity) {
+            state.storage.push(prev);
+          } else {
+            state.backpack.push(prev);
+          }
+        }
+        addLog(`🛡️ 방어구 [${inst.name}]을(를) 착용했습니다.`, 'info');
+        return true;
+      }
+
+      if (info.category === 'BACKPACK') {
+        const prev = state.equippedBackpack;
+        const newSlots = 10 + (info.bagSlots || 0);
+        const isFromBag = container === state.backpack;
+        const projectedBagCount = isFromBag ? (state.backpack.length - 1) : state.backpack.length;
+        if (projectedBagCount > newSlots) {
+          addLog('가방 내 물건이 많아 더 작은 배낭으로 교체할 수 없습니다!', 'warn');
+          return false;
+        }
+        state.equippedBackpack = inst;
+        container.splice(idx, 1);
+        if (prev) {
+          if (isFromBag) {
+            state.backpack.push(prev);
+          } else if (state.backpack.length < newSlots) {
+            state.backpack.push(prev);
+          } else if (state.storage.length < state.storageCapacity) {
+            state.storage.push(prev);
+          }
+        }
+        addLog(`🎒 배낭 [${inst.name}]을(를) 착용했습니다. (최대 ${newSlots}칸)`, 'info');
+        return true;
+      }
+
+      return false;
+    }
+
+    function useConsumableFromContainer(container, idx) {
+      const inst = container[idx];
+      if (!inst) return false;
+      const info = ITEM_DB[inst.name];
+      if (!info || info.category !== 'CONSUMABLE') return false;
 
       const maxHp = getMaxHp();
       if (info.healHp) state.hp = Math.min(maxHp, state.hp + info.healHp);
@@ -1881,50 +1973,28 @@
       }
       if (info.healRad) state.radiation = Math.max(0, Math.min(100, state.radiation + info.healRad));
 
-      consumeItemFromContainer(state.backpack, inst.name, 1);
+      consumeItemFromContainer(container, inst.name, 1);
       addLog(`💊 [${inst.name}]을(를) 사용했습니다.`, 'success');
-      closeModal('item-detail-modal');
-      if (!document.getElementById('quick-bag-modal').classList.contains('hidden')) {
-        renderQuickBagModalBody();
-      }
-      renderAll();
+      return true;
     }
 
     function equipItemFromBag(bagIdx) {
-      const inst = state.backpack[bagIdx];
-      if (!inst) return;
-      const info = ITEM_DB[inst.name];
-      if (!info) return;
-
-      if (info.category === 'WEAPON') {
-        const prev = state.equippedWeapon;
-        state.equippedWeapon = inst;
-        state.backpack.splice(bagIdx, 1);
-        if (prev) state.backpack.push(prev);
-        addLog(`⚔️ 주무기 [${inst.name}]을(를) 장착했습니다.`, 'info');
-      } else if (info.category === 'ARMOR') {
-        const prev = state.equippedArmor;
-        state.equippedArmor = inst;
-        state.backpack.splice(bagIdx, 1);
-        if (prev) state.backpack.push(prev);
-        addLog(`🛡️ 방어구 [${inst.name}]을(를) 착용했습니다.`, 'info');
-      } else if (info.category === 'BACKPACK') {
-        const prev = state.equippedBackpack;
-        const newSlots = 10 + (info.bagSlots || 0);
-        const projectedCount = state.backpack.length - 1 + (prev ? 1 : 0);
-        if (projectedCount > newSlots) {
-          addLog('가방 내 물건이 많아 더 작은 배낭으로 교체할 수 없습니다!', 'warn');
-          return;
-        }
-        state.equippedBackpack = inst;
-        state.backpack.splice(bagIdx, 1);
-        if (prev) state.backpack.push(prev);
-        addLog(`🎒 배낭 [${inst.name}]을(를) 착용했습니다. (최대 ${newSlots}칸)`, 'info');
-      }
-
+      if (!equipItemFromContainer(state.backpack, bagIdx, true)) return;
       closeModal('item-detail-modal');
       if (!document.getElementById('quick-bag-modal').classList.contains('hidden')) renderQuickBagModalBody();
       if (!document.getElementById('character-sheet-modal').classList.contains('hidden')) renderCharacterSheetBody();
+      renderAll();
+    }
+
+    function equipItemFromStorageDirect(storageIdx, ev) {
+      if (ev) ev.stopPropagation();
+      if (!equipItemFromContainer(state.storage, storageIdx, true)) return;
+      renderAll();
+    }
+
+    function useConsumableFromStorageDirect(storageIdx, ev) {
+      if (ev) ev.stopPropagation();
+      if (!useConsumableFromContainer(state.storage, storageIdx)) return;
       renderAll();
     }
 
@@ -2138,7 +2208,13 @@
             </div>
             <div class="grid grid-cols-2 gap-1.5">
               ${state.backpack.length
-                ? state.backpack.map((inst, idx) => renderItemChipHtml(inst, `onclick="openTransferConfirmModal('BAG_TO_STORAGE', ${idx})"`, `<span class="text-[9px] text-cyan-400 font-bold shrink-0">보관→</span>`)).join('')
+                ? state.backpack.map((inst, idx) => {
+                    const iInfo = ITEM_DB[inst.name];
+                    const quickAct = iInfo && ['WEAPON', 'ARMOR', 'BACKPACK'].includes(iInfo.category)
+                      ? `<button onclick="event.stopPropagation(); equipItemFromBag(${idx})" class="px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 text-[9px] font-black shrink-0">착용</button>`
+                      : `<span class="text-[9px] text-cyan-400 font-bold shrink-0">보관→</span>`;
+                    return renderItemChipHtml(inst, `onclick="openTransferConfirmModal('BAG_TO_STORAGE', ${idx})"`, quickAct);
+                  }).join('')
                 : '<div class="col-span-2 text-center text-slate-600 py-3 text-[11px]">가방이 비어 있습니다. 아래 창고에서 물품을 꺼내세요.</div>'}
             </div>
           </div>
@@ -2151,7 +2227,26 @@
             </div>
             <div class="grid grid-cols-2 gap-1.5">
               ${state.storage.length
-                ? state.storage.map((inst, idx) => renderItemChipHtml(inst, `onclick="openTransferConfirmModal('STORAGE_TO_BAG', ${idx})"`, `<span class="text-[9px] text-amber-400 font-bold shrink-0">←휴대</span>`)).join('')
+                ? state.storage.map((inst, idx) => {
+                    const iInfo = ITEM_DB[inst.name];
+                    let quickAct = `<span class="text-[9px] text-amber-400 font-bold shrink-0">←휴대</span>`;
+                    if (iInfo && ['WEAPON', 'ARMOR', 'BACKPACK'].includes(iInfo.category)) {
+                      quickAct = `
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button onclick="equipItemFromStorageDirect(${idx}, event)" class="px-1.5 py-0.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 text-[9px] font-black">착용</button>
+                          <span class="text-[9px] text-slate-400 font-bold">휴대</span>
+                        </div>
+                      `;
+                    } else if (iInfo && iInfo.category === 'CONSUMABLE') {
+                      quickAct = `
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button onclick="useConsumableFromStorageDirect(${idx}, event)" class="px-1.5 py-0.5 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[9px] font-black">사용</button>
+                          <span class="text-[9px] text-slate-400 font-bold">휴대</span>
+                        </div>
+                      `;
+                    }
+                    return renderItemChipHtml(inst, `onclick="openTransferConfirmModal('STORAGE_TO_BAG', ${idx})"`, quickAct);
+                  }).join('')
                 : '<div class="col-span-2 text-center text-slate-600 py-4 text-[11px]">안전 창고가 비어 있습니다.</div>'}
             </div>
           </div>
@@ -2188,25 +2283,33 @@
             ${list.map(r => {
               const info = ITEM_DB[r.result] || { icon: '🔨', rarity: 'COMMON' };
               const rMeta = RARITY_META[info.rarity];
-              const canCraft = Object.entries(r.materials).every(([m, req]) => getTotalOwnedMaterial(m) >= req);
+              const reqLv = r.unlockLv || 1;
+              const unlocked = state.level >= reqLv;
+              const hasMats = Object.entries(r.materials).every(([m, req]) => getTotalOwnedMaterial(m) >= req);
+              const canCraft = unlocked && hasMats;
               const matLine = Object.entries(r.materials).map(([m, req]) => {
                 const owned = getTotalOwnedMaterial(m);
                 return `<span class="${owned >= req ? 'text-slate-300' : 'text-rose-400'}">${m} ${owned}/${req}</span>`;
               }).join(' · ');
 
+              const statusBadge = !unlocked
+                ? `<span class="px-2 py-1 rounded-lg text-[10px] font-black shrink-0 bg-slate-900 border border-rose-500/40 text-rose-400">🔒 Lv.${reqLv} 해금</span>`
+                : `<span class="px-2 py-1 rounded-lg text-[10px] font-black shrink-0 ${
+                    canCraft ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-500'
+                  }">${canCraft ? '제작 가능' : '재료 부족'}</span>`;
+
               return `
-                <div onclick="openRecipeDetailModal('${r.id}', 'HIDEOUT')" class="p-2.5 rounded-xl border ${rMeta.border} ${rMeta.cardBg} hover:brightness-110 cursor-pointer flex items-center justify-between gap-2 transition">
+                <div onclick="openRecipeDetailModal('${r.id}', 'HIDEOUT')" class="p-2.5 rounded-xl border ${unlocked ? rMeta.border : 'border-slate-800 opacity-75'} ${rMeta.cardBg} hover:brightness-110 cursor-pointer flex items-center justify-between gap-2 transition">
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
                       <span>${info.icon}</span>
                       <span class="text-xs font-black ${rMeta.text} truncate">${r.result} ${r.count > 1 ? `x${r.count}` : ''}</span>
                       <span class="text-[9px] px-1 rounded border ${rMeta.badge}">${rMeta.label}</span>
+                      <span class="text-[9px] font-mono-num px-1.5 py-0.2 rounded ${unlocked ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/30' : 'bg-rose-950 text-rose-300 border border-rose-500/30'}">Lv.${reqLv}</span>
                     </div>
                     <div class="text-[10px] mt-0.5 truncate">${matLine}</div>
                   </div>
-                  <span class="px-2 py-1 rounded-lg text-[10px] font-black shrink-0 ${
-                    canCraft ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-500'
-                  }">${canCraft ? '제작 가능' : '재료 부족'}</span>
+                  ${statusBadge}
                 </div>
               `;
             }).join('')}
@@ -2438,11 +2541,13 @@
       const badges = buildItemStatBadgesHtml(resInfo, null);
       const isField = sourceMode === 'FIELD';
 
-      let canCraft = true;
+      const reqLv = recipe.unlockLv || 1;
+      const unlocked = state.level >= reqLv;
+      let hasAllMats = true;
       const matRows = Object.entries(recipe.materials).map(([mat, req]) => {
         const owned = isField ? countItemInBackpack(mat) : getTotalOwnedMaterial(mat);
         const ok = owned >= req;
-        if (!ok) canCraft = false;
+        if (!ok) hasAllMats = false;
         const mIcon = ITEM_DB[mat]?.icon || '📦';
         return `
           <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-950 border ${ok ? 'border-slate-800' : 'border-rose-500/40'}">
@@ -2451,6 +2556,7 @@
           </div>
         `;
       }).join('');
+      const canCraft = unlocked && hasAllMats;
 
       document.getElementById('recipe-detail-body').innerHTML = `
         <div class="p-3.5 rounded-xl border-2 ${rMeta.border} ${rMeta.cardBg} space-y-2">
@@ -2458,7 +2564,10 @@
             <span class="text-2xl">${resInfo.icon}</span>
             <div>
               <div class="text-sm font-black ${rMeta.text}">${recipe.result} ${recipe.count > 1 ? `x${recipe.count}` : ''}</div>
-              <span class="text-[10px] px-1.5 py-0.2 rounded border ${rMeta.badge}">${rMeta.label} 등급</span>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                <span class="text-[10px] px-1.5 py-0.2 rounded border ${rMeta.badge}">${rMeta.label} 등급</span>
+                <span class="text-[10px] font-mono-num px-1.5 py-0.2 rounded ${unlocked ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/40' : 'bg-rose-950 text-rose-300 border border-rose-500/40'} font-bold">해금 Lv.${reqLv} (현재 Lv.${state.level})</span>
+              </div>
             </div>
           </div>
           ${badges.length > 0 ? `<div class="flex flex-wrap gap-1.5 pt-1">${badges.join('')}</div>` : ''}
@@ -2473,7 +2582,7 @@
         <div class="grid grid-cols-2 gap-2">
           <button onclick="craftRecipe('${recipe.id}', '${sourceMode}')" ${!canCraft ? 'disabled' : ''} class="py-2.5 rounded-xl ${
             canCraft ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed font-bold'
-          } text-xs">🔨 제작 실행</button>
+          } text-xs">${!unlocked ? `🔒 Lv.${reqLv} 해금 필요` : '🔨 제작 실행'}</button>
           <button onclick="closeModal('recipe-detail-modal')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs">취소</button>
         </div>
       `;
@@ -2484,6 +2593,11 @@
     function craftRecipe(recipeId, sourceMode = 'HIDEOUT') {
       const recipe = RECIPES.find(r => r.id === recipeId);
       if (!recipe) return;
+      const reqLv = recipe.unlockLv || 1;
+      if (state.level < reqLv) {
+        addLog(`🔒 [${recipe.result}] 제작식은 생존자 레벨 ${reqLv} 달성 시 해금됩니다.`, 'warn');
+        return;
+      }
       const isField = sourceMode === 'FIELD';
 
       for (const [mat, req] of Object.entries(recipe.materials)) {
@@ -2585,25 +2699,32 @@
           ${sorted.map(r => {
             const info = ITEM_DB[r.result] || { icon: '🔨', rarity: 'COMMON' };
             const rMeta = RARITY_META[info.rarity];
-            const canCraft = Object.entries(r.materials).every(([m, req]) => countItemInBackpack(m) >= req);
+            const reqLv = r.unlockLv || 1;
+            const unlocked = state.level >= reqLv;
+            const canCraft = unlocked && Object.entries(r.materials).every(([m, req]) => countItemInBackpack(m) >= req);
             const matLine = Object.entries(r.materials).map(([m, req]) => {
               const owned = countItemInBackpack(m);
               return `<span class="${owned >= req ? 'text-slate-300' : 'text-rose-400'}">${m} ${owned}/${req}</span>`;
             }).join(' · ');
 
+            const statusBadge = !unlocked
+              ? `<span class="px-2 py-1 rounded-lg text-[10px] font-black shrink-0 bg-slate-900 border border-rose-500/40 text-rose-400">🔒 Lv.${reqLv}</span>`
+              : `<span class="px-2 py-1 rounded-lg text-[10px] font-black shrink-0 ${
+                  canCraft ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-500'
+                }">${canCraft ? '제작 가능' : '재료 부족'}</span>`;
+
             return `
-              <div onclick="openRecipeDetailModal('${r.id}', 'FIELD')" class="p-2.5 rounded-xl border ${rMeta.border} ${rMeta.cardBg} hover:brightness-110 cursor-pointer flex items-center justify-between gap-2 transition">
+              <div onclick="openRecipeDetailModal('${r.id}', 'FIELD')" class="p-2.5 rounded-xl border ${unlocked ? rMeta.border : 'border-slate-800 opacity-75'} ${rMeta.cardBg} hover:brightness-110 cursor-pointer flex items-center justify-between gap-2 transition">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <span>${info.icon}</span>
                     <span class="text-xs font-black ${rMeta.text} truncate">${r.result} ${r.count > 1 ? `x${r.count}` : ''}</span>
                     <span class="text-[9px] px-1 rounded border ${rMeta.badge}">${rMeta.label}</span>
+                    <span class="text-[9px] font-mono-num px-1 py-0.2 rounded ${unlocked ? 'bg-cyan-950 text-cyan-300' : 'bg-rose-950 text-rose-300'}">Lv.${reqLv}</span>
                   </div>
                   <div class="text-[10px] mt-0.5 truncate">${matLine}</div>
                 </div>
-                <span class="px-2 py-1 rounded-lg text-[10px] font-black shrink-0 ${
-                  canCraft ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-500'
-                }">${canCraft ? '제작 가능' : '재료 부족'}</span>
+                ${statusBadge}
               </div>
             `;
           }).join('')}
@@ -4267,6 +4388,34 @@
         }
         renderWorldMapView(main);
       }
+    }
+
+    const PATCH_NOTES = [
+      {
+        version: '1.0 패치',
+        tag: 'LATEST',
+        changes: [
+          '은신처에서 장비 착용 바로 가능하도록 수정',
+          '제작식 해금 레벨 생성'
+        ]
+      }
+    ];
+
+    function openPatchNoteModal() {
+      const body = document.getElementById('patch-note-body');
+      if (!body) return;
+      body.innerHTML = PATCH_NOTES.map(pn => `
+        <div class="p-3.5 rounded-xl bg-slate-950 border border-amber-500/40 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-black text-amber-300">${pn.version}</span>
+            <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono-num text-[10px] font-bold">${pn.tag}</span>
+          </div>
+          <ul class="space-y-1.5 text-slate-200 text-xs list-disc pl-4 leading-relaxed">
+            ${pn.changes.map(c => `<li>${c}</li>`).join('')}
+          </ul>
+        </div>
+      `).join('');
+      openModal('patch-note-modal');
     }
 
     window.addEventListener('DOMContentLoaded', () => {
