@@ -804,8 +804,8 @@
         name: '제9격리도시 (안전 거점)',
         type: 'SAFE',
         danger: 0,
-        x: 210, y: 630,
-        desc: '두꺼운 콘크리트 장벽으로 보호받는 인류의 마지막 거점 도시. 귀환 시 체력이 100% 완치되고 방사능이 해독됩니다.',
+        x: 525, y: 420,
+        desc: '두꺼운 콘크리트 장벽으로 보호받는 인류의 마지막 거점 도시. 귀환 시 누적된 방사능 오염이 해독됩니다.',
         lootPreview: ['안전 창고', '작업대', '상인 밀라'],
         enemies: []
       },
@@ -814,9 +814,9 @@
         name: '소나무 외곽 숲',
         type: 'STATIC',
         danger: 1,
-        x: 380, y: 490,
+        x: 315, y: 545,
         radPerTurn: 2,
-        desc: '도시 성벽 너머 비교적 오염이 덜한 외곽 삼림지대. 목재와 섬유, 기초 고철을 안전하게 파밍하기 좋습니다.',
+        desc: '도시 남서쪽 성벽 너머 비교적 오염이 덜한 외곽 삼림지대. 목재와 섬유, 기초 고철을 안전하게 파밍하기 좋습니다.',
         lootPreview: ['소나무 통나무', '식물 섬유', '고철', '생수'],
         enemies: ['wandering_infected', 'rabid_hound', 'rad_mole']
       },
@@ -825,9 +825,9 @@
         name: '버려진 고속도로 휴게소',
         type: 'STATIC',
         danger: 2,
-        x: 590, y: 390,
+        x: 755, y: 540,
         radPerTurn: 5,
-        desc: '피난 차량들이 뒤엉켜 멈춰 선 고속도로 휴게소. 연료 부품과 공구, 탄약 상자가 종종 발견됩니다.',
+        desc: '도시 남동쪽 순환도로에 피난 차량들이 뒤엉켜 멈춰 선 휴게소. 연료 부품과 공구, 탄약 상자가 종종 발견됩니다.',
         lootPreview: ['고무 부품', '구리 배선', '철광석', '9mm 실탄', '통조림'],
         enemies: ['wandering_infected', 'rad_mole', 'acid_spitter']
       },
@@ -836,9 +836,9 @@
         name: '폐쇄된 군수 공장',
         type: 'STATIC',
         danger: 3,
-        x: 760, y: 240,
+        x: 300, y: 245,
         radPerTurn: 9,
-        desc: '방사능 안개가 짙게 깔린 옛 병기 생산 단지. 희귀 금속과 총기 부품, 벙커 키카드가 출토됩니다.',
+        desc: '도시 북서쪽 외곽에 방사능 안개가 짙게 깔린 옛 병기 생산 단지. 희귀 금속과 총기 부품, 벙커 키카드가 출토됩니다.',
         lootPreview: ['철 주괴', '강철판', '전자회로 기판', '벙커 보안 키카드', '5.56mm NATO탄'],
         enemies: ['acid_spitter', 'stalker_mutant', 'bunker_guard']
       },
@@ -847,10 +847,10 @@
         name: '제4 군사벙커 (심층 던전)',
         type: 'DUNGEON',
         danger: 4,
-        x: 910, y: 120,
+        x: 785, y: 215,
         radPerTurn: 13,
         requiresKeycard: true,
-        desc: '전쟁 직전 봉인된 지하 전략 벙커. 진입 시 [벙커 보안 키카드] 1장이 필요하며 최상급 유물 장비가 잠들어 있습니다.',
+        desc: '도시 북동쪽 격리구역 심층부에 봉인된 지하 전략 벙커. 진입 시 [벙커 보안 키카드] 1장이 필요하며 최상급 유물 장비가 잠들어 있습니다.',
         lootPreview: ['티타늄 합금', 'VSS 빈토레즈', 'SCAR-L', 'SWAT 특수기동대 방어구', '7.62mm 철갑탄'],
         enemies: ['stalker_mutant', 'bunker_guard', 'juggernaut_boss']
       }
@@ -1791,13 +1791,51 @@
         }
       }
 
-      // 3) 무작위 특별 신호 파밍지 스폰 (최대 1개 유지, 15분 지속)
+      // 3) 무작위 특별 신호 파밍지 스폰 (기존 파밍지 핀·라벨과 겹치지 않는 좌표 탐색, 최대 1개 유지, 15분 지속)
       const activeSignals = Object.keys(state.dynamicNodes || {}).length;
       if (activeSignals === 0 && now >= (state.nextSignalSpawnAt || 0)) {
         const tpl = SPECIAL_SIGNAL_TEMPLATES[Math.floor(Math.random() * SPECIAL_SIGNAL_TEMPLATES.length)];
         const sigId = `signal_${now}`;
-        const rx = 280 + Math.floor(Math.random() * 580);
-        const ry = 180 + Math.floor(Math.random() * 480);
+        const existingNodes = Object.values(getAllWorldNodes());
+
+        const isOverlappingNode = (cx, cy) => {
+          return existingNodes.some(node => {
+            const dx = Math.abs(cx - node.x);
+            const dy = Math.abs(cy - node.y);
+            const dist = Math.hypot(dx, dy);
+            // 가로 라벨 배지 폭(약 190px)과 세로 핀+라벨 높이(약 115px)를 고려한 비겹침 판정
+            return dist < 175 || (dx < 185 && dy < 110);
+          });
+        };
+
+        let rx = 525;
+        let ry = 145;
+        let foundSafeSpot = false;
+        for (let attempt = 0; attempt < 80; attempt++) {
+          const candX = 150 + Math.floor(Math.random() * 750); // 150 ~ 900
+          const candY = 115 + Math.floor(Math.random() * 590); // 115 ~ 705
+          if (!isOverlappingNode(candX, candY)) {
+            rx = candX;
+            ry = candY;
+            foundSafeSpot = true;
+            break;
+          }
+        }
+
+        if (!foundSafeSpot) {
+          const fallbackSpots = [
+            { x: 525, y: 135 },
+            { x: 525, y: 695 },
+            { x: 165, y: 410 },
+            { x: 885, y: 410 },
+            { x: 175, y: 685 },
+            { x: 875, y: 685 }
+          ];
+          const best = fallbackSpots.find(pt => !isOverlappingNode(pt.x, pt.y)) || fallbackSpots[0];
+          rx = best.x;
+          ry = best.y;
+        }
+
         state.dynamicNodes[sigId] = {
           id: sigId,
           name: tpl.name,
@@ -3902,10 +3940,15 @@
 
           <div id="tactical-map-canvas" style="width: 1050px; height: 820px; transform-origin: 0 0;" class="relative">
             <svg viewBox="0 0 1050 820" class="absolute inset-0 w-full h-full pointer-events-none">
-              <path d="M 0 310 Q 320 340 520 520 T 1050 690" fill="none" stroke="rgba(16, 185, 129, 0.14)" stroke-width="28" stroke-linecap="round"/>
-              <path d="M 180 650 L 380 490 L 590 390 L 760 240 L 910 120" fill="none" stroke="rgba(148, 163, 184, 0.22)" stroke-width="6" stroke-dasharray="12 8"/>
-              <circle cx="210" cy="630" r="110" fill="rgba(34, 211, 238, 0.05)" stroke="rgba(34, 211, 238, 0.28)" stroke-width="2" stroke-dasharray="6 6"/>
-              <circle cx="840" cy="180" r="165" fill="rgba(244, 63, 94, 0.06)" stroke="rgba(244, 63, 94, 0.22)" stroke-width="1.5" stroke-dasharray="4 6"/>
+              <!-- 외곽 폐허 지형 및 방사형 순환 도로망 -->
+              <path d="M 0 650 Q 260 610 525 650 T 1050 610" fill="none" stroke="rgba(16, 185, 129, 0.12)" stroke-width="24" stroke-linecap="round"/>
+              <ellipse cx="525" cy="420" rx="285" ry="215" fill="none" stroke="rgba(148, 163, 184, 0.16)" stroke-width="4" stroke-dasharray="10 10"/>
+              <!-- 거점 도시에서 4방위 파밍지로 뻗어나가는 연결 도로 -->
+              <path d="M 525 420 L 315 545 M 525 420 L 755 540 M 525 420 L 300 245 M 525 420 L 785 215" fill="none" stroke="rgba(148, 163, 184, 0.24)" stroke-width="5" stroke-dasharray="10 8"/>
+              <!-- 중앙 제9격리도시 안전 반경 -->
+              <circle cx="525" cy="420" r="115" fill="rgba(34, 211, 238, 0.06)" stroke="rgba(34, 211, 238, 0.32)" stroke-width="2" stroke-dasharray="6 6"/>
+              <!-- 북동쪽 심층 오염 경계 -->
+              <circle cx="785" cy="215" r="125" fill="rgba(244, 63, 94, 0.06)" stroke="rgba(244, 63, 94, 0.24)" stroke-width="1.5" stroke-dasharray="4 6"/>
 
               ${showRouteLine ? `
                 <line x1="${px}" y1="${py}" x2="${targetNodeForLine.x}" y2="${targetNodeForLine.y}"
@@ -5130,7 +5173,9 @@
         tag: 'LATEST',
         changes: [
           '중복 특성 통합: 동일 특성을 여러 번 획득하면 하나로 합쳐지며 이름 옆에 LV이 상승하고 합산 수치가 표시되도록 개선',
-          '파밍지 탐색 조우 확률 조정: 몬스터 등장 60%, 보급 상자 발견 30%, 특수 이벤트 10%로 변경'
+          '파밍지 탐색 조우 확률 조정: 몬스터 등장 60%, 보급 상자 발견 30%, 특수 이벤트 10%로 변경',
+          '전술 지도 개편: 제9격리도시를 중앙에 배치하고 4방위 파밍지가 도시를 둘러싸는 방사형 구조로 개편',
+          '특별 신호 좌표 보정: 무작위 특별 신호 파밍지가 기존 파밍지 핀 및 라벨과 겹치지 않는 위치에 생성되도록 개선'
         ]
       },
       {
