@@ -881,7 +881,9 @@
     }
 
     function getExpToNextLevel(lvl) {
-      return 120 + (lvl - 1) * 90 + Math.pow(lvl - 1, 2) * 30;
+      const baseExp = Math.round(120 * 0.70); // 84 (전체 30% 하락)
+      const growthSteps = Math.max(0, (lvl || 1) - 1);
+      return Math.max(10, Math.round(baseExp * Math.pow(1.10, growthSteps)));
     }
 
     function rollEquipmentQuality() {
@@ -1016,6 +1018,109 @@
       return Math.min(0.90, 0.50 + getPerkBonus('escapePct') / 100);
     }
 
+    function getRadiationTierDebuff(radValue = state?.radiation || 0) {
+      const rad = Number(radValue) || 0;
+      if (rad >= 100) {
+        return {
+          tier: 'RAD_100',
+          label: '치명적 방사능 (100%+)',
+          incomingDmgMult: 1.50,
+          energyCostMult: 1.50,
+          fixedTurnDmg: 5,
+          instantKillChance: 0.01
+        };
+      }
+      if (rad >= 50) {
+        return {
+          tier: 'RAD_50',
+          label: '고농도 방사능 (50%+)',
+          incomingDmgMult: 1.20,
+          energyCostMult: 1.20,
+          fixedTurnDmg: 0,
+          instantKillChance: 0
+        };
+      }
+      return {
+        tier: 'NONE',
+        label: '정상',
+        incomingDmgMult: 1.0,
+        energyCostMult: 1.0,
+        fixedTurnDmg: 0,
+        instantKillChance: 0
+      };
+    }
+
+    function calcEnergyCostWithRadiation(baseCost) {
+      const debuff = getRadiationTierDebuff();
+      return Math.max(1, Math.round(baseCost * debuff.energyCostMult));
+    }
+
+    function showWeaponBrokenPopup(weaponName) {
+      const info = ITEM_DB[weaponName] || { icon: '⚔️', desc: '내구도가 모두 소모되어 파괴된 장비입니다.' };
+      openConfirmModal(
+        '💥 무기 파괴 경고',
+        `<div class="p-3.5 rounded-xl bg-rose-950/50 border border-rose-500/60 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl">${info.icon}</span>
+            <div>
+              <div class="text-sm font-black text-rose-300">[${weaponName}] 파괴됨</div>
+              <div class="text-[10px] text-rose-200/80">내구도가 0에 도달해 장비가 소멸했습니다.</div>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">장비가 0이 되기 전에 등급별 수리 키트로 미리 수리하거나 새 무기를 장착하세요.</p>
+        </div>`,
+        [
+          {
+            label: '확인',
+            style: 'bg-rose-600 hover:bg-rose-500 text-white font-black',
+            onClick: () => closeModal('confirm-modal')
+          }
+        ]
+      );
+    }
+
+    function openCombatLootPopup(enemyName, expGain, rewards) {
+      const rewardCards = rewards.length
+        ? rewards.map(o => {
+            const info = ITEM_DB[o.name] || { icon: '📦', rarity: 'COMMON' };
+            const rMeta = RARITY_META[info.rarity];
+            return `
+              <div class="p-2.5 rounded-xl border ${rMeta.border} ${rMeta.cardBg} flex items-center justify-between">
+                <span class="font-black ${rMeta.text}">${info.icon} ${o.name}</span>
+                <span class="font-mono-num text-cyan-300 font-bold">x${o.qty}</span>
+              </div>
+            `;
+          }).join('')
+        : '<div class="text-center text-slate-500 py-2">획득한 전리품이 없습니다.</div>';
+
+      openConfirmModal(
+        '🏆 전투 승리 // 전리품 획득',
+        `<div class="space-y-2.5">
+          <div class="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-black text-emerald-300">[${enemyName}] 처치 완료</div>
+              <div class="text-[10px] text-slate-400">전리품이 휴대 배낭에 적재되었습니다.</div>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono-num text-[11px] font-bold">+${expGain} EXP</span>
+          </div>
+          <div class="space-y-1.5">${rewardCards}</div>
+        </div>`,
+        [
+          {
+            label: '전리품 확인 완료',
+            style: 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black',
+            onClick: () => {
+              closeModal('confirm-modal');
+              if (state && state.pendingLevelUpModal) {
+                state.pendingLevelUpModal = false;
+                openLevelUpPerkSelection();
+              }
+            }
+          }
+        ]
+      );
+    }
+
     function consumeWeaponDurability() {
       const w = state.equippedWeapon;
       if (!w) return;
@@ -1024,6 +1129,7 @@
         const brokenName = w.name;
         state.equippedWeapon = null;
         addLog(`💥 [${brokenName}]의 내구도가 0이 되어 산산조각 파괴되었습니다!`, 'danger');
+        showWeaponBrokenPopup(brokenName);
       } else if (w.durability <= 5) {
         addLog(`⚠️ 경고: [${w.name}] 내구도가 위험 수준(${w.durability})입니다! 파괴 전 수리하세요.`, 'warn');
       }
@@ -1653,9 +1759,10 @@
       document.getElementById('hud-en-bar').style.width = `${Math.max(0, Math.min(100, state.energy))}%`;
       updateEnergyTimerHUD();
 
-      document.getElementById('hud-rad-text').textContent = `${state.radiation}%`;
+      document.getElementById('hud-rad-text').textContent = `${state.radiation}%${radDebuff.tier !== 'NONE' ? (radDebuff.tier === 'RAD_100' ? ' (100%+)' : ' (50%+)') : ''}`;
       document.getElementById('hud-rad-bar').style.width = `${Math.max(0, Math.min(100, state.radiation))}%`;
 
+      const radDebuff = getRadiationTierDebuff();
       const atkRange = calcPlayerAttackRange();
       const def = calcPlayerArmorDefense();
       const maxBag = getMaxBackpackSlots();
@@ -3251,7 +3358,9 @@
         `;
       } else if (state.mapInspectOpen && selNode) {
         const isHere = selNode.id === state.location;
-        const metrics = calcTravelMetrics(state.location, selNode.id);
+        const baseMetrics = calcTravelMetrics(state.location, selNode.id);
+        const effEnergyCost = calcEnergyCostWithRadiation(baseMetrics.energyCost);
+        const metrics = { ...baseMetrics, energyCost: effEnergyCost };
         const w = state.equippedWeapon;
         const wInfo = w ? ITEM_DB[w.name] : null;
         const ammoCnt = wInfo?.ammoType ? countItemInBackpack(wInfo.ammoType) : null;
@@ -3368,7 +3477,8 @@
       const target = nodes[targetId];
       if (!target || targetId === state.location) return;
 
-      const metrics = calcTravelMetrics(state.location, targetId);
+      const baseMetrics = calcTravelMetrics(state.location, targetId);
+      const metrics = { ...baseMetrics, energyCost: calcEnergyCostWithRadiation(baseMetrics.energyCost) };
       if (state.energy < metrics.energyCost) {
         addLog(`기력이 부족합니다. (필요: ${metrics.energyCost})`, 'warn');
         return;
@@ -3499,15 +3609,16 @@
       const zone = nodes[state.location];
       if (!zone || zone.id === 'CITY_HUB') return;
 
-      if (state.energy < 5) {
-        addLog('기력이 부족하여 수색할 수 없습니다. (필요 기력: 5)', 'warn');
+      const scavengeEnCost = calcEnergyCostWithRadiation(5);
+      if (state.energy < scavengeEnCost) {
+        addLog(`기력이 부족하여 수색할 수 없습니다. (필요 기력: ${scavengeEnCost})`, 'warn');
         return;
       }
 
-      state.energy -= 5;
+      state.energy -= scavengeEnCost;
       state.radiation = Math.min(100, state.radiation + (zone.radPerTurn || 2));
-      if (state.radiation >= 100) {
-        handlePlayerCollapse('치사량의 방사능 피폭으로 의식을 잃고 쓰러졌습니다!');
+      if (state.radiation >= 100 && Math.random() < 0.01) {
+        handlePlayerCollapse('방사능 100% 치명 디버프(1% 즉사 판정)로 즉시 쓰러졌습니다!');
         return;
       }
 
@@ -3921,6 +4032,7 @@
       if (!state.combat) return;
       const { enemy, intent } = state.combat;
       const chargeMult = enemy.charged ? 1.5 : 1.0;
+      const radDebuff = getRadiationTierDebuff();
 
       if (intent.type === 'WAIT') {
         addLog(`💤 [${enemy.name}]이(가) 숨을 고르며 공격하지 않았습니다.`, 'info');
@@ -3936,7 +4048,8 @@
         state.combat.fx = null;
       } else {
         enemy.charged = false;
-        const rawDmg = Math.round((intent.dmg || enemy.atk[0]) * chargeMult);
+        const baseRawDmg = Math.round((intent.dmg || enemy.atk[0]) * chargeMult);
+        const scaledRawDmg = Math.round(baseRawDmg * radDebuff.incomingDmgMult);
 
         if (isDodging && Math.random() < getCombatDodgeChance()) {
           addLog(`✨ 완벽한 회피 성공! [${enemy.name}]의 공격을 0 피해로 흘려보냈습니다!`, 'success');
@@ -3944,11 +4057,12 @@
         } else {
           const def = calcPlayerArmorDefense();
           const dodgeFlatMitigation = isDodging ? 5 : 0;
-          const finalDmg = Math.max(1, rawDmg - def - dodgeFlatMitigation);
+          const finalDmg = Math.max(1, scaledRawDmg - def - dodgeFlatMitigation);
           state.hp = Math.max(0, state.hp - finalDmg);
           if (def > 0) consumeArmorDurability();
 
-          const mitText = isDodging ? ` (방어 ${def} + 회피경감 5)` : ` (방어 ${def} 차감)`;
+          const radNote = radDebuff.incomingDmgMult > 1 ? ` · 방사능피해x${radDebuff.incomingDmgMult.toFixed(2)}` : '';
+          const mitText = isDodging ? ` (방어 ${def} + 회피경감 5${radNote})` : ` (방어 ${def} 차감${radNote})`;
           addLog(`💥 [${enemy.name}]의 공격에 ${finalDmg} 피해를 입었습니다!${mitText}`, 'danger');
           state.combat.fx = { type: 'ENEMY_HIT', dmgText: `-${finalDmg}`, isCrit: intent.type === 'HEAVY' };
 
@@ -3956,6 +4070,21 @@
             handlePlayerCollapse(`[${enemy.name}]과의 교전 중 치명상을 입고 쓰러졌습니다!`);
             return;
           }
+        }
+      }
+
+      // 방사능 100% 턴 종료 디버프: 매 턴 5 고정 피해 + 1% 즉사 확률
+      if (radDebuff.tier === 'RAD_100') {
+        state.hp = Math.max(0, state.hp - radDebuff.fixedTurnDmg);
+        addLog(`☢️ 방사능 100% 디버프: 매 턴 고정 피해 -${radDebuff.fixedTurnDmg}을 입었습니다!`, 'danger');
+        if (state.hp <= 0) {
+          handlePlayerCollapse('방사능 100% 턴당 고정 피해를 견디지 못하고 쓰러졌습니다!');
+          return;
+        }
+        if (Math.random() < radDebuff.instantKillChance) {
+          state.hp = 0;
+          handlePlayerCollapse('방사능 100% 디버프(1% 즉사 확률 발동)로 즉시 쓰러졌습니다!');
+          return;
         }
       }
 
@@ -3977,13 +4106,16 @@
       const qty = info?.category === 'AMMO' ? 8 : 1;
 
       addLog(`🏆 [${enemy.name}] 처치 성공! 경험치 +${enemy.exp} 획득!`, 'success');
-      addLootToBagWithLog(rewardItem, qty);
+      const lootRes = addLootToBagWithLog(rewardItem, qty);
+      const actualQty = Math.max(0, lootRes?.added || 0);
+      const rewardsList = actualQty > 0 ? [{ name: rewardItem, qty: actualQty }] : [];
 
       state.combat = null;
       state.farmingSubView = 'ZONE';
-      gainExp(enemy.exp);
+      gainExp(enemy.exp, true);
       flushSaveNow();
       renderAll();
+      openCombatLootPopup(enemy.name, enemy.exp, rewardsList);
     }
 
     function handlePlayerCollapse(reason) {
@@ -4187,7 +4319,7 @@
     // ==========================================
     // 20. 레벨업 & 4등급 특성 선택 모달
     // ==========================================
-    function gainExp(amount) {
+    function gainExp(amount, deferModalForLoot = false) {
       if (!state) return;
       state.exp += amount;
       let req = getExpToNextLevel(state.level);
@@ -4202,7 +4334,11 @@
 
       if (leveledUp) {
         addLog(`🎉 레벨 ${state.level} 달성! 생존 특성을 선택하세요.`, 'event');
-        openLevelUpPerkSelection();
+        if (deferModalForLoot) {
+          state.pendingLevelUpModal = true;
+        } else {
+          openLevelUpPerkSelection();
+        }
       }
     }
 
@@ -4392,8 +4528,19 @@
 
     const PATCH_NOTES = [
       {
-        version: '1.0 패치',
+        version: '1.1 패치',
         tag: 'LATEST',
+        changes: [
+          '무기 파괴 시 무기 파괴 팝업 추가',
+          '전투 종료 시 획득 전리품 팝업 추가',
+          '방사능 50% 이상 디버프: 받는 피해 20% 증가, 기력 소모 20% 증가',
+          '방사능 100% 이상 디버프(50% 디버프와 중첩/합·곱연 없이 덮어씌움): 받는 피해 50% 증가, 기력 소모 50% 증가, 매 턴 고정 피해 5, 1% 확률 즉사',
+          '레벨업 요구 경험치량 전체 30% 감소 및 레벨 상승 시마다 다음 레벨 요구 경험치 10%씩 증가'
+        ]
+      },
+      {
+        version: '1.0 패치',
+        tag: 'PREVIOUS',
         changes: [
           '은신처에서 장비 착용 바로 가능하도록 수정',
           '제작식 해금 레벨 생성'
