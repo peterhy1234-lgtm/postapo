@@ -1,0 +1,4103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SECTOR-09 // 제9격리도시</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #020617;
+      color: #f1f5f9;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      height: 100dvh;
+    }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+    .tactical-map-bg {
+      background-color: #07100e;
+      background-image:
+        linear-gradient(to right, rgba(34, 211, 238, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(34, 211, 238, 0.06) 1px, transparent 1px),
+        radial-gradient(circle at 22% 78%, rgba(16, 185, 129, 0.09), transparent 45%),
+        radial-gradient(circle at 82% 22%, rgba(245, 158, 11, 0.09), transparent 45%);
+      background-size: 40px 40px, 40px 40px, 100% 100%, 100% 100%;
+    }
+
+    @keyframes radarPulse {
+      0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0.75; }
+      100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; }
+    }
+    .animate-radar { animation: radarPulse 2s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+
+    @keyframes dashMove { to { stroke-dashoffset: -24; } }
+    .route-line { stroke-dasharray: 6 6; animation: dashMove 1s linear infinite; }
+
+    @keyframes bobbing {
+      0%, 100% { transform: translate(-50%, -115%); }
+      50% { transform: translate(-50%, -130%); }
+    }
+    .player-pin-anim { animation: bobbing 1.4s ease-in-out infinite; }
+
+    @keyframes shakeHit {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-1deg); }
+      40% { transform: translateX(8px) rotate(1deg); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .animate-shake { animation: shakeHit 0.35s ease-in-out; }
+
+    @keyframes slashFlash {
+      0% { opacity: 0; transform: scale(0.6) rotate(-12deg); }
+      35% { opacity: 1; transform: scale(1.15) rotate(0deg); }
+      100% { opacity: 0; transform: scale(1.35) rotate(6deg); }
+    }
+    .animate-slash { animation: slashFlash 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes floatUpDmg {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+      30% { opacity: 1; transform: translate(-50%, -18px) scale(1.15); }
+      100% { opacity: 0; transform: translate(-50%, -46px) scale(0.95); }
+    }
+    .animate-float-dmg { animation: floatUpDmg 0.85s ease-out forwards; }
+  </style>
+</head>
+<body class="flex justify-center bg-black">
+  <!-- 모바일 앱 컨테이너 -->
+  <div id="app-shell" class="w-full max-w-[440px] mx-auto h-[100dvh] flex flex-col bg-slate-950 text-slate-100 border-x border-slate-800 relative shadow-2xl overflow-hidden">
+
+    <!-- 런타임 오류 비상 알림 배너 -->
+    <div id="runtime-error-banner" class="hidden bg-rose-950 border-b border-rose-500 text-rose-200 px-3 py-1.5 text-[11px] font-bold z-[100] shrink-0"></div>
+
+    <!-- 1. 상단 고정 상태 헤더 -->
+    <header class="bg-slate-950 border-b border-slate-800 px-3 py-2 shrink-0 z-20 space-y-1.5">
+      <!-- 1행: 타이틀 · 레벨/경험치 · 크레딧 · 실시간 저장 버튼 · 초기화 -->
+      <div class="flex items-center justify-between gap-1">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-500/50 text-cyan-300 font-mono-num text-[10px] font-bold shrink-0">SEC-09</span>
+          <span id="hud-level-badge" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/50 text-amber-300 font-mono-num text-[10px] font-bold shrink-0">Lv.1</span>
+          <div class="w-14 h-1.5 bg-slate-800 rounded-full overflow-hidden shrink-0">
+            <div id="hud-exp-bar" class="h-full bg-amber-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="hud-exp-text" class="text-[9px] font-mono-num text-slate-400 shrink-0">0/120</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="save-status-pill" onclick="openCloudAccountModal()" class="px-1.5 py-0.5 rounded bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-[9px] font-bold transition" title="저장 및 구글 클라우드 연동">
+            💾 자동저장됨
+          </button>
+          <span id="hud-credits" class="px-1.5 py-0.5 rounded-md bg-yellow-950/90 border border-yellow-500/40 text-yellow-300 font-mono-num text-[10px] font-bold">💳 150</span>
+          <button onclick="resetGameConfirm()" class="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] text-slate-400" title="데이터 초기화">↻</button>
+        </div>
+      </div>
+
+      <!-- 2행: 체력 · 기력(+자연회복 카운트다운) · 방사능 오염도 -->
+      <div class="grid grid-cols-3 gap-1.5 text-[10px] font-mono-num">
+        <div class="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1">
+          <div class="flex justify-between text-rose-400 font-bold">
+            <span>❤️ 체력</span>
+            <span id="hud-hp-text">100/100</span>
+          </div>
+          <div class="w-full h-1 bg-slate-950 rounded-full mt-0.5 overflow-hidden">
+            <div id="hud-hp-bar" class="h-full bg-rose-500 transition-all duration-300" style="width: 100%"></div>
+          </div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1">
+          <div class="flex justify-between text-amber-400 font-bold">
+            <span>⚡ 기력</span>
+            <span id="hud-en-text">100/100</span>
+          </div>
+          <div class="w-full h-1 bg-slate-950 rounded-full mt-0.5 overflow-hidden">
+            <div id="hud-en-bar" class="h-full bg-amber-400 transition-all duration-300" style="width: 100%"></div>
+          </div>
+          <div id="hud-en-regen-timer" class="text-[8px] text-amber-300/80 text-right leading-none mt-0.5">기력 최대</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1">
+          <div class="flex justify-between text-lime-400 font-bold">
+            <span>☢️ 오염</span>
+            <span id="hud-rad-text">0%</span>
+          </div>
+          <div class="w-full h-1 bg-slate-950 rounded-full mt-0.5 overflow-hidden">
+            <div id="hud-rad-bar" class="h-full bg-lime-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3행: 장착 요약 + [🧍 장비창] + [🎒 가방] 퀵 버튼 -->
+      <div id="equip-summary-bar" class="flex items-center justify-between bg-slate-900/95 border border-slate-800 rounded-lg px-2 py-1 text-[10px] gap-1.5"></div>
+    </header>
+
+    <!-- 2. 중앙 메인 뷰 영역 -->
+    <main id="main-view" class="flex-1 min-h-0 overflow-y-auto flex flex-col relative bg-slate-900"></main>
+
+    <!-- 3. 컴팩트 전술 통신 로그 -->
+    <section class="bg-slate-950 border-t border-slate-800 shrink-0 z-20">
+      <div onclick="toggleLogPanel()" class="px-3 py-1.5 flex items-center justify-between cursor-pointer hover:bg-slate-900/80 select-none">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-[10px] font-mono-num text-cyan-400 font-bold shrink-0">📻 LOG</span>
+          <span id="latest-log-preview" class="text-[11px] text-slate-300 truncate">제9격리도시 터미널에 접속했습니다.</span>
+        </div>
+        <span id="log-toggle-icon" class="text-[10px] text-slate-500 font-bold shrink-0 ml-2">▲ 펼치기</span>
+      </div>
+      <div id="log-drawer" class="hidden max-h-28 overflow-y-auto px-3 pb-2 space-y-1 border-t border-slate-900 text-[11px]"></div>
+    </section>
+
+    <!-- 4. 하단 고정 내비게이션 바 -->
+    <nav id="bottom-nav-bar" class="bg-slate-950 border-t border-slate-800 grid grid-cols-3 shrink-0 z-30 shadow-[0_-6px_20px_rgba(0,0,0,0.65)]"></nav>
+  </div>
+
+  <!-- 모달: 계정 & 클라우드 동기화 / JSON 세이브 백업 -->
+  <div id="cloud-account-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4 z-[80]">
+    <div class="w-full max-w-md bg-slate-900 border-2 border-emerald-500/60 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
+      <div class="bg-slate-950 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between shrink-0">
+        <h3 class="text-sm font-black text-emerald-300">☁️ 실시간 저장 · 구글 클라우드 연동</h3>
+        <button onclick="closeModal('cloud-account-modal')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">닫기</button>
+      </div>
+      <div id="cloud-account-body" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- 모달: 아이템 상세 설명 & 액션 -->
+  <div id="item-detail-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4 z-[70]">
+    <div class="w-full max-w-sm bg-slate-900 border-2 border-cyan-500/60 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-slate-950 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between">
+        <h3 class="text-sm font-black text-cyan-300">🔍 아이템 상세 정보</h3>
+        <button onclick="closeModal('item-detail-modal')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">닫기</button>
+      </div>
+      <div id="item-detail-body" class="p-4 space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- 모달: 작업대/현장 제작 설계도 상세 -->
+  <div id="recipe-detail-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4 z-[72]">
+    <div class="w-full max-w-sm bg-slate-900 border-2 border-amber-500/60 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-slate-950 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between">
+        <h3 class="text-sm font-black text-amber-300">🔨 제작 설계도 및 결과물 정보</h3>
+        <button onclick="closeModal('recipe-detail-modal')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">닫기</button>
+      </div>
+      <div id="recipe-detail-body" class="p-4 space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- 모달: 마인크래프트 스타일 캐릭터 장비창 -->
+  <div id="character-sheet-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-3 z-50">
+    <div class="w-full max-w-md bg-slate-900 border-2 border-amber-500/60 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
+      <div class="bg-slate-950 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between shrink-0">
+        <h3 class="text-sm font-black text-amber-300">🧍 생존자 장비 및 전투 스탯</h3>
+        <button onclick="closeModal('character-sheet-modal')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">닫기</button>
+      </div>
+      <div id="character-sheet-body" class="p-3 overflow-y-auto space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- 모달: 퀵 가방 -->
+  <div id="quick-bag-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-3 z-50">
+    <div class="w-full max-w-md bg-slate-900 border-2 border-cyan-500/50 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85dvh]">
+      <div class="bg-slate-950 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <h3 class="text-sm font-black text-cyan-300">🎒 휴대 배낭</h3>
+          <span id="modal-bag-cap" class="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300 font-mono-num text-[11px] font-bold">0/10칸</span>
+        </div>
+        <button onclick="closeModal('quick-bag-modal')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">닫기</button>
+      </div>
+      <div id="quick-bag-body" class="p-3 overflow-y-auto space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- 모달: 범용 확인 팝업 -->
+  <div id="confirm-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4 z-[65]">
+    <div class="w-full max-w-sm bg-slate-900 border-2 border-amber-500/60 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-slate-950 border-b border-slate-800 px-4 py-2.5">
+        <h3 id="confirm-modal-title" class="text-sm font-black text-amber-300">확인</h3>
+      </div>
+      <div id="confirm-modal-body" class="p-4 space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- 모달: 수색 진행 · 상자 개봉 · 이벤트 · 비선공 조우 -->
+  <div id="scavenge-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4 z-[62]">
+    <div class="w-full max-w-sm bg-slate-900 border-2 border-amber-500/60 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-slate-950 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between">
+        <span id="scavenge-modal-header" class="text-xs font-black text-amber-300">🔍 구역 정밀 수색</span>
+        <span id="scavenge-modal-tag" class="text-[10px] font-mono-num text-slate-500">SCANNING</span>
+      </div>
+      <div id="scavenge-modal-body" class="p-4 space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- 모달: 레벨업 특성 선택 -->
+  <div id="levelup-modal" class="fixed inset-0 bg-black/90 backdrop-blur-md hidden items-center justify-center p-3 z-[75]">
+    <div class="w-full max-w-md bg-slate-900 border-2 border-amber-400 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-gradient-to-r from-amber-950 via-slate-950 to-amber-950 border-b border-amber-500/40 px-4 py-3 text-center">
+        <div class="text-[10px] font-mono-num text-amber-300 font-bold">LEVEL UP! // 생존 본능 각성</div>
+        <h3 id="levelup-title" class="text-base font-black text-white mt-0.5">레벨 2 달성! 특성을 1개 선택하세요</h3>
+      </div>
+      <div id="levelup-choices" class="p-3 space-y-2 max-h-[75dvh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- 모달: 밀라 상점 수량 선택 구매 -->
+  <div id="shop-buy-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4 z-[70]">
+    <div class="w-full max-w-sm bg-slate-900 border-2 border-amber-500/70 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-slate-950 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between">
+        <h3 class="text-sm font-black text-amber-300">🛒 암시장 보급품 구매</h3>
+        <button onclick="closeModal('shop-buy-modal')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">닫기</button>
+      </div>
+      <div id="shop-buy-body" class="p-4 space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- 모달: 파밍지 현장 간이 제작 -->
+  <div id="field-craft-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-3 z-[64]">
+    <div class="w-full max-w-md bg-slate-900 border-2 border-amber-500/60 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85dvh]">
+      <div class="bg-slate-950 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-sm font-black text-amber-300">🔨 황무지 현장 간이 제작</h3>
+          <div class="text-[10px] text-slate-400">현재 <span class="text-cyan-300 font-bold">휴대 배낭</span>에 들어있는 재료로만 제작됩니다.</div>
+        </div>
+        <button onclick="closeModal('field-craft-modal')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">닫기</button>
+      </div>
+      <div id="field-craft-body" class="p-3 overflow-y-auto space-y-2 text-xs"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 0. 전역 상태 및 저장·클라우드 설정 최상단 선언 (TDZ 방지)
+    // ==========================================
+    let state = null;
+    let shopModalState = { shopIdx: 0, qty: 1 };
+    let localSaveTimer = null;
+    let cloudSaveTimer = null;
+
+    const SAVE_KEY = 'sector09_save_v1';
+
+    // 무료 호스팅(Vercel / Cloudflare Pages) 연결 후 Firebase 콘솔 웹 앱 설정값을 여기에 붙여넣으면 즉시 구글 로그인 & 클라우드 저장이 활성화됩니다.
+    const FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    const cloudSession = {
+      enabled: Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId),
+      user: null,
+      auth: null,
+      db: null,
+      statusText: '로컬 자동저장'
+    };
+
+    window.onerror = function (msg, url, line) {
+      const banner = document.getElementById('runtime-error-banner');
+      if (banner) {
+        banner.textContent = `⚠️ 시스템 경고 (Line ${line}): ${msg}`;
+        banner.classList.remove('hidden');
+      }
+      return false;
+    };
+
+    // ==========================================
+    // 1. 등급(Rarity) & 품질(Quality) 메타데이터
+    // ==========================================
+    const RARITY_META = {
+      COMMON: {
+        label: '일반',
+        text: 'text-slate-200',
+        border: 'border-slate-700',
+        cardBg: 'bg-slate-950/90',
+        badge: 'bg-slate-800 text-slate-300 border-slate-600'
+      },
+      UNCOMMON: {
+        label: '고급',
+        text: 'text-emerald-300',
+        border: 'border-emerald-500/50',
+        cardBg: 'bg-emerald-950/20',
+        badge: 'bg-emerald-950 text-emerald-300 border-emerald-500/50'
+      },
+      RARE: {
+        label: '희귀',
+        text: 'text-sky-300',
+        border: 'border-sky-500/50',
+        cardBg: 'bg-sky-950/20',
+        badge: 'bg-sky-950 text-sky-300 border-sky-500/50'
+      },
+      RELIC: {
+        label: '유물',
+        text: 'text-amber-300',
+        border: 'border-amber-500/60',
+        cardBg: 'bg-amber-950/25',
+        badge: 'bg-amber-950 text-amber-300 border-amber-500/60'
+      }
+    };
+
+    const QUALITY_META = {
+      POOR:       { label: '조악함', mult: 0.85, text: 'text-slate-400' },
+      STANDARD:   { label: '보통',   mult: 1.00, text: 'text-slate-200' },
+      FINE:       { label: '우수함', mult: 1.15, text: 'text-cyan-300' },
+      MASTERWORK: { label: '걸작',   mult: 1.30, text: 'text-amber-300' }
+    };
+
+    // ==========================================
+    // 2. 아이템 데이터베이스 (이름별 단일 고정 등급)
+    // ==========================================
+    const ITEM_DB = {
+      // [기초 & 가공 재료]
+      '소나무 통나무': { icon: '🪵', rarity: 'COMMON', category: 'MATERIAL', sellPrice: 4, desc: '외곽 숲에서 벌목한 원목. 목공 작업대에서 판자로 가공할 수 있습니다.' },
+      '소나무 판자':   { icon: '🪚', rarity: 'COMMON', category: 'MATERIAL', sellPrice: 9, desc: '통나무를 다듬어 만든 목재 판자. 기초 무기와 창고 증축에 쓰입니다.' },
+      '식물 섬유':     { icon: '🌿', rarity: 'COMMON', category: 'MATERIAL', sellPrice: 3, desc: '질긴 야생 줄기 섬유. 천이나 붕대의 기초 원료입니다.' },
+      '두꺼운 천':     { icon: '🧵', rarity: 'COMMON', category: 'MATERIAL', sellPrice: 8, desc: '식물 섬유를 엮어 만든 질긴 직물. 의복과 붕대 제작에 필요합니다.' },
+      '철광석':       { icon: '🪨', rarity: 'COMMON', category: 'MATERIAL', sellPrice: 6, desc: '폐허 광맥에서 채굴한 원석. 제련하면 철 주괴가 됩니다.' },
+      '고철':         { icon: '🔩', rarity: 'COMMON', category: 'MATERIAL', sellPrice: 7, desc: '녹슨 금속 파편. 제련하거나 수리 키트·무기 제작에 사용됩니다.' },
+      '철 주괴':       { icon: '🧱', rarity: 'UNCOMMON', category: 'MATERIAL', sellPrice: 18, desc: '고철과 철광석을 녹여 주조한 단단한 금속 주괴입니다.' },
+      '고무 부품':     { icon: '🛞', rarity: 'UNCOMMON', category: 'MATERIAL', sellPrice: 16, desc: '밀폐 패킹과 총기 손잡이에 쓰이는 내열 고무 부품입니다.' },
+      '구리 배선':     { icon: '🔌', rarity: 'UNCOMMON', category: 'MATERIAL', sellPrice: 17, desc: '피복이 살아있는 구리 전선 다발입니다.' },
+      '강철판':       { icon: '🛡️', rarity: 'RARE', category: 'MATERIAL', sellPrice: 42, desc: '고온 압연으로 단련한 고강도 합금 강철판입니다.' },
+      '전자회로 기판': { icon: '📟', rarity: 'RARE', category: 'MATERIAL', sellPrice: 48, desc: '전술 장비와 정밀 화기 제어에 필수적인 회로 기판입니다.' },
+      '티타늄 합금':   { icon: '💠', rarity: 'RELIC', category: 'MATERIAL', sellPrice: 110, desc: '군수 벙커 심층부에서 발견되는 초경량·초고강도 특수 합금입니다.' },
+      '벙커 보안 키카드': { icon: '💳', rarity: 'RARE', category: 'KEY', sellPrice: 95, desc: '제4 군사벙커의 봉인 격벽을 해제하는 암호화 출입 카드입니다.' },
+
+      // [소모품 & 식량]
+      '생수':         { icon: '💧', rarity: 'COMMON', category: 'CONSUMABLE', sellPrice: 6, healHp: 5, healEn: 15, healRad: -4, desc: '정수 처리된 식수. 갈증을 해소해 기력을 15 회복하고 방사능을 소폭 씻어냅니다.' },
+      '통조림':       { icon: '🥫', rarity: 'COMMON', category: 'CONSUMABLE', sellPrice: 9, healHp: 12, healEn: 22, healRad: 0, desc: '유통기한이 간신히 남은 고열량 통조림. 체력 12, 기력 22를 회복합니다.' },
+      '붕대':         { icon: '🩹', rarity: 'COMMON', category: 'CONSUMABLE', sellPrice: 8, healHp: 25, healEn: 0, healRad: 0, desc: '지혈용 멸균 압박 붕대. 체력을 25 즉시 회복합니다.' },
+      '당근 스튜':     { icon: '🍲', rarity: 'UNCOMMON', category: 'CONSUMABLE', sellPrice: 16, healHp: 22, healEn: 30, healRad: -2, desc: '온기를 되찾아주는 영양 스튜. 체력 22, 기력 30을 회복합니다.' },
+      '에너지 드링크': { icon: '⚡', rarity: 'UNCOMMON', category: 'CONSUMABLE', sellPrice: 20, healHp: 0, healEn: 45, healRad: 0, desc: '고카페인 전술 각성 음료. 기력을 45 즉시 회복합니다.' },
+      '구급상자':     { icon: '🧰', rarity: 'UNCOMMON', category: 'CONSUMABLE', sellPrice: 24, healHp: 55, healEn: 5, healRad: 0, desc: '외상 치료제와 진통제가 담긴 구급상자. 체력을 55 회복합니다.' },
+      '방사능 해독제': { icon: '🧪', rarity: 'RARE', category: 'CONSUMABLE', sellPrice: 30, healHp: 10, healEn: 10, healRad: -45, desc: '체내 방사성 동위원소를 배출하는 특수 혈청. 오염도를 45% 제거합니다.' },
+
+      // [등급별 수리 키트]
+      '간이 수리 키트':      { icon: '🔧', rarity: 'COMMON', category: 'REPAIR_KIT', sellPrice: 18, repairAmount: 25, desc: '[일반] 등급 무기·방어구 전용 수리 도구. 내구도를 25 복구합니다.' },
+      '표준 공구 수리 키트': { icon: '🛠️', rarity: 'UNCOMMON', category: 'REPAIR_KIT', sellPrice: 40, repairAmount: 40, desc: '[고급] 등급 무기·방어구 전용 정밀 공구함. 내구도를 40 복구합니다.' },
+      '군용 정밀 수리 키트': { icon: '⚙️', rarity: 'RARE', category: 'REPAIR_KIT', sellPrice: 85, repairAmount: 60, desc: '[희귀] 등급 무기·방어구 전용 군용 정비 키트. 내구도를 60 복구합니다.' },
+      '나노 합금 복원 키트': { icon: '💎', rarity: 'RELIC', category: 'REPAIR_KIT', sellPrice: 180, repairAmount: 90, desc: '[유물] 등급 무기·방어구 전용 나노 복원 장치. 내구도를 90 복구합니다.' },
+
+      // [탄약]
+      '9mm 실탄':       { icon: '🔸', rarity: 'COMMON', category: 'AMMO', sellPrice: 4, desc: '사제 권총 및 글록 17에 사용되는 9mm 표준 권총탄입니다.' },
+      '12게이지 산탄':   { icon: '🧨', rarity: 'UNCOMMON', category: 'AMMO', sellPrice: 7, desc: '전술 산탄총용 12게이지 벅샷 셸입니다.' },
+      '5.56mm NATO탄':  { icon: '🔹', rarity: 'RARE', category: 'AMMO', sellPrice: 9, desc: 'M16 및 SCAR-L 돌격소총용 고속 소총탄입니다.' },
+      '7.62mm 철갑탄':  { icon: '🔶', rarity: 'RARE', category: 'AMMO', sellPrice: 12, desc: 'AK-47 및 VSS 저격소총용 대구경 관통탄입니다.' },
+
+      // [근접 무기]
+      '나무 창':   { icon: '🔱', rarity: 'COMMON', category: 'WEAPON', weaponType: 'MELEE', atk: [10, 14], maxDurability: 26, sellPrice: 16, desc: '끝을 불에 그을려 단단하게 깎은 기본 생존용 창입니다.' },
+      '쇠지렛대': { icon: '⛏️', rarity: 'COMMON', category: 'WEAPON', weaponType: 'MELEE', atk: [13, 18], maxDurability: 34, sellPrice: 24, desc: '묵직한 강철 빠루. 휘두르기 편하고 내구성이 준수합니다.' },
+      '마체테':   { icon: '🔪', rarity: 'UNCOMMON', category: 'WEAPON', weaponType: 'MELEE', atk: [18, 24], maxDurability: 42, sellPrice: 48, desc: '잘 벼려진 정글도. 빠른 연타로 감염자의 살점을 가릅니다.' },
+      '톱날 철퇴': { icon: '🪓', rarity: 'RARE', category: 'WEAPON', weaponType: 'MELEE', atk: [26, 34], maxDurability: 52, sellPrice: 95, desc: '원형 톱날을 용접한 중량 파괴 무기. 장갑을 뚫는 위력을 지녔습니다.' },
+      '카타나':   { icon: '🗡️', rarity: 'RELIC', category: 'WEAPON', weaponType: 'MELEE', atk: [35, 45], maxDurability: 68, sellPrice: 210, desc: '고탄소강으로 단조된 전설적인 도검. 치명적인 참격을 가합니다.' },
+
+      // [원거리 총기]
+      '사제 파이프 권총': { icon: '🔫', rarity: 'COMMON', category: 'WEAPON', weaponType: 'GUN', ammoType: '9mm 실탄', atk: [16, 22], maxDurability: 24, sellPrice: 28, desc: '강관과 용수철을 엮어 만든 조악한 9mm 단발식 권총입니다.' },
+      '글록 17':         { icon: '🔫', rarity: 'UNCOMMON', category: 'WEAPON', weaponType: 'GUN', ammoType: '9mm 실탄', atk: [23, 30], maxDurability: 38, sellPrice: 72, desc: '신뢰성 높은 제식 9mm 반자동 권총입니다.' },
+      '전술 산탄총':     { icon: '💥', rarity: 'UNCOMMON', category: 'WEAPON', weaponType: 'GUN', ammoType: '12게이지 산탄', atk: [32, 42], maxDurability: 36, sellPrice: 98, desc: '근거리에서 압도적인 저지력을 발휘하는 펌프액션 샷건입니다.' },
+      'M16 돌격소총':    { icon: '🎯', rarity: 'RARE', category: 'WEAPON', weaponType: 'GUN', ammoType: '5.56mm NATO탄', atk: [36, 46], maxDurability: 48, sellPrice: 155, desc: '정밀 사격이 가능한 5.56mm 제식 돌격소총입니다.' },
+      'AK-47':           { icon: '🔥', rarity: 'RARE', category: 'WEAPON', weaponType: 'GUN', ammoType: '7.62mm 철갑탄', atk: [40, 52], maxDurability: 54, sellPrice: 175, desc: '혹독한 황무지에서도 고장 나지 않는 7.62mm 돌격소총입니다.' },
+      'VSS 빈토레즈':    { icon: '🔭', rarity: 'RELIC', category: 'WEAPON', weaponType: 'GUN', ammoType: '7.62mm 철갑탄', atk: [52, 66], maxDurability: 60, sellPrice: 310, desc: '소음기가 일체화된 특수부대용 7.62mm 정밀 저격소총입니다.' },
+      'SCAR-L':          { icon: '⚡', rarity: 'RELIC', category: 'WEAPON', weaponType: 'GUN', ammoType: '5.56mm NATO탄', atk: [56, 70], maxDurability: 65, sellPrice: 340, desc: '최첨단 모듈형 특수전 돌격소총. 최상급 화력을 자랑합니다.' },
+
+      // [방어구 - 높은 내구도]
+      '누더기 셔츠 세트':       { icon: '👕', rarity: 'COMMON', category: 'ARMOR', def: 3, maxDurability: 52, sellPrice: 15, desc: '두꺼운 천을 덧대어 기운 기본 방호복입니다.' },
+      '강화 가죽 방어구':       { icon: '🧥', rarity: 'UNCOMMON', category: 'ARMOR', def: 7, maxDurability: 95, sellPrice: 54, desc: '무두질한 가죽과 철판을 덧댄 튼튼한 생존자 재킷입니다.' },
+      '전술 방탄복':            { icon: '🦺', rarity: 'RARE', category: 'ARMOR', def: 13, maxDurability: 145, sellPrice: 130, desc: '세라믹 방탄 플레이트가 삽입된 군용 전술 조끼입니다.' },
+      'SWAT 특수기동대 방어구': { icon: '🛡️', rarity: 'RARE', category: 'ARMOR', def: 17, maxDurability: 185, sellPrice: 195, desc: '전신 충격 보호대와 헬멧이 포함된 특수기동대 진압복입니다.' },
+      '케블라 파워 아머':       { icon: '🤖', rarity: 'RELIC', category: 'ARMOR', def: 24, maxDurability: 220, sellPrice: 360, desc: '티타늄 장갑판과 동력 보조 프레임이 결합된 최강 방호복입니다.' },
+
+      // [배낭]
+      '낡은 천 배낭':         { icon: '🎒', rarity: 'COMMON', category: 'BACKPACK', bagSlots: 4, maxDurability: 100, sellPrice: 30, desc: '기본 수납공간을 +4칸 늘려주는 소형 캔버스 배낭입니다.' },
+      '보강된 등산 배낭':     { icon: '🎒', rarity: 'UNCOMMON', category: 'BACKPACK', bagSlots: 8, maxDurability: 100, sellPrice: 80, desc: '알루미늄 프레임으로 수납공간을 +8칸 늘려주는 중형 배낭입니다.' },
+      '전술 몰리 백팩':       { icon: '🎒', rarity: 'RARE', category: 'BACKPACK', bagSlots: 14, maxDurability: 100, sellPrice: 175, desc: '다목적 파우치가 결합되어 수납공간을 +14칸 확장하는 군용 백팩입니다.' },
+      '외골격 군용 카고팩':   { icon: '🎒', rarity: 'RELIC', category: 'BACKPACK', bagSlots: 22, maxDurability: 100, sellPrice: 380, desc: '하중 분산 서스펜션으로 수납공간을 +22칸 늘려주는 최상급 카고팩입니다.' }
+    };
+
+    // ==========================================
+    // 3. 제작 레시피 데이터베이스 (은신처 + 현장 제작 공용)
+    // ==========================================
+    const RECIPES = [
+      // 재료 가공
+      { id: 'r_plank', cat: 'MATERIAL', result: '소나무 판자', count: 2, materials: { '소나무 통나무': 2 } },
+      { id: 'r_cloth', cat: 'MATERIAL', result: '두꺼운 천', count: 1, materials: { '식물 섬유': 3 } },
+      { id: 'r_ingot', cat: 'MATERIAL', result: '철 주괴', count: 1, materials: { '철광석': 2, '고철': 1 } },
+      { id: 'r_steel', cat: 'MATERIAL', result: '강철판', count: 1, materials: { '철 주괴': 3, '고철': 2 } },
+      { id: 'r_pcb', cat: 'MATERIAL', result: '전자회로 기판', count: 1, materials: { '구리 배선': 2, '고무 부품': 2 } },
+      { id: 'r_titanium', cat: 'MATERIAL', result: '티타늄 합금', count: 1, materials: { '강철판': 2, '전자회로 기판': 1 } },
+
+      // 회복 & 탄약
+      { id: 'r_bandage', cat: 'CONSUMABLE', result: '붕대', count: 2, materials: { '두꺼운 천': 2 } },
+      { id: 'r_stew', cat: 'CONSUMABLE', result: '당근 스튜', count: 1, materials: { '식물 섬유': 2, '생수': 1 } },
+      { id: 'r_medkit', cat: 'CONSUMABLE', result: '구급상자', count: 1, materials: { '붕대': 2, '생수': 1, '두꺼운 천': 1 } },
+      { id: 'r_radaway', cat: 'CONSUMABLE', result: '방사능 해독제', count: 1, materials: { '생수': 2, '식물 섬유': 3, '고무 부품': 1 } },
+      { id: 'r_ammo_9', cat: 'AMMO', result: '9mm 실탄', count: 15, materials: { '고철': 2, '철 주괴': 1 } },
+      { id: 'r_ammo_12', cat: 'AMMO', result: '12게이지 산탄', count: 10, materials: { '고철': 2, '구리 배선': 1 } },
+      { id: 'r_ammo_556', cat: 'AMMO', result: '5.56mm NATO탄', count: 15, materials: { '철 주괴': 2, '고무 부품': 1 } },
+      { id: 'r_ammo_762', cat: 'AMMO', result: '7.62mm 철갑탄', count: 12, materials: { '강철판': 1, '철 주괴': 1 } },
+
+      // 수리 키트
+      { id: 'r_rep_common', cat: 'REPAIR_KIT', result: '간이 수리 키트', count: 1, materials: { '고철': 3, '소나무 판자': 1 } },
+      { id: 'r_rep_uncommon', cat: 'REPAIR_KIT', result: '표준 공구 수리 키트', count: 1, materials: { '철 주괴': 2, '고무 부품': 1, '고철': 2 } },
+      { id: 'r_rep_rare', cat: 'REPAIR_KIT', result: '군용 정밀 수리 키트', count: 1, materials: { '강철판': 1, '전자회로 기판': 1, '고무 부품': 1 } },
+      { id: 'r_rep_relic', cat: 'REPAIR_KIT', result: '나노 합금 복원 키트', count: 1, materials: { '티타늄 합금': 1, '전자회로 기판': 2 } },
+
+      // 무기
+      { id: 'r_spear', cat: 'WEAPON', result: '나무 창', count: 1, materials: { '소나무 통나무': 3 } },
+      { id: 'r_crowbar', cat: 'WEAPON', result: '쇠지렛대', count: 1, materials: { '철 주괴': 2, '두꺼운 천': 1 } },
+      { id: 'r_machete', cat: 'WEAPON', result: '마체테', count: 1, materials: { '철 주괴': 3, '소나무 판자': 2, '두꺼운 천': 2 } },
+      { id: 'r_sawmace', cat: 'WEAPON', result: '톱날 철퇴', count: 1, materials: { '강철판': 2, '철 주괴': 3, '고무 부품': 2 } },
+      { id: 'r_katana', cat: 'WEAPON', result: '카타나', count: 1, materials: { '티타늄 합금': 2, '강철판': 2, '두꺼운 천': 3 } },
+      { id: 'r_pipegun', cat: 'WEAPON', result: '사제 파이프 권총', count: 1, materials: { '고철': 4, '소나무 판자': 2, '고무 부품': 1 } },
+      { id: 'r_glock', cat: 'WEAPON', result: '글록 17', count: 1, materials: { '철 주괴': 4, '고무 부품': 2, '구리 배선': 1 } },
+      { id: 'r_shotgun', cat: 'WEAPON', result: '전술 산탄총', count: 1, materials: { '철 주괴': 5, '소나무 판자': 3, '고무 부품': 2 } },
+      { id: 'r_m16', cat: 'WEAPON', result: 'M16 돌격소총', count: 1, materials: { '강철판': 3, '전자회로 기판': 1, '고무 부품': 2 } },
+      { id: 'r_ak47', cat: 'WEAPON', result: 'AK-47', count: 1, materials: { '강철판': 3, '철 주괴': 4, '소나무 판자': 2 } },
+      { id: 'r_scar', cat: 'WEAPON', result: 'SCAR-L', count: 1, materials: { '티타늄 합금': 2, '강철판': 3, '전자회로 기판': 2 } },
+
+      // 방어구 & 배낭
+      { id: 'r_rags', cat: 'ARMOR', result: '누더기 셔츠 세트', count: 1, materials: { '두꺼운 천': 3, '식물 섬유': 2 } },
+      { id: 'r_leather', cat: 'ARMOR', result: '강화 가죽 방어구', count: 1, materials: { '두꺼운 천': 4, '철 주괴': 2, '고무 부품': 1 } },
+      { id: 'r_tacvest', cat: 'ARMOR', result: '전술 방탄복', count: 1, materials: { '강철판': 2, '두꺼운 천': 5, '고무 부품': 2 } },
+      { id: 'r_swat', cat: 'ARMOR', result: 'SWAT 특수기동대 방어구', count: 1, materials: { '강철판': 4, '전자회로 기판': 1, '고무 부품': 3 } },
+      { id: 'r_powerarmor', cat: 'ARMOR', result: '케블라 파워 아머', count: 1, materials: { '티타늄 합금': 3, '강철판': 3, '전자회로 기판': 2 } },
+      { id: 'r_bag_c', cat: 'BACKPACK', result: '낡은 천 배낭', count: 1, materials: { '두꺼운 천': 3, '식물 섬유': 3 } },
+      { id: 'r_bag_u', cat: 'BACKPACK', result: '보강된 등산 배낭', count: 1, materials: { '두꺼운 천': 5, '철 주괴': 2, '고무 부품': 1 } },
+      { id: 'r_bag_r', cat: 'BACKPACK', result: '전술 몰리 백팩', count: 1, materials: { '강철판': 1, '두꺼운 천': 6, '고무 부품': 2 } }
+    ];
+
+    // ==========================================
+    // 4. 창고 증축 단계 & 밀라 상점 (2배 인상 단가 반영)
+    // ==========================================
+    const STORAGE_UPGRADES = [
+      { target: 60, credits: 120, materials: { '소나무 판자': 4, '고철': 4 } },
+      { target: 70, credits: 220, materials: { '소나무 판자': 6, '철 주괴': 3 } },
+      { target: 85, credits: 360, materials: { '철 주괴': 5, '고무 부품': 3 } },
+      { target: 100, credits: 550, materials: { '강철판': 3, '철 주괴': 6 } },
+      { target: 125, credits: 800, materials: { '강철판': 5, '전자회로 기판': 2 } },
+      { target: 150, credits: 1200, materials: { '티타늄 합금': 2, '강철판': 6 } }
+    ];
+
+    const MILLA_SHOP_ITEMS = [
+      { name: '생수', unitPrice: 24 },
+      { name: '붕대', unitPrice: 30 },
+      { name: '통조림', unitPrice: 36 },
+      { name: '당근 스튜', unitPrice: 64 },
+      { name: '에너지 드링크', unitPrice: 80 },
+      { name: '구급상자', unitPrice: 90 },
+      { name: '방사능 해독제', unitPrice: 110 },
+      { name: '간이 수리 키트', unitPrice: 70 },
+      { name: '표준 공구 수리 키트', unitPrice: 160 },
+      { name: '9mm 실탄', unitPrice: 16 },
+      { name: '12게이지 산탄', unitPrice: 28 },
+      { name: '5.56mm NATO탄', unitPrice: 36 },
+      { name: '7.62mm 철갑탄', unitPrice: 48 },
+      { name: '낡은 천 배낭', unitPrice: 120 },
+      { name: '보강된 등산 배낭', unitPrice: 320 }
+    ];
+
+    // ==========================================
+    // 5. 레벨업 4등급 특성 데이터베이스 (한 자릿수 밸런스)
+    // ==========================================
+    const PERK_DB = [
+      { id: 'hp_c', name: '단단한 체격', rarity: 'COMMON', stat: 'maxHp', val: 4, desc: '최대 체력이 +4 영구 증가합니다.' },
+      { id: 'hp_u', name: '강인한 생명력', rarity: 'UNCOMMON', stat: 'maxHp', val: 7, desc: '최대 체력이 +7 영구 증가합니다.' },
+      { id: 'hp_r', name: '황무지 생존가의 심장', rarity: 'RARE', stat: 'maxHp', val: 9, desc: '최대 체력이 +9 영구 증가합니다.' },
+      { id: 'hp_l', name: '불굴의 육체', rarity: 'RELIC', stat: 'maxHp', val: 12, desc: '최대 체력이 +12 영구 증가합니다.' },
+
+      { id: 'gun_c', name: '사격 기초 훈련', rarity: 'COMMON', stat: 'gunDmgPct', val: 2, desc: '총기류 피해량이 +2% 증가합니다.' },
+      { id: 'gun_u', name: '정밀 조준 감각', rarity: 'UNCOMMON', stat: 'gunDmgPct', val: 3, desc: '총기류 피해량이 +3% 증가합니다.' },
+      { id: 'gun_r', name: '특수부대 사격술', rarity: 'RARE', stat: 'gunDmgPct', val: 5, desc: '총기류 피해량이 +5% 증가합니다.' },
+      { id: 'gun_l', name: '전설의 명사수', rarity: 'RELIC', stat: 'gunDmgPct', val: 7, desc: '총기류 피해량이 +7% 증가합니다.' },
+
+      { id: 'melee_c', name: '근접 격투술', rarity: 'COMMON', stat: 'meleeDmgPct', val: 2, desc: '근접 무기 피해량이 +2% 증가합니다.' },
+      { id: 'melee_u', name: '급소 타격 숙련', rarity: 'UNCOMMON', stat: 'meleeDmgPct', val: 4, desc: '근접 무기 피해량이 +4% 증가합니다.' },
+      { id: 'melee_r', name: '백병전 전문가', rarity: 'RARE', stat: 'meleeDmgPct', val: 6, desc: '근접 무기 피해량이 +6% 증가합니다.' },
+      { id: 'melee_l', name: '검성의 경지', rarity: 'RELIC', stat: 'meleeDmgPct', val: 8, desc: '근접 무기 피해량이 +8% 증가합니다.' },
+
+      { id: 'dodge_c', name: '기민한 발놀림', rarity: 'COMMON', stat: 'dodgePct', val: 3, desc: '전투 회피 성공 확률이 +3% 증가합니다.' },
+      { id: 'dodge_u', name: '반사신경 강화', rarity: 'UNCOMMON', stat: 'dodgePct', val: 5, desc: '전투 회피 성공 확률이 +5% 증가합니다.' },
+      { id: 'dodge_r', name: '그림자 스텝', rarity: 'RARE', stat: 'dodgePct', val: 7, desc: '전투 회피 성공 확률이 +7% 증가합니다.' },
+
+      { id: 'escape_c', name: '은신 후퇴 요령', rarity: 'COMMON', stat: 'escapePct', val: 4, desc: '비선공 몬스터 조우 시 도주 확률이 +4% 증가합니다.' },
+      { id: 'escape_r', name: '황무지 추격 따돌리기', rarity: 'RARE', stat: 'escapePct', val: 8, desc: '비선공 몬스터 조우 시 도주 확률이 +8% 증가합니다.' },
+
+      { id: 'qual_c', name: '꼼꼼한 손재주', rarity: 'COMMON', stat: 'qualityPct', val: 3, desc: '장비 제작/획득 시 상위 품질 등장 확률이 +3% 증가합니다.' },
+      { id: 'qual_r', name: '마이스터 장인의 손길', rarity: 'RARE', stat: 'qualityPct', val: 7, desc: '장비 제작/획득 시 상위 품질 등장 확률이 +7% 증가합니다.' }
+    ];
+
+    // ==========================================
+    // 6. 몬스터 & 벡터 아트워크 데이터베이스
+    // ==========================================
+    const ENEMY_ARTWORKS = {
+      wandering_infected: `
+        <svg viewBox="0 0 120 84" class="w-28 h-20">
+          <ellipse cx="60" cy="76" rx="26" ry="5" fill="#000" opacity="0.5"/>
+          <path d="M44 74 L47 46 L73 46 L76 74 Z" fill="#334155"/>
+          <path d="M41 48 L32 63 M79 48 L88 61" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="60" cy="28" r="14" fill="#65a30d"/>
+          <circle cx="55" cy="26" r="2.5" fill="#fef08a"/>
+          <circle cx="65" cy="27" r="2" fill="#fef08a"/>
+          <path d="M54 35 Q60 32 66 36" stroke="#1e293b" stroke-width="2.5" fill="none"/>
+        </svg>`,
+      rabid_hound: `
+        <svg viewBox="0 0 120 84" class="w-28 h-20">
+          <ellipse cx="60" cy="76" rx="34" ry="5" fill="#000" opacity="0.5"/>
+          <path d="M32 54 Q58 40 84 52 L88 72 L80 72 L77 58 L44 58 L40 72 L32 72 Z" fill="#7f1d1d"/>
+          <polygon points="80,48 98,42 94,56 78,56" fill="#991b1b"/>
+          <polygon points="82,46 85,36 89,45" fill="#450a0a"/>
+          <circle cx="91" cy="47" r="2" fill="#facc15"/>
+        </svg>`,
+      rad_mole: `
+        <svg viewBox="0 0 120 84" class="w-28 h-20">
+          <ellipse cx="60" cy="76" rx="32" ry="5" fill="#000" opacity="0.5"/>
+          <ellipse cx="60" cy="54" rx="28" ry="18" fill="#57534e"/>
+          <circle cx="48" cy="48" r="3" fill="#a3e635"/>
+          <circle cx="72" cy="48" r="3" fill="#a3e635"/>
+          <path d="M36 64 L26 70 M42 68 L32 74 M84 64 L94 70 M78 68 L88 74" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`,
+      acid_spitter: `
+        <svg viewBox="0 0 120 84" class="w-28 h-20">
+          <ellipse cx="60" cy="76" rx="28" ry="5" fill="#000" opacity="0.5"/>
+          <path d="M40 74 L44 42 L76 42 L80 74 Z" fill="#14532d"/>
+          <circle cx="60" cy="27" r="15" fill="#4d7c0f"/>
+          <circle cx="60" cy="33" r="6" fill="#bef264"/>
+          <circle cx="53" cy="23" r="2.5" fill="#f43f5e"/>
+          <circle cx="67" cy="23" r="2.5" fill="#f43f5e"/>
+        </svg>`,
+      stalker_mutant: `
+        <svg viewBox="0 0 120 84" class="w-28 h-20">
+          <ellipse cx="60" cy="76" rx="30" ry="5" fill="#000" opacity="0.6"/>
+          <path d="M38 74 L45 36 L75 36 L82 74 Z" fill="#4c1d95"/>
+          <path d="M45 38 L24 58 L18 70 M75 38 L96 58 L102 70" stroke="#7c3aed" stroke-width="5" stroke-linecap="round"/>
+          <polygon points="60,12 73,32 47,32" fill="#6d28d9"/>
+          <circle cx="55" cy="25" r="2.5" fill="#fb7185"/>
+          <circle cx="65" cy="25" r="2.5" fill="#fb7185"/>
+        </svg>`,
+      bunker_guard: `
+        <svg viewBox="0 0 120 84" class="w-28 h-20">
+          <ellipse cx="60" cy="76" rx="30" ry="5" fill="#000" opacity="0.6"/>
+          <rect x="40" y="36" width="40" height="38" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+          <rect x="46" y="14" width="28" height="22" rx="8" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+          <rect x="50" y="21" width="20" height="5" rx="2" fill="#ef4444"/>
+          <rect x="28" y="46" width="54" height="7" rx="2" fill="#0f172a"/>
+        </svg>`,
+      juggernaut_boss: `
+        <svg viewBox="0 0 120 84" class="w-32 h-22">
+          <ellipse cx="60" cy="77" rx="40" ry="6" fill="#000" opacity="0.7"/>
+          <path d="M26 75 L34 28 L86 28 L94 75 Z" fill="#7f1d1d" stroke="#f59e0b" stroke-width="2.5"/>
+          <rect x="42" y="10" width="36" height="22" rx="6" fill="#450a0a" stroke="#fbbf24" stroke-width="2"/>
+          <rect x="48" y="18" width="24" height="5" fill="#facc15"/>
+          <circle cx="36" cy="44" r="7" fill="#b45309"/>
+          <circle cx="84" cy="44" r="7" fill="#b45309"/>
+        </svg>`
+    };
+
+    const ENEMY_DB = {
+      wandering_infected: { id: 'wandering_infected', name: '방황하는 감염자', tier: 'NORMAL', behavior: 'PASSIVE', maxHp: 34, atk: [6, 9], exp: 26, loot: ['두꺼운 천', '고철', '붕대', '9mm 실탄'] },
+      rabid_hound:        { id: 'rabid_hound', name: '굶주린 변이 들개', tier: 'NORMAL', behavior: 'PASSIVE', maxHp: 30, atk: [8, 11], exp: 28, loot: ['식물 섬유', '통조림', '소나무 통나무'] },
+      rad_mole:           { id: 'rad_mole', name: '거대 방사능 두더지', tier: 'NORMAL', behavior: 'PASSIVE', maxHp: 42, atk: [7, 11], exp: 34, loot: ['철광석', '고무 부품', '고철'] },
+      acid_spitter:       { id: 'acid_spitter', name: '부식성 침뱉기 좀비', tier: 'NORMAL', behavior: 'AGGRESSIVE', maxHp: 48, atk: [10, 14], exp: 44, loot: ['구리 배선', '고무 부품', '방사능 해독제', '12게이지 산탄'] },
+      stalker_mutant:     { id: 'stalker_mutant', name: '추적자 뮤턴트', tier: 'ELITE', behavior: 'AGGRESSIVE', maxHp: 72, atk: [14, 19], exp: 75, loot: ['철 주괴', '전자회로 기판', '구급상자', '5.56mm NATO탄'] },
+      bunker_guard:       { id: 'bunker_guard', name: '중장갑 벙커 경비병', tier: 'ELITE', behavior: 'AGGRESSIVE', maxHp: 96, atk: [17, 23], exp: 110, loot: ['강철판', '5.56mm NATO탄', '7.62mm 철갑탄', '군용 정밀 수리 키트'] },
+      juggernaut_boss:    { id: 'juggernaut_boss', name: '실험체 저거너트 (BOSS)', tier: 'ELITE', behavior: 'AGGRESSIVE', maxHp: 145, atk: [22, 30], exp: 220, loot: ['티타늄 합금', 'SCAR-L', '케블라 파워 아머', '나노 합금 복원 키트'] }
+    };
+
+    // ==========================================
+    // 7. 월드맵 노드 & 돌발 특별 신호 시나리오
+    // ==========================================
+    const WORLD_NODES = {
+      CITY_HUB: {
+        id: 'CITY_HUB',
+        name: '제9격리도시 (안전 거점)',
+        type: 'SAFE',
+        danger: 0,
+        x: 210, y: 630,
+        desc: '두꺼운 콘크리트 장벽으로 보호받는 인류의 마지막 거점 도시. 귀환 시 체력이 100% 완치되고 방사능이 해독됩니다.',
+        lootPreview: ['안전 창고', '작업대', '상인 밀라'],
+        enemies: []
+      },
+      forest_outskirts: {
+        id: 'forest_outskirts',
+        name: '소나무 외곽 숲',
+        type: 'STATIC',
+        danger: 1,
+        x: 380, y: 490,
+        radPerTurn: 2,
+        desc: '도시 성벽 너머 비교적 오염이 덜한 외곽 삼림지대. 목재와 섬유, 기초 고철을 안전하게 파밍하기 좋습니다.',
+        lootPreview: ['소나무 통나무', '식물 섬유', '고철', '생수'],
+        enemies: ['wandering_infected', 'rabid_hound', 'rad_mole']
+      },
+      highway_reststop: {
+        id: 'highway_reststop',
+        name: '버려진 고속도로 휴게소',
+        type: 'STATIC',
+        danger: 2,
+        x: 590, y: 390,
+        radPerTurn: 5,
+        desc: '피난 차량들이 뒤엉켜 멈춰 선 고속도로 휴게소. 연료 부품과 공구, 탄약 상자가 종종 발견됩니다.',
+        lootPreview: ['고무 부품', '구리 배선', '철광석', '9mm 실탄', '통조림'],
+        enemies: ['wandering_infected', 'rad_mole', 'acid_spitter']
+      },
+      ruined_factory: {
+        id: 'ruined_factory',
+        name: '폐쇄된 군수 공장',
+        type: 'STATIC',
+        danger: 3,
+        x: 760, y: 240,
+        radPerTurn: 9,
+        desc: '방사능 안개가 짙게 깔린 옛 병기 생산 단지. 희귀 금속과 총기 부품, 벙커 키카드가 출토됩니다.',
+        lootPreview: ['철 주괴', '강철판', '전자회로 기판', '벙커 보안 키카드', '5.56mm NATO탄'],
+        enemies: ['acid_spitter', 'stalker_mutant', 'bunker_guard']
+      },
+      military_bunker: {
+        id: 'military_bunker',
+        name: '제4 군사벙커 (심층 던전)',
+        type: 'DUNGEON',
+        danger: 4,
+        x: 910, y: 120,
+        radPerTurn: 13,
+        requiresKeycard: true,
+        desc: '전쟁 직전 봉인된 지하 전략 벙커. 진입 시 [벙커 보안 키카드] 1장이 필요하며 최상급 유물 장비가 잠들어 있습니다.',
+        lootPreview: ['티타늄 합금', 'VSS 빈토레즈', 'SCAR-L', 'SWAT 특수기동대 방어구', '7.62mm 철갑탄'],
+        enemies: ['stalker_mutant', 'bunker_guard', 'juggernaut_boss']
+      }
+    };
+
+    const SPECIAL_SIGNAL_TEMPLATES = [
+      {
+        name: '📡 추락한 구호물자 수송기',
+        danger: 2,
+        radPerTurn: 4,
+        desc: '자동 항법 장치가 고장 나 황무지에 불시착한 구호 수송기. 잔해가 식기 전에 물자를 회수해야 합니다.',
+        lootPreview: ['구급상자', '방사능 해독제', '철 주괴', '12게이지 산탄'],
+        enemies: ['rabid_hound', 'acid_spitter']
+      },
+      {
+        name: '📡 고장난 군용 통신 중계차',
+        danger: 3,
+        radPerTurn: 7,
+        desc: '암호화된 조난 비콘을 송출 중인 장갑 중계 차량입니다. 정밀 전자 부품과 군용 탄약이 실려 있습니다.',
+        lootPreview: ['전자회로 기판', '벙커 보안 키카드', '5.56mm NATO탄', '군용 정밀 수리 키트'],
+        enemies: ['acid_spitter', 'stalker_mutant']
+      },
+      {
+        name: '📡 버려진 연구소 호송 차량',
+        danger: 3,
+        radPerTurn: 8,
+        desc: '생화학 격리 컨테이너가 반쯤 열린 채 방치된 호송 트럭입니다. 해독 혈청과 희귀 합금이 남아 있습니다.',
+        lootPreview: ['방사능 해독제', '강철판', '티타늄 합금', '7.62mm 철갑탄'],
+        enemies: ['stalker_mutant', 'bunker_guard']
+      },
+      {
+        name: '📡 긴급 투하 보급 포드',
+        danger: 1,
+        radPerTurn: 3,
+        desc: '궤도 위성에서 낙하한 소형 긴급 보급 캡슐입니다. 위험도가 낮아 초보 생존자도 노려볼 만합니다.',
+        lootPreview: ['통조림', '에너지 드링크', '글록 17', '9mm 실탄'],
+        enemies: ['wandering_infected', 'rabid_hound']
+      }
+    ];
+
+    const TEXT_EVENTS = [
+      {
+        title: '잠긴 군용 탄약 보관함',
+        desc: '무너진 콘크리트 벽 틈에 묵직한 철제 탄약 상자가 끼어 있습니다. 자물쇠가 녹슬어 있습니다.',
+        choices: [
+          {
+            label: '지렛대/무기로 자물쇠를 강제 파손한다',
+            action: () => {
+              const items = ['9mm 실탄', '12게이지 산탄', '고철'];
+              const pick = items[Math.floor(Math.random() * items.length)];
+              const qty = pick.includes('실탄') || pick.includes('산탄') ? 10 : 2;
+              addLootToBagWithLog(pick, qty);
+              gainExp(15);
+              return `자물쇠를 부수고 [${pick}] x${qty}을(를) 확보했습니다!`;
+            }
+          },
+          {
+            label: '함정일 수 있으니 조용히 지나친다',
+            action: () => {
+              gainExp(8);
+              return '위험을 감수하지 않고 주변을 살피며 지나쳤습니다.';
+            }
+          }
+        ]
+      },
+      {
+        title: '길 잃은 황무지 정찰병',
+        desc: '방독면 필터가 다 된 부상당한 생존자가 벽에 기대어 도움을 청하고 있습니다.',
+        choices: [
+          {
+            label: '[생수 1개]를 건네주고 정보를 얻는다',
+            reqItem: '생수',
+            action: () => {
+              consumeItemFromContainer(state.backpack, '생수', 1);
+              state.credits += 45;
+              gainExp(25);
+              return '정찰병이 감사의 표시로 비밀 좌표 암호와 45 크레딧을 건네주었습니다!';
+            }
+          },
+          {
+            label: '목례만 하고 각자의 길을 간다',
+            action: () => {
+              gainExp(8);
+              return '조용히 인사를 나누고 수색을 이어갑니다.';
+            }
+          }
+        ]
+      },
+      {
+        title: '방사능 웅덩이 너머의 보급 가방',
+        desc: '형광빛 오염수가 고인 웅덩이 중앙 바위 위에 누군가 남긴 방수 배낭이 보입니다.',
+        choices: [
+          {
+            label: '방사능 피폭을 감수하고 건너가 회수한다 (오염 +10%)',
+            action: () => {
+              state.radiation = Math.min(100, state.radiation + 10);
+              const pool = ['구급상자', '철 주괴', '전자회로 기판', '방사능 해독제'];
+              const pick = pool[Math.floor(Math.random() * pool.length)];
+              addLootToBagWithLog(pick, 1);
+              gainExp(20);
+              return `오염수를 건너 배낭에서 [${pick}]을(를) 회수했습니다! (방사능 +10%)`;
+            }
+          },
+          {
+            label: '피폭을 피해 안전하게 우회한다',
+            action: () => {
+              gainExp(8);
+              return '오염 구역을 피해 안전한 지대로 이동했습니다.';
+            }
+          }
+        ]
+      }
+    ];
+
+    // ==========================================
+    // 8. 핵심 유틸리티 & 아이템/스택/내구도 로직
+    // ==========================================
+    function getMaxStackSize(itemName) {
+      const info = ITEM_DB[itemName];
+      if (!info) return 10;
+      if (info.category === 'AMMO') return 50;
+      if (['CONSUMABLE', 'MATERIAL', 'REPAIR_KIT', 'KEY'].includes(info.category)) return 10;
+      return 1;
+    }
+
+    function getPerkBonus(statKey) {
+      if (!state || !Array.isArray(state.perks)) return 0;
+      return state.perks.reduce((acc, pId) => {
+        const p = PERK_DB.find(x => x.id === pId);
+        return p && p.stat === statKey ? acc + p.val : acc;
+      }, 0);
+    }
+
+    function getMaxHp() {
+      return 100 + getPerkBonus('maxHp');
+    }
+
+    function getMaxBackpackSlots() {
+      const base = 10;
+      if (!state || !state.equippedBackpack) return base;
+      const info = ITEM_DB[state.equippedBackpack.name];
+      return base + (info?.bagSlots || 0);
+    }
+
+    function getExpToNextLevel(lvl) {
+      return 120 + (lvl - 1) * 90 + Math.pow(lvl - 1, 2) * 30;
+    }
+
+    function rollEquipmentQuality() {
+      const qualBonus = getPerkBonus('qualityPct');
+      const r = Math.random() * 100;
+      if (r < 5 + qualBonus * 0.6) return 'MASTERWORK';
+      if (r < 22 + qualBonus) return 'FINE';
+      if (r < 78) return 'STANDARD';
+      return 'POOR';
+    }
+
+    function createItemInstance(name, forcedQuality = null, count = 1) {
+      const info = ITEM_DB[name];
+      if (!info) return { name, count };
+      const isEquip = ['WEAPON', 'ARMOR', 'BACKPACK'].includes(info.category);
+      if (!isEquip) {
+        return { name, count: Math.max(1, count) };
+      }
+      const qKey = forcedQuality || rollEquipmentQuality();
+      const qMeta = QUALITY_META[qKey] || QUALITY_META.STANDARD;
+      const maxDur = Math.max(10, Math.round((info.maxDurability || 30) * qMeta.mult));
+      return {
+        name,
+        count: 1,
+        quality: qKey,
+        durability: maxDur,
+        maxDurability: maxDur
+      };
+    }
+
+    function countItemInContainer(container, itemName) {
+      if (!Array.isArray(container)) return 0;
+      return container.reduce((sum, inst) => (inst && inst.name === itemName ? sum + (inst.count || 1) : sum), 0);
+    }
+
+    function countItemInBackpack(itemName) {
+      return state ? countItemInContainer(state.backpack, itemName) : 0;
+    }
+
+    function getTotalOwnedMaterial(itemName) {
+      if (!state) return 0;
+      return countItemInContainer(state.backpack, itemName) + countItemInContainer(state.storage, itemName);
+    }
+
+    function consumeItemFromContainer(container, itemName, amount) {
+      let remaining = amount;
+      for (let i = container.length - 1; i >= 0 && remaining > 0; i--) {
+        const inst = container[i];
+        if (!inst || inst.name !== itemName) continue;
+        const c = inst.count || 1;
+        if (c <= remaining) {
+          remaining -= c;
+          container.splice(i, 1);
+        } else {
+          inst.count = c - remaining;
+          remaining = 0;
+        }
+      }
+      return remaining === 0;
+    }
+
+    function addItemCountToContainer(container, maxSlots, itemName, count = 1, forcedQuality = null) {
+      const maxStack = getMaxStackSize(itemName);
+      let remaining = count;
+
+      if (maxStack > 1) {
+        for (let i = 0; i < container.length && remaining > 0; i++) {
+          const inst = container[i];
+          if (inst && inst.name === itemName && (inst.count || 1) < maxStack) {
+            const space = maxStack - (inst.count || 1);
+            const addNow = Math.min(space, remaining);
+            inst.count = (inst.count || 1) + addNow;
+            remaining -= addNow;
+          }
+        }
+      }
+
+      while (remaining > 0 && container.length < maxSlots) {
+        const chunk = maxStack > 1 ? Math.min(maxStack, remaining) : 1;
+        container.push(createItemInstance(itemName, forcedQuality, chunk));
+        remaining -= chunk;
+      }
+
+      return { added: count - remaining, overflow: remaining };
+    }
+
+    function addLootToBagWithLog(itemName, count = 1) {
+      const maxBag = getMaxBackpackSlots();
+      const res = addItemCountToContainer(state.backpack, maxBag, itemName, count);
+      if (res.added > 0) {
+        addLog(`📦 [${itemName}] x${res.added} 획득하여 가방에 보관했습니다.`, 'success');
+      }
+      if (res.overflow > 0) {
+        addLog(`⚠️ 가방이 가득 차서 [${itemName}] x${res.overflow}개를 챙기지 못했습니다!`, 'warn');
+      }
+      return res;
+    }
+
+    function calcPlayerAttackRange() {
+      const w = state?.equippedWeapon;
+      if (!w || w.durability <= 0) return [5, 8];
+      const info = ITEM_DB[w.name];
+      if (!info || !info.atk) return [5, 8];
+      const qMult = (QUALITY_META[w.quality] || QUALITY_META.STANDARD).mult;
+
+      if (info.weaponType === 'GUN' && countItemInBackpack(info.ammoType) <= 0) {
+        return [6, 10];
+      }
+
+      const perkPct = info.weaponType === 'GUN' ? getPerkBonus('gunDmgPct') : getPerkBonus('meleeDmgPct');
+      const totalMult = qMult * (1 + perkPct / 100);
+      return [
+        Math.max(1, Math.round(info.atk[0] * totalMult)),
+        Math.max(2, Math.round(info.atk[1] * totalMult))
+      ];
+    }
+
+    function calcPlayerArmorDefense() {
+      const a = state?.equippedArmor;
+      if (!a || a.durability <= 0) return 0;
+      const info = ITEM_DB[a.name];
+      if (!info || !info.def) return 0;
+      const qMult = (QUALITY_META[a.quality] || QUALITY_META.STANDARD).mult;
+      return Math.max(1, Math.round(info.def * qMult));
+    }
+
+    function getCombatDodgeChance() {
+      return Math.min(0.90, 0.60 + getPerkBonus('dodgePct') / 100);
+    }
+
+    function getEscapeChance() {
+      return Math.min(0.90, 0.50 + getPerkBonus('escapePct') / 100);
+    }
+
+    function consumeWeaponDurability() {
+      const w = state.equippedWeapon;
+      if (!w) return;
+      w.durability = Math.max(0, w.durability - 1);
+      if (w.durability === 0) {
+        const brokenName = w.name;
+        state.equippedWeapon = null;
+        addLog(`💥 [${brokenName}]의 내구도가 0이 되어 산산조각 파괴되었습니다!`, 'danger');
+      } else if (w.durability <= 5) {
+        addLog(`⚠️ 경고: [${w.name}] 내구도가 위험 수준(${w.durability})입니다! 파괴 전 수리하세요.`, 'warn');
+      }
+    }
+
+    function consumeArmorDurability() {
+      const a = state.equippedArmor;
+      if (!a) return;
+      a.durability = Math.max(0, a.durability - 1);
+      if (a.durability === 0) {
+        const brokenName = a.name;
+        state.equippedArmor = null;
+        addLog(`💥 [${brokenName}]의 내구도가 0이 되어 산산조각 파괴되었습니다!`, 'danger');
+      } else if (a.durability <= 5) {
+        addLog(`⚠️ 경고: [${a.name}] 내구도가 위험 수준(${a.durability})입니다! 파괴 전 수리하세요.`, 'warn');
+      }
+    }
+
+    // ==========================================
+    // 9. 실시간 자동 저장 · 오프라인 동기화 · Firebase 클라우드 연동
+    // ==========================================
+    function createInitialState() {
+      const now = Date.now();
+      const timeStr = new Date(now).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      return {
+        level: 1,
+        exp: 0,
+        hp: 100,
+        energy: 100,
+        lastEnergyRegenAt: now,
+        lastSavedAt: now,
+        radiation: 0,
+        credits: 150,
+        perks: [],
+        equippedWeapon: null,
+        equippedArmor: null,
+        equippedBackpack: null,
+        backpack: [],
+        storage: [
+          createItemInstance('붕대', null, 6),
+          createItemInstance('통조림', null, 6),
+          createItemInstance('생수', null, 6),
+          createItemInstance('나무 창'),
+          createItemInstance('나무 창'),
+          createItemInstance('나무 창'),
+          createItemInstance('나무 창'),
+          createItemInstance('간이 수리 키트', null, 2),
+          createItemInstance('사제 파이프 권총'),
+          createItemInstance('사제 파이프 권총'),
+          createItemInstance('9mm 실탄', null, 30)
+        ],
+        storageCapacity: 50,
+        activeNavTab: 'HIDEOUT',
+        hideoutSubTab: 'STORAGE',
+        craftFilter: 'ALL',
+        fieldCraftFilter: 'ALL',
+        citySubTab: 'MILLA',
+        millaSellSource: 'BACKPACK',
+        farmingSubView: 'MAP',
+        location: 'CITY_HUB',
+        selectedNodeId: 'forest_outskirts',
+        mapInspectOpen: false,
+        mapZoom: 0.62,
+        mapPan: { x: 0, y: -120 },
+        mapNeedsCenter: true,
+        bunkerUnlocked: false,
+        isTraveling: false,
+        isScavenging: false,
+        travelFrom: null,
+        travelTo: null,
+        travelProgress: 0,
+        travelRemainingSec: 0,
+        travelTotalSec: 0,
+        dynamicNodes: {},
+        nextSignalSpawnAt: now + (20 + Math.floor(Math.random() * 35)) * 1000,
+        combat: null,
+        logExpanded: false,
+        logs: [
+          {
+            text: '제9격리도시 터미널에 접속했습니다. 안전 창고에 초기 생존 물자와 150 크레딧이 준비되어 있습니다.',
+            type: 'info',
+            time: timeStr
+          }
+        ]
+      };
+    }
+
+    function buildSerializablePayload(targetState) {
+      return {
+        ...targetState,
+        lastSavedAt: Date.now(),
+        isTraveling: false,
+        isScavenging: false,
+        combat: null
+      };
+    }
+
+    function updateSavePillUI(mode = 'SAVED') {
+      const pill = document.getElementById('save-status-pill');
+      if (!pill) return;
+      if (mode === 'SAVING') {
+        pill.className = 'px-1.5 py-0.5 rounded bg-amber-950/90 border border-amber-500/40 text-amber-300 text-[9px] font-bold transition';
+        pill.textContent = '⏳ 저장중...';
+      } else if (cloudSession.user) {
+        pill.className = 'px-1.5 py-0.5 rounded bg-cyan-950/90 hover:bg-cyan-900 border border-cyan-400/50 text-cyan-200 text-[9px] font-bold transition';
+        pill.textContent = '☁️ 클라우드됨';
+      } else {
+        pill.className = 'px-1.5 py-0.5 rounded bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-[9px] font-bold transition';
+        pill.textContent = '💾 자동저장됨';
+      }
+    }
+
+    function flushSaveNow() {
+      if (!state) return;
+      try {
+        const payload = buildSerializablePayload(state);
+        state.lastSavedAt = payload.lastSavedAt;
+        localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        updateSavePillUI('SAVED');
+        if (cloudSession.user && cloudSession.db) {
+          scheduleCloudSync();
+        }
+      } catch (e) {}
+    }
+
+    function scheduleAutoSave() {
+      if (!state) return;
+      updateSavePillUI('SAVING');
+      clearTimeout(localSaveTimer);
+      localSaveTimer = setTimeout(() => {
+        flushSaveNow();
+      }, 300);
+    }
+
+    // 하위 호환용 alias
+    function saveGame() {
+      scheduleAutoSave();
+    }
+
+    function synchronizeOfflineState(rawState) {
+      const now = Date.now();
+      const base = createInitialState();
+      const merged = {
+        ...base,
+        ...rawState,
+        isTraveling: false,
+        isScavenging: false,
+        combat: null,
+        dynamicNodes: rawState.dynamicNodes || {}
+      };
+
+      // 1) 오프라인 경과 시간 기반 기력 자연 회복 (1분당 +1, 잔여 초 유지)
+      const anchorTime = merged.lastEnergyRegenAt || merged.lastSavedAt || now;
+      if (merged.energy < 100) {
+        const elapsedMs = Math.max(0, now - anchorTime);
+        const gainedEnergy = Math.floor(elapsedMs / 60000);
+        if (gainedEnergy > 0) {
+          merged.energy = Math.min(100, merged.energy + gainedEnergy);
+          merged.lastEnergyRegenAt = merged.energy >= 100 ? now : anchorTime + gainedEnergy * 60000;
+        }
+      } else {
+        merged.lastEnergyRegenAt = now;
+      }
+
+      // 2) 만료된 특별 신호 구역 정리
+      for (const id of Object.keys(merged.dynamicNodes)) {
+        if ((merged.dynamicNodes[id].expiresAt || 0) <= now) {
+          delete merged.dynamicNodes[id];
+        }
+      }
+
+      return merged;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return null;
+        return synchronizeOfflineState(parsed);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // 모바일 백그라운드 전환 및 페이지 이탈 시 즉시 강제 저장
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushSaveNow();
+    });
+    window.addEventListener('pagehide', flushSaveNow);
+    window.addEventListener('beforeunload', flushSaveNow);
+
+    // Firebase Modular SDK 동적 초기화 (FIREBASE_CONFIG 입력 시 자동 동작)
+    async function initFirebaseCloudIfConfigured() {
+      if (!cloudSession.enabled) return;
+      try {
+        const [{ initializeApp }, authMod, fsMod] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js')
+        ]);
+        const app = initializeApp(FIREBASE_CONFIG);
+        cloudSession.auth = authMod.getAuth(app);
+        cloudSession.db = fsMod.getFirestore(app);
+        cloudSession._authMod = authMod;
+        cloudSession._fsMod = fsMod;
+
+        authMod.onAuthStateChanged(cloudSession.auth, async (user) => {
+          cloudSession.user = user || null;
+          updateSavePillUI('SAVED');
+          if (user) {
+            await pullOrMergeCloudSave(user.uid);
+          }
+          if (!document.getElementById('cloud-account-modal').classList.contains('hidden')) {
+            renderCloudAccountModalBody();
+          }
+        });
+      } catch (err) {
+        addLog(`☁️ 클라우드 모듈 초기화 실패: ${err.message}`, 'warn');
+      }
+    }
+
+    async function loginWithGoogleCloud() {
+      if (!cloudSession.enabled || !cloudSession.auth || !cloudSession._authMod) {
+        addLog('FIREBASE_CONFIG 설정값이 비어 있어 로컬 저장 모드로 동작 중입니다.', 'warn');
+        return;
+      }
+      try {
+        const provider = new cloudSession._authMod.GoogleAuthProvider();
+        await cloudSession._authMod.signInWithPopup(cloudSession.auth, provider);
+        addLog('☁️ Google 계정 로그인 및 클라우드 세이브 동기화가 연결되었습니다!', 'success');
+      } catch (err) {
+        addLog(`⚠️ Google 로그인 취소/실패: ${err.message}`, 'warn');
+      }
+    }
+
+    async function logoutGoogleCloud() {
+      if (!cloudSession.auth || !cloudSession._authMod) return;
+      await cloudSession._authMod.signOut(cloudSession.auth);
+      cloudSession.user = null;
+      updateSavePillUI('SAVED');
+      addLog('☁️ Google 계정에서 로그아웃되었습니다. 로컬 자동저장은 계속 유지됩니다.', 'info');
+      renderCloudAccountModalBody();
+    }
+
+    async function pullOrMergeCloudSave(uid) {
+      if (!cloudSession.db || !cloudSession._fsMod) return;
+      try {
+        const ref = cloudSession._fsMod.doc(cloudSession.db, 'users', uid);
+        const snap = await cloudSession._fsMod.getDoc(ref);
+        if (snap.exists()) {
+          const cloudData = snap.data();
+          const localTime = state?.lastSavedAt || 0;
+          const cloudTime = cloudData?.lastSavedAt || 0;
+          if (cloudTime > localTime + 2000) {
+            state = synchronizeOfflineState(cloudData);
+            flushSaveNow();
+            renderAll();
+            addLog('☁️ 클라우드에서 최신 생존 기록을 불러왔습니다!', 'success');
+          } else {
+            await pushSaveToCloudNow();
+          }
+        } else {
+          await pushSaveToCloudNow();
+        }
+      } catch (err) {
+        addLog(`☁️ 클라우드 동기화 오류: ${err.message}`, 'warn');
+      }
+    }
+
+    function scheduleCloudSync() {
+      if (!cloudSession.user || !cloudSession.db) return;
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(() => {
+        pushSaveToCloudNow();
+      }, 2500);
+    }
+
+    async function pushSaveToCloudNow() {
+      if (!cloudSession.user || !cloudSession.db || !cloudSession._fsMod || !state) return;
+      try {
+        const ref = cloudSession._fsMod.doc(cloudSession.db, 'users', cloudSession.user.uid);
+        await cloudSession._fsMod.setDoc(ref, buildSerializablePayload(state));
+        updateSavePillUI('SAVED');
+      } catch (e) {}
+    }
+
+    function openCloudAccountModal() {
+      renderCloudAccountModalBody();
+      openModal('cloud-account-modal');
+    }
+
+    function renderCloudAccountModalBody() {
+      const savedTimeStr = state?.lastSavedAt
+        ? new Date(state.lastSavedAt).toLocaleString('ko-KR')
+        : '방금 전';
+
+      let authSectionHtml = '';
+      if (cloudSession.user) {
+        authSectionHtml = `
+          <div class="p-3 rounded-xl bg-cyan-950/40 border border-cyan-500/40 space-y-2">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-[10px] text-cyan-300 font-bold">☁️ Google 계정 연동 완료</div>
+                <div class="text-xs font-black text-white mt-0.5">${cloudSession.user.displayName || '생존자'} (${cloudSession.user.email || ''})</div>
+              </div>
+              <button onclick="logoutGoogleCloud()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-300">로그아웃</button>
+            </div>
+            <button onclick="pushSaveToCloudNow().then(() => addLog('☁️ 클라우드에 즉시 백업했습니다.', 'success'))" class="w-full py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">
+              ☁️ 지금 클라우드로 즉시 동기화
+            </button>
+          </div>
+        `;
+      } else if (cloudSession.enabled) {
+        authSectionHtml = `
+          <div class="p-3 rounded-xl bg-slate-950 border border-cyan-500/40 space-y-2">
+            <div class="text-xs font-black text-cyan-300">🔐 Google 계정 로그인 (클라우드 세이브)</div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">구글 계정으로 로그인하면 다른 기기나 브라우저에서도 레벨·창고·장비 데이터가 실시간 동기화됩니다.</p>
+            <button onclick="loginWithGoogleCloud()" class="w-full py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-950 font-black text-xs flex items-center justify-center gap-2">
+              <span>G</span><span>Google 계정으로 계속하기</span>
+            </button>
+          </div>
+        `;
+      } else {
+        authSectionHtml = `
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <div class="text-xs font-black text-amber-300">🌐 무료 호스팅 & 구글 로그인 연결 안내</div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">
+              현재 <span class="text-emerald-300 font-bold">브라우저 실시간 자동저장</span>이 활성화되어 있습니다.
+              <strong>Vercel</strong> 또는 <strong>Cloudflare Pages</strong>에 배포 후 코드 상단 <code class="text-cyan-300">FIREBASE_CONFIG</code>에 프로젝트 키를 입력하면 구글 로그인과 클라우드 저장이 즉시 활성화됩니다.
+            </p>
+          </div>
+        `;
+      }
+
+      document.getElementById('cloud-account-body').innerHTML = `
+        <div class="p-3 rounded-xl bg-emerald-950/30 border border-emerald-500/40 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-black text-emerald-300">💾 실시간 자동저장 작동 중</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">최근 저장: ${savedTimeStr} · 앱 이탈 시 즉시 저장</div>
+          </div>
+          <button onclick="flushSaveNow(); renderCloudAccountModalBody()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[10px]">
+            즉시 저장
+          </button>
+        </div>
+
+        ${authSectionHtml}
+
+        <!-- JSON 세이브 코드 내보내기 / 불러오기 -->
+        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+          <div class="text-xs font-black text-slate-200">📋 세이브 백업 코드 내보내기 / 복원</div>
+          <p class="text-[10px] text-slate-400">기기 변경 시 아래 백업 코드를 복사해 보관하거나 붙여넣어 복원할 수 있습니다.</p>
+          <textarea id="save-backup-textarea" rows="3" placeholder="백업 코드를 생성하거나 여기에 붙여넣으세요..." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 font-mono-num text-[10px] text-slate-200 focus:outline-none focus:border-cyan-500"></textarea>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportSaveCodeToBox()" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-black text-[11px]">📤 백업 코드 생성·복사</button>
+            <button onclick="importSaveCodeFromBox()" class="py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px]">📥 코드로 복원하기</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function exportSaveCodeToBox() {
+      const box = document.getElementById('save-backup-textarea');
+      if (!box || !state) return;
+      const jsonStr = JSON.stringify(buildSerializablePayload(state));
+      box.value = jsonStr;
+      box.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      addLog('📋 현재 진행 데이터 백업 코드가 생성되어 클립보드에 복사되었습니다.', 'success');
+    }
+
+    function importSaveCodeFromBox() {
+      const box = document.getElementById('save-backup-textarea');
+      if (!box || !box.value.trim()) {
+        addLog('복원할 세이브 코드를 먼저 붙여넣어 주세요.', 'warn');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(box.value.trim());
+        if (!parsed || typeof parsed.level !== 'number' || !Array.isArray(parsed.storage)) {
+          throw new Error('올바른 SECTOR-09 세이브 형식이 아닙니다.');
+        }
+        state = synchronizeOfflineState(parsed);
+        flushSaveNow();
+        closeModal('cloud-account-modal');
+        addLog('📥 백업 코드로부터 생존 기록을 성공적으로 복원했습니다!', 'success');
+        renderAll();
+      } catch (err) {
+        addLog(`⚠️ 세이브 복원 실패: ${err.message}`, 'danger');
+      }
+    }
+
+    function resetGameConfirm() {
+      openConfirmModal(
+        '🔄 게임 데이터 초기화',
+        '<p class="text-slate-300 leading-relaxed">현재 진행 상황, 장비, 창고, 레벨을 모두 초기화하고 초기 상태로 되돌리시겠습니까?</p>',
+        [
+          {
+            label: '초기화 실행',
+            style: 'bg-rose-600 hover:bg-rose-500 text-white font-black',
+            onClick: () => {
+              localStorage.removeItem(SAVE_KEY);
+              state = createInitialState();
+              flushSaveNow();
+              closeModal('confirm-modal');
+              renderAll();
+            }
+          },
+          {
+            label: '취소',
+            style: 'bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold',
+            onClick: () => closeModal('confirm-modal')
+          }
+        ]
+      );
+    }
+
+    // ==========================================
+    // 10. 실시간 타이머 (기력 1분당 +1 & 특별 신호 스케줄러)
+    // ==========================================
+    function getAllWorldNodes() {
+      return { ...WORLD_NODES, ...(state?.dynamicNodes || {}) };
+    }
+
+    function gameTick() {
+      if (!state) return;
+      const now = Date.now();
+      let needRender = false;
+
+      // 1) 기력 자연 회복 (60초당 +1)
+      if (state.energy >= 100) {
+        state.lastEnergyRegenAt = now;
+      } else {
+        const elapsed = now - (state.lastEnergyRegenAt || now);
+        if (elapsed >= 60000) {
+          const gained = Math.floor(elapsed / 60000);
+          state.energy = Math.min(100, state.energy + gained);
+          state.lastEnergyRegenAt += gained * 60000;
+          if (state.energy >= 100) state.lastEnergyRegenAt = now;
+          needRender = true;
+        }
+      }
+
+      // 2) 만료된 특별 신호 구역 정리
+      if (state.dynamicNodes) {
+        for (const id of Object.keys(state.dynamicNodes)) {
+          if (state.dynamicNodes[id].expiresAt <= now) {
+            const expiredName = state.dynamicNodes[id].name;
+            delete state.dynamicNodes[id];
+            if (state.selectedNodeId === id) {
+              state.selectedNodeId = 'forest_outskirts';
+              state.mapInspectOpen = false;
+            }
+            addLog(`📡 특별 신호 [${expiredName}]의 신호가 소멸했습니다.`, 'warn');
+            needRender = true;
+          }
+        }
+      }
+
+      // 3) 무작위 특별 신호 파밍지 스폰 (최대 1개 유지, 15분 지속)
+      const activeSignals = Object.keys(state.dynamicNodes || {}).length;
+      if (activeSignals === 0 && now >= (state.nextSignalSpawnAt || 0)) {
+        const tpl = SPECIAL_SIGNAL_TEMPLATES[Math.floor(Math.random() * SPECIAL_SIGNAL_TEMPLATES.length)];
+        const sigId = `signal_${now}`;
+        const rx = 280 + Math.floor(Math.random() * 580);
+        const ry = 180 + Math.floor(Math.random() * 480);
+        state.dynamicNodes[sigId] = {
+          id: sigId,
+          name: tpl.name,
+          type: 'SIGNAL',
+          danger: tpl.danger,
+          x: rx,
+          y: ry,
+          radPerTurn: tpl.radPerTurn,
+          desc: tpl.desc,
+          lootPreview: tpl.lootPreview,
+          enemies: tpl.enemies,
+          expiresAt: now + 15 * 60 * 1000
+        };
+        state.nextSignalSpawnAt = now + (18 + Math.floor(Math.random() * 12)) * 60 * 1000;
+        addLog(`🚨 무전 수신: 황무지 좌표에 [${tpl.name}]가 포착되었습니다! (15분 후 소멸)`, 'event');
+        needRender = true;
+      }
+
+      updateEnergyTimerHUD();
+      if (needRender) {
+        scheduleAutoSave();
+        renderAll();
+      } else if (state.activeNavTab === 'FARMING' && state.farmingSubView === 'MAP' && activeSignals > 0) {
+        const badgeEl = document.getElementById('signal-countdown-badge');
+        if (badgeEl) {
+          const firstSig = Object.values(state.dynamicNodes)[0];
+          const leftSec = Math.max(0, Math.floor((firstSig.expiresAt - now) / 1000));
+          const mm = String(Math.floor(leftSec / 60)).padStart(2, '0');
+          const ss = String(leftSec % 60).padStart(2, '0');
+          badgeEl.textContent = `${mm}:${ss}`;
+        }
+      }
+    }
+
+    function updateEnergyTimerHUD() {
+      if (!state) return;
+      const el = document.getElementById('hud-en-regen-timer');
+      if (!el) return;
+      if (state.energy >= 100) {
+        el.textContent = '기력 최대';
+      } else {
+        const leftSec = Math.max(1, Math.ceil((60000 - (Date.now() - (state.lastEnergyRegenAt || Date.now()))) / 1000));
+        el.textContent = `+1 회복 (${leftSec}초)`;
+      }
+    }
+
+    // ==========================================
+    // 11. 모달 & 로그 헬퍼
+    // ==========================================
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (m) {
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+    }
+
+    function openConfirmModal(title, bodyHtml, buttons) {
+      document.getElementById('confirm-modal-title').textContent = title;
+      const btnHtml = buttons.map((b, i) => `
+        <button id="confirm-btn-${i}" class="py-2.5 px-3 rounded-xl text-xs transition ${b.style}">${b.label}</button>
+      `).join('');
+      document.getElementById('confirm-modal-body').innerHTML = `
+        <div>${bodyHtml}</div>
+        <div class="grid grid-cols-${buttons.length} gap-2 pt-1">${btnHtml}</div>
+      `;
+      buttons.forEach((b, i) => {
+        const el = document.getElementById(`confirm-btn-${i}`);
+        if (el) el.onclick = b.onClick;
+      });
+      openModal('confirm-modal');
+    }
+
+    function addLog(text, type = 'info') {
+      if (!state) return;
+      const timeStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      state.logs.unshift({ text, type, time: timeStr });
+      if (state.logs.length > 45) state.logs.pop();
+
+      if (state.combat && Array.isArray(state.combat.logs)) {
+        state.combat.logs.unshift({ text, type, time: timeStr });
+        if (state.combat.logs.length > 30) state.combat.logs.pop();
+      }
+      updateLogUI();
+      scheduleAutoSave();
+    }
+
+    function toggleLogPanel() {
+      if (!state) return;
+      state.logExpanded = !state.logExpanded;
+      updateLogUI();
+    }
+
+    function updateLogUI() {
+      if (!state) return;
+      const preview = document.getElementById('latest-log-preview');
+      const drawer = document.getElementById('log-drawer');
+      const icon = document.getElementById('log-toggle-icon');
+      if (!preview || !drawer) return;
+
+      const colorMap = {
+        info: 'text-slate-300',
+        success: 'text-emerald-300',
+        warn: 'text-amber-300 font-bold',
+        danger: 'text-rose-400 font-bold',
+        event: 'text-cyan-300 font-bold'
+      };
+
+      if (state.logs.length > 0) {
+        const top = state.logs[0];
+        preview.className = `text-[11px] truncate ${colorMap[top.type] || 'text-slate-300'}`;
+        preview.textContent = top.text;
+      }
+
+      if (state.logExpanded) {
+        drawer.classList.remove('hidden');
+        icon.textContent = '▼ 접기';
+        drawer.innerHTML = state.logs.map(l => `
+          <div class="leading-snug ${colorMap[l.type] || 'text-slate-300'}">
+            <span class="text-[9px] font-mono-num text-slate-500 mr-1">[${l.time}]</span>${l.text}
+          </div>
+        `).join('');
+      } else {
+        drawer.classList.add('hidden');
+        icon.textContent = '▲ 펼치기';
+      }
+    }
+
+    // ==========================================
+    // 12. HUD & 하단 네비게이션 렌더링
+    // ==========================================
+    function renderHUD() {
+      if (!state) return;
+      const maxHp = getMaxHp();
+      if (state.hp > maxHp) state.hp = maxHp;
+      const reqExp = getExpToNextLevel(state.level);
+
+      document.getElementById('hud-level-badge').textContent = `Lv.${state.level}`;
+      document.getElementById('hud-exp-bar').style.width = `${Math.min(100, (state.exp / reqExp) * 100)}%`;
+      document.getElementById('hud-exp-text').textContent = `${state.exp}/${reqExp}`;
+      document.getElementById('hud-credits').textContent = `💳 ${state.credits}`;
+
+      document.getElementById('hud-hp-text').textContent = `${state.hp}/${maxHp}`;
+      document.getElementById('hud-hp-bar').style.width = `${Math.max(0, Math.min(100, (state.hp / maxHp) * 100))}%`;
+
+      document.getElementById('hud-en-text').textContent = `${state.energy}/100`;
+      document.getElementById('hud-en-bar').style.width = `${Math.max(0, Math.min(100, state.energy))}%`;
+      updateEnergyTimerHUD();
+
+      document.getElementById('hud-rad-text').textContent = `${state.radiation}%`;
+      document.getElementById('hud-rad-bar').style.width = `${Math.max(0, Math.min(100, state.radiation))}%`;
+
+      const atkRange = calcPlayerAttackRange();
+      const def = calcPlayerArmorDefense();
+      const maxBag = getMaxBackpackSlots();
+      const wName = state.equippedWeapon ? state.equippedWeapon.name : '맨손';
+
+      document.getElementById('equip-summary-bar').innerHTML = `
+        <div class="flex items-center gap-2 min-w-0 truncate font-mono-num">
+          <span class="text-rose-300 font-bold">⚔️ ${atkRange[0]}~${atkRange[1]}</span>
+          <span class="text-sky-300 font-bold">🛡️ ${def}</span>
+          <span class="text-slate-400 truncate">(${wName})</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button onclick="openCharacterSheetModal()" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 font-bold text-[10px]">
+            🧍 장비창
+          </button>
+          <button onclick="openQuickBagModal()" class="px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/50 text-cyan-300 font-mono-num font-bold text-[10px]">
+            🎒 ${state.backpack.length}/${maxBag}
+          </button>
+        </div>
+      `;
+    }
+
+    function switchMainTab(tab) {
+      if (!state) return;
+      if (state.combat) {
+        addLog('전투 중에는 다른 탭으로 이동할 수 없습니다!', 'warn');
+        return;
+      }
+      if (state.isTraveling || state.isScavenging) {
+        addLog('이동 또는 수색이 완료될 때까지 잠시 기다려 주세요.', 'warn');
+        return;
+      }
+      if (tab !== 'FARMING' && state.location !== 'CITY_HUB') {
+        addLog('황무지 파밍 중에는 먼저 [전술 지도]를 통해 제9격리도시로 귀환해야 합니다!', 'warn');
+        return;
+      }
+      state.activeNavTab = tab;
+      if (tab === 'FARMING') {
+        state.farmingSubView = state.location === 'CITY_HUB' ? 'MAP' : 'ZONE';
+        if (state.farmingSubView === 'MAP') state.mapNeedsCenter = true;
+      }
+      renderAll();
+    }
+
+    function renderBottomNavBar() {
+      if (!state) return;
+      const inWild = state.location !== 'CITY_HUB';
+      const tabs = [
+        { id: 'HIDEOUT', icon: '🏠', label: '은신처', locked: inWild },
+        { id: 'CITY',    icon: '🏙️', label: '도시',   locked: inWild },
+        { id: 'FARMING', icon: '🗺️', label: inWild ? '파밍지(탐험중)' : '파밍지', locked: false }
+      ];
+
+      document.getElementById('bottom-nav-bar').innerHTML = tabs.map(t => {
+        const active = state.activeNavTab === t.id;
+        return `
+          <button onclick="switchMainTab('${t.id}')" class="py-2 flex flex-col items-center justify-center transition relative ${
+            active
+              ? 'bg-slate-900 text-cyan-300 border-t-2 border-cyan-400'
+              : t.locked
+                ? 'text-slate-600 hover:bg-slate-900/40'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
+          }">
+            <span class="text-base leading-none">${t.locked ? '🔒' : t.icon}</span>
+            <span class="text-[11px] font-black mt-1">${t.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 13. 아이템 상세 & 액션 모달 · 캐릭터 장비창 · 퀵 가방
+    // ==========================================
+    function buildItemStatBadgesHtml(info, inst) {
+      const badges = [];
+      const qMult = inst?.quality ? (QUALITY_META[inst.quality]?.mult || 1) : 1;
+
+      if (info.atk) {
+        const minA = Math.round(info.atk[0] * qMult);
+        const maxA = Math.round(info.atk[1] * qMult);
+        badges.push(`<span class="px-2 py-0.5 rounded bg-rose-950 border border-rose-500/40 text-rose-300 font-mono-num text-[10px] font-bold">⚔️ 공격력 ${minA}~${maxA}</span>`);
+      }
+      if (info.ammoType) {
+        badges.push(`<span class="px-2 py-0.5 rounded bg-amber-950 border border-amber-500/40 text-amber-300 text-[10px] font-bold">🔸 탄약: ${info.ammoType}</span>`);
+      }
+      if (info.def) {
+        const d = Math.round(info.def * qMult);
+        badges.push(`<span class="px-2 py-0.5 rounded bg-sky-950 border border-sky-500/40 text-sky-300 font-mono-num text-[10px] font-bold">🛡️ 방어력 +${d}</span>`);
+      }
+      if (info.bagSlots) {
+        badges.push(`<span class="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300 font-mono-num text-[10px] font-bold">🎒 수납 +${info.bagSlots}칸</span>`);
+      }
+      if (info.healHp) {
+        badges.push(`<span class="px-2 py-0.5 rounded bg-rose-950 border border-rose-500/40 text-rose-300 font-mono-num text-[10px] font-bold">❤️ 체력 +${info.healHp}</span>`);
+      }
+      if (info.healEn) {
+        badges.push(`<span class="px-2 py-0.5 rounded bg-amber-950 border border-amber-500/40 text-amber-300 font-mono-num text-[10px] font-bold">⚡ 기력 +${info.healEn}</span>`);
+      }
+      if (info.healRad) {
+        badges.push(`<span class="px-2 py-0.5 rounded bg-lime-950 border border-lime-500/40 text-lime-300 font-mono-num text-[10px] font-bold">☢️ 오염 ${info.healRad}%</span>`);
+      }
+      if (info.repairAmount) {
+        badges.push(`<span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 text-emerald-300 font-mono-num text-[10px] font-bold">🔧 내구도 +${info.repairAmount} (${RARITY_META[info.rarity].label} 전용)</span>`);
+      }
+      return badges;
+    }
+
+    function renderItemChipHtml(inst, attrs = '', rightExtra = '') {
+      const info = ITEM_DB[inst.name] || { icon: '📦', rarity: 'COMMON' };
+      const rMeta = RARITY_META[info.rarity];
+      const qMeta = inst.quality ? QUALITY_META[inst.quality] : null;
+      const countStr = (inst.count && inst.count > 1) ? `<span class="font-mono-num text-cyan-300 font-bold ml-1">x${inst.count}</span>` : '';
+      const durStr = typeof inst.durability === 'number'
+        ? `<span class="font-mono-num text-[9px] ${inst.durability <= 5 ? 'text-rose-400 font-bold' : 'text-slate-400'}">내구 ${inst.durability}/${inst.maxDurability}</span>`
+        : '';
+
+      return `
+        <div ${attrs} class="p-2 rounded-xl border ${rMeta.border} ${rMeta.cardBg} hover:brightness-110 active:scale-[0.98] cursor-pointer flex items-center justify-between gap-1.5 transition">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1">
+              <span class="text-sm shrink-0">${info.icon}</span>
+              <span class="text-[11px] font-bold ${rMeta.text} truncate">${inst.name}</span>
+              ${countStr}
+            </div>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              ${qMeta ? `<span class="text-[9px] font-bold ${qMeta.text}">[${qMeta.label}]</span>` : `<span class="text-[9px] text-slate-500">${rMeta.label}</span>`}
+              ${durStr}
+            </div>
+          </div>
+          ${rightExtra}
+        </div>
+      `;
+    }
+
+    function openItemDetailModal(source, indexOrSlot) {
+      let inst = null;
+      if (source === 'BACKPACK') inst = state.backpack[indexOrSlot];
+      else if (source === 'STORAGE') inst = state.storage[indexOrSlot];
+      else if (source === 'EQUIPPED') {
+        if (indexOrSlot === 'WEAPON') inst = state.equippedWeapon;
+        else if (indexOrSlot === 'ARMOR') inst = state.equippedArmor;
+        else if (indexOrSlot === 'BACKPACK') inst = state.equippedBackpack;
+      }
+      if (!inst) return;
+
+      const info = ITEM_DB[inst.name];
+      if (!info) return;
+      const rMeta = RARITY_META[info.rarity];
+      const qMeta = inst.quality ? QUALITY_META[inst.quality] : null;
+      const badges = buildItemStatBadgesHtml(info, inst);
+
+      const durHtml = typeof inst.durability === 'number' ? `
+        <div class="space-y-1 pt-1">
+          <div class="flex justify-between text-[11px] font-mono-num">
+            <span class="text-slate-400">내구도 상태</span>
+            <span class="${inst.durability <= 5 ? 'text-rose-400 font-black' : 'text-emerald-300 font-bold'}">${inst.durability} / ${inst.maxDurability}</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
+            <div class="h-full ${inst.durability <= 5 ? 'bg-rose-500' : 'bg-emerald-400'}" style="width: ${Math.round((inst.durability / inst.maxDurability) * 100)}%"></div>
+          </div>
+        </div>
+      ` : '';
+
+      let actionsHtml = '';
+
+      if (source === 'BACKPACK') {
+        if (info.category === 'CONSUMABLE') {
+          actionsHtml += `<button onclick="useConsumableFromBag(${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">💊 사용하기</button>`;
+        } else if (['WEAPON', 'ARMOR', 'BACKPACK'].includes(info.category)) {
+          actionsHtml += `<button onclick="equipItemFromBag(${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">⚔️ 장착하기</button>`;
+        } else if (info.category === 'REPAIR_KIT') {
+          const targets = [];
+          if (state.equippedWeapon) targets.push({ slot: 'WEAPON', item: state.equippedWeapon });
+          if (state.equippedArmor) targets.push({ slot: 'ARMOR', item: state.equippedArmor });
+
+          if (targets.length === 0) {
+            actionsHtml += `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center text-slate-400">현재 장착 중인 무기나 방어구가 없습니다.</div>`;
+          } else {
+            actionsHtml += `<div class="space-y-1.5"><div class="text-[11px] font-bold text-amber-300">수리할 장착 장비 선택 (${rMeta.label} 등급 전용)</div>`;
+            targets.forEach(t => {
+              const tInfo = ITEM_DB[t.item.name];
+              const sameRarity = tInfo && tInfo.rarity === info.rarity;
+              const needRepair = t.item.durability < t.item.maxDurability;
+              const disabled = !sameRarity || !needRepair;
+              const reason = !sameRarity ? `등급 불일치 (${RARITY_META[tInfo.rarity].label})` : (!needRepair ? '내구도 최대' : `+${info.repairAmount} 수리`);
+              actionsHtml += `
+                <button onclick="applyRepairKit(${indexOrSlot}, '${t.slot}')" ${disabled ? 'disabled' : ''} class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between ${
+                  disabled
+                    ? 'bg-slate-950 border-slate-800 text-slate-500 cursor-not-allowed'
+                    : 'bg-emerald-950/50 border-emerald-500/60 hover:bg-emerald-900/60 text-emerald-200'
+                }">
+                  <span class="font-bold">${tInfo.icon} ${t.item.name} (${t.item.durability}/${t.item.maxDurability})</span>
+                  <span class="text-[10px] font-black">${reason}</span>
+                </button>
+              `;
+            });
+            actionsHtml += `</div>`;
+          }
+        }
+      } else if (source === 'EQUIPPED') {
+        actionsHtml += `<button onclick="unequipToBag('${indexOrSlot}')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">🎒 장착 해제 (가방으로 이동)</button>`;
+      }
+
+      document.getElementById('item-detail-body').innerHTML = `
+        <div class="p-3.5 rounded-xl border-2 ${rMeta.border} ${rMeta.cardBg} space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl">${info.icon}</span>
+              <div>
+                <div class="text-sm font-black ${rMeta.text}">${inst.name} ${inst.count > 1 ? `x${inst.count}` : ''}</div>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  <span class="text-[10px] px-1.5 py-0.2 rounded border ${rMeta.badge}">${rMeta.label}</span>
+                  ${qMeta ? `<span class="text-[10px] font-bold ${qMeta.text}">품질: ${qMeta.label}</span>` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+          ${badges.length > 0 ? `<div class="flex flex-wrap gap-1.5 pt-1">${badges.join('')}</div>` : ''}
+          ${durHtml}
+          <p class="text-[11px] text-slate-300 leading-relaxed pt-1.5 border-t border-slate-800/80">${info.desc}</p>
+        </div>
+        ${actionsHtml}
+      `;
+
+      openModal('item-detail-modal');
+    }
+
+    function useConsumableFromBag(bagIdx) {
+      const inst = state.backpack[bagIdx];
+      if (!inst) return;
+      const info = ITEM_DB[inst.name];
+      if (!info || info.category !== 'CONSUMABLE') return;
+
+      const maxHp = getMaxHp();
+      if (info.healHp) state.hp = Math.min(maxHp, state.hp + info.healHp);
+      if (info.healEn) {
+        state.energy = Math.min(100, state.energy + info.healEn);
+        if (state.energy >= 100) state.lastEnergyRegenAt = Date.now();
+      }
+      if (info.healRad) state.radiation = Math.max(0, Math.min(100, state.radiation + info.healRad));
+
+      consumeItemFromContainer(state.backpack, inst.name, 1);
+      addLog(`💊 [${inst.name}]을(를) 사용했습니다.`, 'success');
+      closeModal('item-detail-modal');
+      if (!document.getElementById('quick-bag-modal').classList.contains('hidden')) {
+        renderQuickBagModalBody();
+      }
+      renderAll();
+    }
+
+    function equipItemFromBag(bagIdx) {
+      const inst = state.backpack[bagIdx];
+      if (!inst) return;
+      const info = ITEM_DB[inst.name];
+      if (!info) return;
+
+      if (info.category === 'WEAPON') {
+        const prev = state.equippedWeapon;
+        state.equippedWeapon = inst;
+        state.backpack.splice(bagIdx, 1);
+        if (prev) state.backpack.push(prev);
+        addLog(`⚔️ 주무기 [${inst.name}]을(를) 장착했습니다.`, 'info');
+      } else if (info.category === 'ARMOR') {
+        const prev = state.equippedArmor;
+        state.equippedArmor = inst;
+        state.backpack.splice(bagIdx, 1);
+        if (prev) state.backpack.push(prev);
+        addLog(`🛡️ 방어구 [${inst.name}]을(를) 착용했습니다.`, 'info');
+      } else if (info.category === 'BACKPACK') {
+        const prev = state.equippedBackpack;
+        const newSlots = 10 + (info.bagSlots || 0);
+        const projectedCount = state.backpack.length - 1 + (prev ? 1 : 0);
+        if (projectedCount > newSlots) {
+          addLog('가방 내 물건이 많아 더 작은 배낭으로 교체할 수 없습니다!', 'warn');
+          return;
+        }
+        state.equippedBackpack = inst;
+        state.backpack.splice(bagIdx, 1);
+        if (prev) state.backpack.push(prev);
+        addLog(`🎒 배낭 [${inst.name}]을(를) 착용했습니다. (최대 ${newSlots}칸)`, 'info');
+      }
+
+      closeModal('item-detail-modal');
+      if (!document.getElementById('quick-bag-modal').classList.contains('hidden')) renderQuickBagModalBody();
+      if (!document.getElementById('character-sheet-modal').classList.contains('hidden')) renderCharacterSheetBody();
+      renderAll();
+    }
+
+    function unequipToBag(slot) {
+      const maxBag = getMaxBackpackSlots();
+      if (slot === 'WEAPON' && state.equippedWeapon) {
+        if (state.backpack.length >= maxBag) {
+          addLog('가방에 빈 칸이 없어 주무기를 해제할 수 없습니다.', 'warn');
+          return;
+        }
+        const item = state.equippedWeapon;
+        state.equippedWeapon = null;
+        state.backpack.push(item);
+        addLog(`주무기 [${item.name}]을(를) 해제해 가방에 넣었습니다.`, 'info');
+      } else if (slot === 'ARMOR' && state.equippedArmor) {
+        if (state.backpack.length >= maxBag) {
+          addLog('가방에 빈 칸이 없어 방어구를 해제할 수 없습니다.', 'warn');
+          return;
+        }
+        const item = state.equippedArmor;
+        state.equippedArmor = null;
+        state.backpack.push(item);
+        addLog(`방어구 [${item.name}]을(를) 해제해 가방에 넣었습니다.`, 'info');
+      } else if (slot === 'BACKPACK' && state.equippedBackpack) {
+        if (state.backpack.length + 1 > 10) {
+          addLog('기본 가방 용량(10칸)을 초과하여 현재 배낭을 벗을 수 없습니다.', 'warn');
+          return;
+        }
+        const item = state.equippedBackpack;
+        state.equippedBackpack = null;
+        state.backpack.push(item);
+        addLog(`배낭 [${item.name}]을(를) 해제해 가방에 넣었습니다.`, 'info');
+      }
+
+      closeModal('item-detail-modal');
+      if (!document.getElementById('character-sheet-modal').classList.contains('hidden')) renderCharacterSheetBody();
+      if (!document.getElementById('quick-bag-modal').classList.contains('hidden')) renderQuickBagModalBody();
+      renderAll();
+    }
+
+    function applyRepairKit(bagIdx, targetSlot) {
+      const kit = state.backpack[bagIdx];
+      if (!kit) return;
+      const kitInfo = ITEM_DB[kit.name];
+      const target = targetSlot === 'WEAPON' ? state.equippedWeapon : state.equippedArmor;
+      if (!kitInfo || !target) return;
+
+      const targetInfo = ITEM_DB[target.name];
+      if (kitInfo.rarity !== targetInfo.rarity) {
+        addLog(`등급이 일치하지 않아 수리할 수 없습니다! (${RARITY_META[kitInfo.rarity].label} 전용)`, 'warn');
+        return;
+      }
+
+      const before = target.durability;
+      target.durability = Math.min(target.maxDurability, target.durability + kitInfo.repairAmount);
+      consumeItemFromContainer(state.backpack, kit.name, 1);
+
+      addLog(`🔧 [${kit.name}]로 [${target.name}] 내구도를 복구했습니다. (${before} → ${target.durability}/${target.maxDurability})`, 'success');
+      closeModal('item-detail-modal');
+      if (!document.getElementById('quick-bag-modal').classList.contains('hidden')) renderQuickBagModalBody();
+      if (!document.getElementById('character-sheet-modal').classList.contains('hidden')) renderCharacterSheetBody();
+      renderAll();
+    }
+
+    // 마인크래프트 스타일 캐릭터 장비창
+    function openCharacterSheetModal() {
+      renderCharacterSheetBody();
+      openModal('character-sheet-modal');
+    }
+
+    function renderCharacterSheetBody() {
+      const atk = calcPlayerAttackRange();
+      const def = calcPlayerArmorDefense();
+      const maxBag = getMaxBackpackSlots();
+      const dodgePct = Math.round(getCombatDodgeChance() * 100);
+      const escPct = Math.round(getEscapeChance() * 100);
+
+      const renderEquipSlot = (slotKey, label, emptyIcon, inst) => {
+        if (!inst) {
+          return `
+            <div class="p-2.5 rounded-xl bg-slate-950 border border-dashed border-slate-700 text-center">
+              <div class="text-[10px] text-slate-500 font-bold mb-1">${label}</div>
+              <div class="text-xl opacity-40">${emptyIcon}</div>
+              <div class="text-[10px] text-slate-600 mt-1">비어 있음</div>
+            </div>
+          `;
+        }
+        const info = ITEM_DB[inst.name];
+        const rMeta = RARITY_META[info.rarity];
+        const qMeta = QUALITY_META[inst.quality] || QUALITY_META.STANDARD;
+        return `
+          <div onclick="openItemDetailModal('EQUIPPED', '${slotKey}')" class="p-2.5 rounded-xl border-2 ${rMeta.border} ${rMeta.cardBg} cursor-pointer hover:brightness-110 text-center transition">
+            <div class="text-[10px] text-slate-400 font-bold mb-0.5">${label}</div>
+            <div class="text-2xl">${info.icon}</div>
+            <div class="text-[11px] font-black ${rMeta.text} truncate mt-0.5">${inst.name}</div>
+            <div class="text-[9px] font-bold ${qMeta.text}">[${qMeta.label}]</div>
+            <div class="text-[9px] font-mono-num ${inst.durability <= 5 ? 'text-rose-400 font-bold' : 'text-slate-400'} mt-0.5">내구 ${inst.durability}/${inst.maxDurability}</div>
+          </div>
+        `;
+      };
+
+      const perksHtml = state.perks.length
+        ? state.perks.map(pid => {
+            const p = PERK_DB.find(x => x.id === pid);
+            if (!p) return '';
+            const rMeta = RARITY_META[p.rarity];
+            return `
+              <div class="px-2.5 py-1.5 rounded-lg border ${rMeta.border} ${rMeta.cardBg} flex items-center justify-between gap-2">
+                <span class="font-bold ${rMeta.text} shrink-0">${p.name}</span>
+                <span class="text-[10px] text-slate-300 text-right">${p.desc}</span>
+              </div>
+            `;
+          }).join('')
+        : '<div class="text-center text-slate-500 py-2">아직 습득한 생존 특성이 없습니다.</div>';
+
+      document.getElementById('character-sheet-body').innerHTML = `
+        <div class="grid grid-cols-3 gap-2 items-center bg-slate-950 border border-slate-800 rounded-2xl p-3">
+          <div class="space-y-2">
+            ${renderEquipSlot('WEAPON', '주무기 슬롯', '⚔️', state.equippedWeapon)}
+            ${renderEquipSlot('BACKPACK', '배낭 슬롯', '🎒', state.equippedBackpack)}
+          </div>
+
+          <div class="flex flex-col items-center justify-center py-2 bg-slate-900/80 border border-slate-800 rounded-xl">
+            <svg viewBox="0 0 100 140" class="w-20 h-28">
+              <circle cx="50" cy="24" r="14" fill="${state.equippedArmor ? '#38bdf8' : '#94a3b8'}"/>
+              <rect x="32" y="42" width="36" height="46" rx="8" fill="${state.equippedArmor ? '#0284c7' : '#475569'}"/>
+              <rect x="18" y="44" width="11" height="40" rx="5" fill="#64748b"/>
+              <rect x="71" y="44" width="11" height="40" rx="5" fill="#64748b"/>
+              <rect x="34" y="92" width="13" height="42" rx="5" fill="#334155"/>
+              <rect x="53" y="92" width="13" height="42" rx="5" fill="#334155"/>
+            </svg>
+            <span class="text-[10px] font-mono-num text-cyan-300 font-bold mt-1">SURVIVOR Lv.${state.level}</span>
+          </div>
+
+          <div class="space-y-2">
+            ${renderEquipSlot('ARMOR', '방어구 슬롯', '🛡️', state.equippedArmor)}
+            <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1 font-mono-num text-[10px]">
+              <div class="flex justify-between"><span class="text-slate-400">공격력</span><span class="text-rose-400 font-bold">${atk[0]}~${atk[1]}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">방어력</span><span class="text-sky-400 font-bold">${def}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">가방칸</span><span class="text-cyan-400 font-bold">${maxBag}칸</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">회피율</span><span class="text-emerald-400 font-bold">${dodgePct}%</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">도주율</span><span class="text-amber-400 font-bold">${escPct}%</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5">
+          <div class="text-xs font-black text-amber-300">🧬 보유 생존 특성 (${state.perks.length}개)</div>
+          <div class="space-y-1">${perksHtml}</div>
+        </div>
+      `;
+    }
+
+    function openQuickBagModal() {
+      renderQuickBagModalBody();
+      openModal('quick-bag-modal');
+    }
+
+    function renderQuickBagModalBody() {
+      const maxBag = getMaxBackpackSlots();
+      document.getElementById('modal-bag-cap').textContent = `${state.backpack.length}/${maxBag}칸`;
+      document.getElementById('quick-bag-body').innerHTML = state.backpack.length
+        ? `<div class="grid grid-cols-2 gap-1.5">
+            ${state.backpack.map((inst, idx) => renderItemChipHtml(inst, `onclick="openItemDetailModal('BACKPACK', ${idx})"`)).join('')}
+           </div>`
+        : '<div class="text-center text-slate-500 py-8">휴대 배낭이 비어 있습니다. 은신처 창고에서 장비를 챙기세요!</div>';
+    }
+
+    // ==========================================
+    // 14. [🏠 은신처] 탭 렌더링 (안전 창고 · 작업대 · 특성)
+    // ==========================================
+    function renderHideoutTab(container) {
+      const maxBag = getMaxBackpackSlots();
+      const nextUpg = STORAGE_UPGRADES.find(u => u.target > state.storageCapacity);
+
+      let subContentHtml = '';
+
+      if (state.hideoutSubTab === 'STORAGE') {
+        let upgCardHtml = '';
+        if (nextUpg) {
+          let canUpg = state.credits >= nextUpg.credits;
+          const reqHtml = Object.entries(nextUpg.materials).map(([mat, req]) => {
+            const owned = getTotalOwnedMaterial(mat);
+            if (owned < req) canUpg = false;
+            return `<span class="${owned >= req ? 'text-emerald-400' : 'text-rose-400'}">${mat} ${owned}/${req}</span>`;
+          }).join(' · ');
+
+          upgCardHtml = `
+            <div class="bg-slate-950 border border-amber-500/40 rounded-xl p-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[11px] font-black text-amber-300">📦 안전 창고 증축 (${state.storageCapacity}칸 → ${nextUpg.target}칸)</div>
+                <div class="text-[10px] text-slate-400 mt-0.5 truncate">💳 ${nextUpg.credits} · ${reqHtml}</div>
+              </div>
+              <button onclick="upgradeStorageCapacity()" ${!canUpg ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg text-[10px] font-black shrink-0 ${
+                canUpg ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+              }">증축하기</button>
+            </div>
+          `;
+        }
+
+        subContentHtml = `
+          ${upgCardHtml}
+
+          <!-- 휴대 배낭 영역 -->
+          <div class="bg-slate-950 border border-cyan-500/40 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-cyan-300">🎒 휴대 배낭 (${state.backpack.length}/${maxBag}칸)</span>
+              <button onclick="confirmStoreAllBackpack()" ${state.backpack.length === 0 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-[10px] font-black ${
+                state.backpack.length > 0 ? 'bg-cyan-500 hover:bg-cyan-400 text-slate-950' : 'bg-slate-800 text-slate-600 cursor-not-allowed'
+              }">📥 가방 전체 보관</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              ${state.backpack.length
+                ? state.backpack.map((inst, idx) => renderItemChipHtml(inst, `onclick="openTransferConfirmModal('BAG_TO_STORAGE', ${idx})"`, `<span class="text-[9px] text-cyan-400 font-bold shrink-0">보관→</span>`)).join('')
+                : '<div class="col-span-2 text-center text-slate-600 py-3 text-[11px]">가방이 비어 있습니다. 아래 창고에서 물품을 꺼내세요.</div>'}
+            </div>
+          </div>
+
+          <!-- 개인 안전 창고 영역 -->
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-slate-200">🗄️ 안전 창고 (${state.storage.length}/${state.storageCapacity}칸)</span>
+              <span class="text-[10px] text-slate-500">터치하여 가방으로 꺼내기</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              ${state.storage.length
+                ? state.storage.map((inst, idx) => renderItemChipHtml(inst, `onclick="openTransferConfirmModal('STORAGE_TO_BAG', ${idx})"`, `<span class="text-[9px] text-amber-400 font-bold shrink-0">←휴대</span>`)).join('')
+                : '<div class="col-span-2 text-center text-slate-600 py-4 text-[11px]">안전 창고가 비어 있습니다.</div>'}
+            </div>
+          </div>
+        `;
+      } else if (state.hideoutSubTab === 'CRAFT') {
+        const filters = [
+          { key: 'ALL', label: '전체' },
+          { key: 'MATERIAL', label: '재료가공' },
+          { key: 'WEAPON', label: '무기' },
+          { key: 'ARMOR', label: '방어구' },
+          { key: 'BACKPACK', label: '배낭' },
+          { key: 'CONSUMABLE', label: '회복/탄약' },
+          { key: 'REPAIR_KIT', label: '수리키트' }
+        ];
+
+        const list = RECIPES.filter(r => {
+          if (state.craftFilter === 'ALL') return true;
+          if (state.craftFilter === 'CONSUMABLE') return r.cat === 'CONSUMABLE' || r.cat === 'AMMO';
+          return r.cat === state.craftFilter;
+        });
+
+        subContentHtml = `
+          <div class="flex gap-1 overflow-x-auto pb-1">
+            ${filters.map(f => `
+              <button onclick="state.craftFilter='${f.key}'; renderAll()" class="px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap border ${
+                state.craftFilter === f.key
+                  ? 'bg-amber-500 text-slate-950 border-amber-400'
+                  : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200'
+              }">${f.label}</button>
+            `).join('')}
+          </div>
+
+          <div class="space-y-1.5">
+            ${list.map(r => {
+              const info = ITEM_DB[r.result] || { icon: '🔨', rarity: 'COMMON' };
+              const rMeta = RARITY_META[info.rarity];
+              const canCraft = Object.entries(r.materials).every(([m, req]) => getTotalOwnedMaterial(m) >= req);
+              const matLine = Object.entries(r.materials).map(([m, req]) => {
+                const owned = getTotalOwnedMaterial(m);
+                return `<span class="${owned >= req ? 'text-slate-300' : 'text-rose-400'}">${m} ${owned}/${req}</span>`;
+              }).join(' · ');
+
+              return `
+                <div onclick="openRecipeDetailModal('${r.id}', 'HIDEOUT')" class="p-2.5 rounded-xl border ${rMeta.border} ${rMeta.cardBg} hover:brightness-110 cursor-pointer flex items-center justify-between gap-2 transition">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span>${info.icon}</span>
+                      <span class="text-xs font-black ${rMeta.text} truncate">${r.result} ${r.count > 1 ? `x${r.count}` : ''}</span>
+                      <span class="text-[9px] px-1 rounded border ${rMeta.badge}">${rMeta.label}</span>
+                    </div>
+                    <div class="text-[10px] mt-0.5 truncate">${matLine}</div>
+                  </div>
+                  <span class="px-2 py-1 rounded-lg text-[10px] font-black shrink-0 ${
+                    canCraft ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-500'
+                  }">${canCraft ? '제작 가능' : '재료 부족'}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        const perkCards = state.perks.length
+          ? state.perks.map(pid => {
+              const p = PERK_DB.find(x => x.id === pid);
+              if (!p) return '';
+              const rMeta = RARITY_META[p.rarity];
+              return `
+                <div class="p-3 rounded-xl border ${rMeta.border} ${rMeta.cardBg} flex items-center justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs font-black ${rMeta.text}">${p.name}</span>
+                      <span class="text-[9px] px-1.5 py-0.2 rounded border ${rMeta.badge}">${rMeta.label}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-300 mt-0.5">${p.desc}</p>
+                  </div>
+                </div>
+              `;
+            }).join('')
+          : '<div class="text-center text-slate-500 py-8 text-xs">레벨업을 달성하면 생존 특성을 선택하여 영구 능력을 강화할 수 있습니다.</div>';
+
+        subContentHtml = `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-amber-300">🧬 습득한 생존 특성 (${state.perks.length}개)</span>
+              <span class="font-mono-num text-[10px] text-slate-400">Lv.${state.level}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-900 border border-slate-800 rounded-lg p-2 font-mono-num text-[10px]">
+              <div>최대 체력: <span class="text-rose-400 font-bold">${getMaxHp()}</span></div>
+              <div>총기 보너스: <span class="text-amber-300 font-bold">+${getPerkBonus('gunDmgPct')}%</span></div>
+              <div>근접 보너스: <span class="text-amber-300 font-bold">+${getPerkBonus('meleeDmgPct')}%</span></div>
+              <div>전투 회피율: <span class="text-cyan-300 font-bold">${Math.round(getCombatDodgeChance() * 100)}%</span></div>
+              <div>비선공 도주율: <span class="text-emerald-300 font-bold">${Math.round(getEscapeChance() * 100)}%</span></div>
+              <div>상위 품질 확률: <span class="text-purple-300 font-bold">+${getPerkBonus('qualityPct')}%</span></div>
+            </div>
+            <div class="space-y-1.5 pt-1">${perkCards}</div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="p-3 space-y-3 pb-6">
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 flex items-center justify-between">
+            <div>
+              <div class="text-[10px] font-mono-num text-cyan-400 font-bold">SAFEHOUSE // 제9격리도시 개인 벙커</div>
+              <h2 class="text-sm font-black text-slate-100">생존자 은신처</h2>
+              <p class="text-[10px] text-slate-400 mt-0.5">거점 귀환 시 체력 100% 완치 · 방사능 해독 완료</p>
+            </div>
+            <button onclick="openCharacterSheetModal()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 font-black text-xs">
+              🧍 장비 착용창
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+            <button onclick="state.hideoutSubTab='STORAGE'; renderAll()" class="py-2 rounded-lg text-[11px] font-black transition ${
+              state.hideoutSubTab === 'STORAGE' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
+            }">🗄️ 안전 창고</button>
+            <button onclick="state.hideoutSubTab='CRAFT'; renderAll()" class="py-2 rounded-lg text-[11px] font-black transition ${
+              state.hideoutSubTab === 'CRAFT' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
+            }">🔨 작업대</button>
+            <button onclick="state.hideoutSubTab='PERKS'; renderAll()" class="py-2 rounded-lg text-[11px] font-black transition ${
+              state.hideoutSubTab === 'PERKS' ? 'bg-purple-500 text-white' : 'text-slate-400 hover:text-slate-200'
+            }">🧬 보유 특성 (${state.perks.length})</button>
+          </div>
+
+          ${subContentHtml}
+        </div>
+      `;
+    }
+
+    function upgradeStorageCapacity() {
+      const nextUpg = STORAGE_UPGRADES.find(u => u.target > state.storageCapacity);
+      if (!nextUpg) return;
+      if (state.credits < nextUpg.credits) return;
+
+      for (const [mat, req] of Object.entries(nextUpg.materials)) {
+        if (getTotalOwnedMaterial(mat) < req) return;
+      }
+
+      state.credits -= nextUpg.credits;
+      for (const [mat, req] of Object.entries(nextUpg.materials)) {
+        let left = req;
+        const inBag = countItemInContainer(state.backpack, mat);
+        const takeBag = Math.min(inBag, left);
+        if (takeBag > 0) {
+          consumeItemFromContainer(state.backpack, mat, takeBag);
+          left -= takeBag;
+        }
+        if (left > 0) consumeItemFromContainer(state.storage, mat, left);
+      }
+
+      state.storageCapacity = nextUpg.target;
+      addLog(`📦 안전 창고를 ${state.storageCapacity}칸으로 증축했습니다!`, 'success');
+      renderAll();
+    }
+
+    function openTransferConfirmModal(direction, index) {
+      const isBagToStorage = direction === 'BAG_TO_STORAGE';
+      const srcContainer = isBagToStorage ? state.backpack : state.storage;
+      const dstContainer = isBagToStorage ? state.storage : state.backpack;
+      const dstMax = isBagToStorage ? state.storageCapacity : getMaxBackpackSlots();
+
+      const inst = srcContainer[index];
+      if (!inst) return;
+      const info = ITEM_DB[inst.name] || { icon: '📦', rarity: 'COMMON' };
+      const rMeta = RARITY_META[info.rarity];
+      const count = inst.count || 1;
+
+      const executeTransfer = (moveCount) => {
+        if (typeof inst.durability === 'number') {
+          if (dstContainer.length >= dstMax) {
+            addLog(`${isBagToStorage ? '안전 창고' : '휴대 배낭'}에 여유 칸이 없습니다!`, 'warn');
+            closeModal('confirm-modal');
+            return;
+          }
+          srcContainer.splice(index, 1);
+          dstContainer.push(inst);
+        } else {
+          const testDst = JSON.parse(JSON.stringify(dstContainer));
+          const check = addItemCountToContainer(testDst, dstMax, inst.name, moveCount);
+          const actualMove = check.added;
+          if (actualMove <= 0) {
+            addLog(`${isBagToStorage ? '안전 창고' : '휴대 배낭'}에 여유 칸이 없습니다!`, 'warn');
+            closeModal('confirm-modal');
+            return;
+          }
+          addItemCountToContainer(dstContainer, dstMax, inst.name, actualMove);
+          if (actualMove >= count) srcContainer.splice(index, 1);
+          else inst.count = count - actualMove;
+        }
+
+        addLog(`${isBagToStorage ? '📥 안전 창고에' : '🎒 휴대 배낭으로'} [${inst.name}] x${moveCount} 이동했습니다.`, 'info');
+        closeModal('confirm-modal');
+        renderAll();
+      };
+
+      const buttons = [];
+      if (count > 1) {
+        buttons.push({
+          label: '1개 이동',
+          style: 'bg-cyan-600 hover:bg-cyan-500 text-white font-black',
+          onClick: () => executeTransfer(1)
+        });
+        buttons.push({
+          label: `전체 이동 (${count}개)`,
+          style: 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black',
+          onClick: () => executeTransfer(count)
+        });
+      } else {
+        buttons.push({
+          label: isBagToStorage ? '창고에 보관' : '가방에 넣기',
+          style: 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black',
+          onClick: () => executeTransfer(1)
+        });
+      }
+      buttons.push({
+        label: '취소',
+        style: 'bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold',
+        onClick: () => closeModal('confirm-modal')
+      });
+
+      openConfirmModal(
+        isBagToStorage ? '📥 가방 → 안전 창고 이동' : '🎒 안전 창고 → 가방 이동',
+        `<div class="p-3 rounded-xl border ${rMeta.border} ${rMeta.cardBg} space-y-1">
+          <div class="text-sm font-black ${rMeta.text}">${info.icon} ${inst.name} ${count > 1 ? `x${count}` : ''}</div>
+          <p class="text-[11px] text-slate-300">${info.desc}</p>
+        </div>`,
+        buttons
+      );
+    }
+
+    function confirmStoreAllBackpack() {
+      if (state.backpack.length === 0) return;
+      openConfirmModal(
+        '📥 가방 전체 일괄 보관',
+        `<p class="text-slate-300 leading-relaxed">휴대 배낭에 들어있는 모든 물품(${state.backpack.length}슬롯)을 안전 창고로 일괄 보관하시겠습니까?</p>`,
+        [
+          {
+            label: '전체 보관 실행',
+            style: 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black',
+            onClick: () => {
+              let movedSlots = 0;
+              for (let i = state.backpack.length - 1; i >= 0; i--) {
+                const inst = state.backpack[i];
+                if (typeof inst.durability === 'number') {
+                  if (state.storage.length < state.storageCapacity) {
+                    state.storage.push(inst);
+                    state.backpack.splice(i, 1);
+                    movedSlots++;
+                  }
+                } else {
+                  const res = addItemCountToContainer(state.storage, state.storageCapacity, inst.name, inst.count || 1);
+                  if (res.added === (inst.count || 1)) {
+                    state.backpack.splice(i, 1);
+                    movedSlots++;
+                  } else if (res.added > 0) {
+                    inst.count -= res.added;
+                  }
+                }
+              }
+              addLog(`📥 가방 물품 ${movedSlots}슬롯을 안전 창고에 일괄 보관했습니다.`, 'success');
+              closeModal('confirm-modal');
+              renderAll();
+            }
+          },
+          {
+            label: '취소',
+            style: 'bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold',
+            onClick: () => closeModal('confirm-modal')
+          }
+        ]
+      );
+    }
+
+    // ==========================================
+    // 15. 제작 설계도 상세 팝업 & 제작 실행 (은신처 + 현장 제작)
+    // ==========================================
+    function openRecipeDetailModal(recipeId, sourceMode = 'HIDEOUT') {
+      const recipe = RECIPES.find(r => r.id === recipeId);
+      if (!recipe) return;
+      const resInfo = ITEM_DB[recipe.result];
+      if (!resInfo) return;
+
+      const rMeta = RARITY_META[resInfo.rarity];
+      const badges = buildItemStatBadgesHtml(resInfo, null);
+      const isField = sourceMode === 'FIELD';
+
+      let canCraft = true;
+      const matRows = Object.entries(recipe.materials).map(([mat, req]) => {
+        const owned = isField ? countItemInBackpack(mat) : getTotalOwnedMaterial(mat);
+        const ok = owned >= req;
+        if (!ok) canCraft = false;
+        const mIcon = ITEM_DB[mat]?.icon || '📦';
+        return `
+          <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-950 border ${ok ? 'border-slate-800' : 'border-rose-500/40'}">
+            <span class="text-slate-200 font-semibold">${mIcon} ${mat}</span>
+            <span class="font-mono-num font-bold ${ok ? 'text-emerald-400' : 'text-rose-400'}">${owned} / ${req}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('recipe-detail-body').innerHTML = `
+        <div class="p-3.5 rounded-xl border-2 ${rMeta.border} ${rMeta.cardBg} space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl">${resInfo.icon}</span>
+            <div>
+              <div class="text-sm font-black ${rMeta.text}">${recipe.result} ${recipe.count > 1 ? `x${recipe.count}` : ''}</div>
+              <span class="text-[10px] px-1.5 py-0.2 rounded border ${rMeta.badge}">${rMeta.label} 등급</span>
+            </div>
+          </div>
+          ${badges.length > 0 ? `<div class="flex flex-wrap gap-1.5 pt-1">${badges.join('')}</div>` : ''}
+          <p class="text-[11px] text-slate-300 leading-relaxed pt-1 border-t border-slate-800/80">${resInfo.desc}</p>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold text-amber-300">${isField ? '필요 재료 (현재 가방 보유량 기준)' : '필요 재료 (가방 + 창고 합산)'}</div>
+          ${matRows}
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="craftRecipe('${recipe.id}', '${sourceMode}')" ${!canCraft ? 'disabled' : ''} class="py-2.5 rounded-xl ${
+            canCraft ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed font-bold'
+          } text-xs">🔨 제작 실행</button>
+          <button onclick="closeModal('recipe-detail-modal')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs">취소</button>
+        </div>
+      `;
+
+      openModal('recipe-detail-modal');
+    }
+
+    function craftRecipe(recipeId, sourceMode = 'HIDEOUT') {
+      const recipe = RECIPES.find(r => r.id === recipeId);
+      if (!recipe) return;
+      const isField = sourceMode === 'FIELD';
+
+      for (const [mat, req] of Object.entries(recipe.materials)) {
+        const owned = isField ? countItemInBackpack(mat) : getTotalOwnedMaterial(mat);
+        if (owned < req) {
+          addLog(`제작 자재 [${mat}]가 부족합니다.`, 'warn');
+          return;
+        }
+      }
+
+      const maxBag = getMaxBackpackSlots();
+      const testBag = JSON.parse(JSON.stringify(state.backpack));
+      const bagCheck = addItemCountToContainer(testBag, maxBag, recipe.result, recipe.count);
+
+      if (isField) {
+        if (bagCheck.overflow > 0) {
+          addLog('가방에 여유 칸이 부족해 현장 제작을 진행할 수 없습니다!', 'warn');
+          return;
+        }
+      } else if (bagCheck.overflow > 0) {
+        const testStorage = JSON.parse(JSON.stringify(state.storage));
+        const stCheck = addItemCountToContainer(testStorage, state.storageCapacity, recipe.result, bagCheck.overflow);
+        if (stCheck.overflow > 0) {
+          addLog('가방과 안전 창고 모두 여유 칸이 없어 제작할 수 없습니다!', 'warn');
+          return;
+        }
+      }
+
+      for (const [mat, req] of Object.entries(recipe.materials)) {
+        if (isField) {
+          consumeItemFromContainer(state.backpack, mat, req);
+        } else {
+          let left = req;
+          const inBag = countItemInContainer(state.backpack, mat);
+          const takeBag = Math.min(inBag, left);
+          if (takeBag > 0) {
+            consumeItemFromContainer(state.backpack, mat, takeBag);
+            left -= takeBag;
+          }
+          if (left > 0) consumeItemFromContainer(state.storage, mat, left);
+        }
+      }
+
+      const resBag = addItemCountToContainer(state.backpack, maxBag, recipe.result, recipe.count);
+      if (!isField && resBag.overflow > 0) {
+        addItemCountToContainer(state.storage, state.storageCapacity, recipe.result, resBag.overflow);
+      }
+
+      closeModal('recipe-detail-modal');
+      gainExp(12);
+      addLog(`🔨 ${isField ? '현장에서' : '작업대에서'} [${recipe.result}] x${recipe.count} 제작을 완료했습니다!`, 'success');
+      if (isField && !document.getElementById('field-craft-modal').classList.contains('hidden')) {
+        renderFieldCraftModalBody();
+      }
+      renderAll();
+    }
+
+    function openFieldCraftModal() {
+      renderFieldCraftModalBody();
+      openModal('field-craft-modal');
+    }
+
+    function renderFieldCraftModalBody() {
+      const body = document.getElementById('field-craft-body');
+      if (!body) return;
+
+      const filters = [
+        { key: 'ALL', label: '전체' },
+        { key: 'CONSUMABLE', label: '회복/탄약' },
+        { key: 'MATERIAL', label: '재료가공' },
+        { key: 'WEAPON', label: '무기' },
+        { key: 'ARMOR', label: '방어구' },
+        { key: 'REPAIR_KIT', label: '수리키트' }
+      ];
+
+      const filtered = RECIPES.filter(r => {
+        if (state.fieldCraftFilter === 'ALL') return true;
+        if (state.fieldCraftFilter === 'CONSUMABLE') return r.cat === 'CONSUMABLE' || r.cat === 'AMMO';
+        return r.cat === state.fieldCraftFilter;
+      });
+
+      const sorted = [...filtered].sort((a, b) => {
+        const aOk = Object.entries(a.materials).every(([m, req]) => countItemInBackpack(m) >= req) ? 0 : 1;
+        const bOk = Object.entries(b.materials).every(([m, req]) => countItemInBackpack(m) >= req) ? 0 : 1;
+        return aOk - bOk;
+      });
+
+      body.innerHTML = `
+        <div class="flex gap-1 overflow-x-auto pb-1">
+          ${filters.map(f => `
+            <button onclick="state.fieldCraftFilter='${f.key}'; renderFieldCraftModalBody()" class="px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap border ${
+              state.fieldCraftFilter === f.key
+                ? 'bg-amber-500 text-slate-950 border-amber-400'
+                : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200'
+            }">${f.label}</button>
+          `).join('')}
+        </div>
+        <div class="space-y-1.5">
+          ${sorted.map(r => {
+            const info = ITEM_DB[r.result] || { icon: '🔨', rarity: 'COMMON' };
+            const rMeta = RARITY_META[info.rarity];
+            const canCraft = Object.entries(r.materials).every(([m, req]) => countItemInBackpack(m) >= req);
+            const matLine = Object.entries(r.materials).map(([m, req]) => {
+              const owned = countItemInBackpack(m);
+              return `<span class="${owned >= req ? 'text-slate-300' : 'text-rose-400'}">${m} ${owned}/${req}</span>`;
+            }).join(' · ');
+
+            return `
+              <div onclick="openRecipeDetailModal('${r.id}', 'FIELD')" class="p-2.5 rounded-xl border ${rMeta.border} ${rMeta.cardBg} hover:brightness-110 cursor-pointer flex items-center justify-between gap-2 transition">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span>${info.icon}</span>
+                    <span class="text-xs font-black ${rMeta.text} truncate">${r.result} ${r.count > 1 ? `x${r.count}` : ''}</span>
+                    <span class="text-[9px] px-1 rounded border ${rMeta.badge}">${rMeta.label}</span>
+                  </div>
+                  <div class="text-[10px] mt-0.5 truncate">${matLine}</div>
+                </div>
+                <span class="px-2 py-1 rounded-lg text-[10px] font-black shrink-0 ${
+                  canCraft ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-500'
+                }">${canCraft ? '제작 가능' : '재료 부족'}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // ==========================================
+    // 16. [🏙️ 도시] 탭 렌더링 (상인 밀라 · 거래소/그룹 잠금)
+    // ==========================================
+    function renderCityTab(container) {
+      let bodyHtml = '';
+
+      if (state.citySubTab === 'MILLA') {
+        const sellSrc = state.millaSellSource === 'STORAGE' ? state.storage : state.backpack;
+        bodyHtml = `
+          <div class="bg-slate-950 border border-amber-500/40 rounded-2xl p-3 flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-2xl shrink-0">🕵️‍♀️</div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-black text-amber-300">암시장 상인 밀라 (Milla)</span>
+                <span class="px-1.5 py-0.2 rounded bg-yellow-950 text-yellow-300 text-[9px] font-mono-num">보유 💳 ${state.credits}</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">"황무지 물가가 많이 올랐어. 크레딧만 충분하다면 구급품부터 탄약까지 다 내어주지."</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-amber-300">🛒 보급품 구매 (터치하여 수량 선택)</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              ${MILLA_SHOP_ITEMS.map((entry, idx) => {
+                const info = ITEM_DB[entry.name] || { icon: '📦', rarity: 'COMMON' };
+                const rMeta = RARITY_META[info.rarity];
+                return `
+                  <div onclick="openShopBuyModal(${idx})" class="p-2 rounded-xl border ${rMeta.border} ${rMeta.cardBg} hover:brightness-110 cursor-pointer flex items-center justify-between gap-1.5 transition">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1">
+                        <span class="text-sm">${info.icon}</span>
+                        <span class="text-[11px] font-bold ${rMeta.text} truncate">${entry.name}</span>
+                      </div>
+                      <span class="text-[9px] text-slate-400">${rMeta.label}</span>
+                    </div>
+                    <span class="px-1.5 py-0.5 rounded bg-yellow-950 border border-yellow-500/40 text-yellow-300 font-mono-num text-[10px] font-bold shrink-0">
+                      💳 ${entry.unitPrice}
+                    </span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-black text-emerald-300">💰 파밍 물자 판매</span>
+              <div class="flex gap-1 bg-slate-900 p-0.5 rounded-lg border border-slate-800">
+                <button onclick="state.millaSellSource='BACKPACK'; renderAll()" class="px-2 py-0.5 rounded text-[10px] font-bold ${
+                  state.millaSellSource === 'BACKPACK' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400'
+                }">🎒 가방 판매 (${state.backpack.length})</button>
+                <button onclick="state.millaSellSource='STORAGE'; renderAll()" class="px-2 py-0.5 rounded text-[10px] font-bold ${
+                  state.millaSellSource === 'STORAGE' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'
+                }">🗄️ 창고 판매 (${state.storage.length})</button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              ${sellSrc.length ? sellSrc.map((inst, idx) => {
+                const info = ITEM_DB[inst.name] || { icon: '📦', rarity: 'COMMON', sellPrice: 5 };
+                const rMeta = RARITY_META[info.rarity];
+                const unitVal = calcItemSellPrice(inst);
+                const cnt = inst.count || 1;
+                return `
+                  <div class="p-2 rounded-xl border ${rMeta.border} ${rMeta.cardBg} flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-[11px] font-bold ${rMeta.text} truncate">${info.icon} ${inst.name} ${cnt > 1 ? `x${cnt}` : ''}</div>
+                      <div class="text-[9px] text-slate-400">개당 매입가: 💳 ${unitVal}</div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button onclick="sellToMilla('${state.millaSellSource}', ${idx}, 1)" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-mono-num text-[10px] font-black">
+                        1개 (+${unitVal})
+                      </button>
+                      ${cnt > 1 ? `
+                        <button onclick="sellToMilla('${state.millaSellSource}', ${idx}, ${cnt})" class="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono-num text-[10px] font-black">
+                          전체 (+${unitVal * cnt})
+                        </button>
+                      ` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('') : `<div class="text-center text-slate-600 py-4 text-[11px]">선택한 보관함에 판매할 물품이 없습니다.</div>`}
+            </div>
+          </div>
+        `;
+      } else if (state.citySubTab === 'EXCHANGE') {
+        bodyHtml = `
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center space-y-2">
+            <div class="text-3xl">⚖️</div>
+            <h3 class="text-sm font-black text-slate-200">생존자 자유 거래소</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">다른 생존자들과 희귀 장비 및 자재를 거래하는 네트워크 거래소입니다.<br><span class="text-amber-300 font-bold">추후 업데이트 예정입니다.</span></p>
+          </div>
+        `;
+      } else if (state.citySubTab === 'GROUP') {
+        bodyHtml = `
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center space-y-2">
+            <div class="text-3xl">🛡️</div>
+            <h3 class="text-sm font-black text-slate-200">생존자 그룹 (길드)</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">파벌을 결성해 군사벙커 합동 공략 및 거점 방어전을 수행하는 시스템입니다.<br><span class="text-amber-300 font-bold">추후 업데이트 예정입니다.</span></p>
+          </div>
+        `;
+      } else {
+        bodyHtml = `
+          <div class="bg-slate-950 border border-cyan-500/30 rounded-2xl p-4 space-y-2.5 text-xs">
+            <div class="text-cyan-300 font-black">📡 제9격리도시 중앙 방송국 안내</div>
+            <ul class="space-y-1.5 text-slate-300 list-disc pl-4 leading-relaxed">
+              <li>도시 귀환 시 상처가 완치되고 누적된 방사능 오염도가 자동으로 정화됩니다.</li>
+              <li>기력은 실시간 <strong>1분당 +1</strong> 자연 회복되며, 식량과 음료를 섭취해 즉시 보충할 수 있습니다.</li>
+              <li>무기와 방어구는 내구도가 0이 되면 <strong>영구 파괴</strong>되므로 등급에 맞는 수리 키트로 미리 정비하십시오.</li>
+              <li>상단 <strong class="text-emerald-300">💾 자동저장됨</strong> 버튼을 누르면 언제든 진행 상황을 백업하거나 구글 클라우드 계정에 동기화할 수 있습니다.</li>
+            </ul>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="p-3 space-y-3 pb-6">
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3">
+            <div class="text-[10px] font-mono-num text-cyan-400 font-bold">SECTOR-09 CENTRAL PLAZA</div>
+            <h2 class="text-sm font-black text-slate-100">제9격리도시 중앙 광장</h2>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+            <button onclick="state.citySubTab='MILLA'; renderAll()" class="py-1.5 rounded-lg text-[11px] font-black ${state.citySubTab === 'MILLA' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'}">🏪 상인 밀라</button>
+            <button onclick="state.citySubTab='EXCHANGE'; renderAll()" class="py-1.5 rounded-lg text-[11px] font-bold ${state.citySubTab === 'EXCHANGE' ? 'bg-slate-800 text-amber-300' : 'text-slate-500'}">🔒 거래소</button>
+            <button onclick="state.citySubTab='GROUP'; renderAll()" class="py-1.5 rounded-lg text-[11px] font-bold ${state.citySubTab === 'GROUP' ? 'bg-slate-800 text-amber-300' : 'text-slate-500'}">🔒 그룹</button>
+            <button onclick="state.citySubTab='NOTICE'; renderAll()" class="py-1.5 rounded-lg text-[11px] font-bold ${state.citySubTab === 'NOTICE' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400'}">📡 공지</button>
+          </div>
+
+          ${bodyHtml}
+        </div>
+      `;
+    }
+
+    function calcItemSellPrice(inst) {
+      const info = ITEM_DB[inst.name];
+      if (!info) return 3;
+      let base = info.sellPrice || 5;
+      if (typeof inst.durability === 'number' && inst.maxDurability > 0) {
+        const qMult = (QUALITY_META[inst.quality] || QUALITY_META.STANDARD).mult;
+        const durRatio = Math.max(0.25, inst.durability / inst.maxDurability);
+        base = Math.max(2, Math.round(base * qMult * durRatio));
+      }
+      return base;
+    }
+
+    function openShopBuyModal(shopIdx) {
+      const entry = MILLA_SHOP_ITEMS[shopIdx];
+      if (!entry) return;
+      shopModalState = { shopIdx, qty: 1 };
+      renderShopBuyModalBody();
+      openModal('shop-buy-modal');
+    }
+
+    function adjustShopQty(delta) {
+      const entry = MILLA_SHOP_ITEMS[shopModalState.shopIdx];
+      if (!entry) return;
+      const maxAffordable = Math.max(1, Math.floor(state.credits / entry.unitPrice));
+      if (delta === 'MAX') {
+        shopModalState.qty = Math.min(50, maxAffordable);
+      } else {
+        shopModalState.qty = Math.max(1, Math.min(50, shopModalState.qty + delta));
+      }
+      renderShopBuyModalBody();
+    }
+
+    function renderShopBuyModalBody() {
+      const entry = MILLA_SHOP_ITEMS[shopModalState.shopIdx];
+      if (!entry) return;
+      const info = ITEM_DB[entry.name] || { icon: '📦', rarity: 'COMMON', desc: '' };
+      const rMeta = RARITY_META[info.rarity];
+      const badges = buildItemStatBadgesHtml(info, null);
+      const totalCost = entry.unitPrice * shopModalState.qty;
+      const canBuy = state.credits >= totalCost;
+
+      document.getElementById('shop-buy-body').innerHTML = `
+        <div class="p-3.5 rounded-xl border-2 ${rMeta.border} ${rMeta.cardBg} space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl">${info.icon}</span>
+              <div>
+                <div class="text-sm font-black ${rMeta.text}">${entry.name}</div>
+                <span class="text-[10px] px-1.5 py-0.2 rounded border ${rMeta.badge}">${rMeta.label}</span>
+              </div>
+            </div>
+            <span class="font-mono-num text-xs font-bold text-yellow-300">개당 💳 ${entry.unitPrice}</span>
+          </div>
+          ${badges.length > 0 ? `<div class="flex flex-wrap gap-1.5 pt-1">${badges.join('')}</div>` : ''}
+          <p class="text-[11px] text-slate-300 leading-relaxed pt-1 border-t border-slate-800/80">${info.desc}</p>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400 font-bold">구매 수량</span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="adjustShopQty(-1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 font-black text-sm">−</button>
+              <span class="w-10 text-center font-mono-num font-black text-sm text-cyan-300">${shopModalState.qty}</span>
+              <button onclick="adjustShopQty(1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 font-black text-sm">+</button>
+              <button onclick="adjustShopQty('MAX')" class="px-2 h-7 rounded-lg bg-amber-500/20 border border-amber-500/50 text-amber-300 font-bold text-[10px]">최대</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-1.5 border-t border-slate-900 font-mono-num">
+            <span class="text-slate-400">총 결제 금액 (보유 💳 ${state.credits})</span>
+            <span class="text-sm font-black ${canBuy ? 'text-yellow-300' : 'text-rose-400'}">💳 ${totalCost}</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="confirmBuyFromMilla()" ${!canBuy ? 'disabled' : ''} class="py-2.5 rounded-xl text-xs ${
+            canBuy ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed font-bold'
+          }">🛒 구매하기</button>
+          <button onclick="closeModal('shop-buy-modal')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs">취소</button>
+        </div>
+      `;
+    }
+
+    function confirmBuyFromMilla() {
+      const entry = MILLA_SHOP_ITEMS[shopModalState.shopIdx];
+      if (!entry) return;
+      const qty = shopModalState.qty;
+      const totalCost = entry.unitPrice * qty;
+      if (state.credits < totalCost) {
+        addLog('크레딧이 부족합니다!', 'warn');
+        return;
+      }
+
+      const maxBag = getMaxBackpackSlots();
+      const testBag = JSON.parse(JSON.stringify(state.backpack));
+      const bagCheck = addItemCountToContainer(testBag, maxBag, entry.name, qty);
+      if (bagCheck.overflow > 0) {
+        const testStorage = JSON.parse(JSON.stringify(state.storage));
+        const stCheck = addItemCountToContainer(testStorage, state.storageCapacity, entry.name, bagCheck.overflow);
+        if (stCheck.overflow > 0) {
+          addLog('가방과 안전 창고 모두 여유 공간이 부족해 구매할 수 없습니다!', 'warn');
+          return;
+        }
+      }
+
+      state.credits -= totalCost;
+      const resBag = addItemCountToContainer(state.backpack, maxBag, entry.name, qty);
+      if (resBag.overflow > 0) {
+        addItemCountToContainer(state.storage, state.storageCapacity, entry.name, resBag.overflow);
+      }
+
+      addLog(`🛒 상인 밀라에게서 [${entry.name}] x${qty}을(를) ${totalCost} 크레딧에 구매했습니다.`, 'success');
+      closeModal('shop-buy-modal');
+      renderAll();
+    }
+
+    function sellToMilla(sourceKey, index, qty) {
+      const container = sourceKey === 'STORAGE' ? state.storage : state.backpack;
+      const inst = container[index];
+      if (!inst) return;
+      const unitVal = calcItemSellPrice(inst);
+      const cnt = inst.count || 1;
+      const sellCount = Math.min(cnt, qty);
+      const earned = unitVal * sellCount;
+
+      if (sellCount >= cnt) container.splice(index, 1);
+      else inst.count = cnt - sellCount;
+
+      state.credits += earned;
+      addLog(`💰 [${inst.name}] x${sellCount}을(를) 매각해 ${earned} 크레딧을 획득했습니다.`, 'success');
+      renderAll();
+    }
+
+    // ==========================================
+    // 17. [🗺️ 파밍지] 2D 전술 월드맵 (줌/드래그/이동)
+    // ==========================================
+    function calcTravelMetrics(fromId, toId) {
+      const nodes = getAllWorldNodes();
+      const a = nodes[fromId] || nodes.CITY_HUB;
+      const b = nodes[toId] || nodes.forest_outskirts;
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      const energyCost = Math.max(8, Math.round(dist / 24));
+      const travelSec = Math.max(3, Math.round(dist / 95));
+      return { dist, energyCost, travelSec };
+    }
+
+    function openWorldMap() {
+      if (state.isTraveling || state.isScavenging) return;
+      state.activeNavTab = 'FARMING';
+      state.farmingSubView = 'MAP';
+      state.mapNeedsCenter = true;
+      renderAll();
+    }
+
+    function selectMapNode(nodeId) {
+      if (state.isTraveling) return;
+      state.selectedNodeId = nodeId;
+      state.mapInspectOpen = true;
+      renderAll();
+    }
+
+    function adjustMapZoom(delta) {
+      state.mapZoom = Math.max(0.45, Math.min(1.4, +(state.mapZoom + delta).toFixed(2)));
+      applyMapTransform();
+      const label = document.getElementById('map-zoom-label');
+      if (label) label.textContent = `${Math.round(state.mapZoom * 100)}%`;
+    }
+
+    function centerMapOnPlayer() {
+      const viewport = document.getElementById('tactical-map-viewport');
+      const nodes = getAllWorldNodes();
+      const curNode = nodes[state.location] || nodes.CITY_HUB;
+      if (!viewport) return;
+
+      const vw = viewport.clientWidth || 380;
+      const vh = viewport.clientHeight || 480;
+      const z = state.mapZoom;
+      state.mapPan.x = Math.round(vw / 2 - curNode.x * z);
+      state.mapPan.y = Math.round(vh / 2 - curNode.y * z);
+      clampMapPan(vw, vh);
+      applyMapTransform();
+    }
+
+    function clampMapPan(vw, vh) {
+      const z = state.mapZoom;
+      const mapW = 1050 * z;
+      const mapH = 820 * z;
+      const minX = Math.min(40, vw - mapW - 40);
+      const maxX = Math.max(40, (vw - mapW) / 2);
+      const minY = Math.min(40, vh - mapH - 40);
+      const maxY = Math.max(40, (vh - mapH) / 2);
+      state.mapPan.x = Math.max(minX, Math.min(maxX, state.mapPan.x));
+      state.mapPan.y = Math.max(minY, Math.min(maxY, state.mapPan.y));
+    }
+
+    function applyMapTransform() {
+      const canvas = document.getElementById('tactical-map-canvas');
+      if (canvas) {
+        canvas.style.transform = `translate(${state.mapPan.x}px, ${state.mapPan.y}px) scale(${state.mapZoom})`;
+      }
+    }
+
+    function attachMapInteractions() {
+      const viewport = document.getElementById('tactical-map-viewport');
+      if (!viewport) return;
+
+      if (state.mapNeedsCenter) {
+        state.mapNeedsCenter = false;
+        centerMapOnPlayer();
+      } else {
+        applyMapTransform();
+      }
+
+      let dragging = false;
+      let startX = 0, startY = 0;
+      let initPanX = 0, initPanY = 0;
+      let movedDist = 0;
+      let pinchStartDist = 0;
+      let pinchStartZoom = state.mapZoom;
+
+      viewport.onmousedown = (e) => {
+        if (e.button !== 0) return;
+        dragging = true;
+        movedDist = 0;
+        startX = e.clientX;
+        startY = e.clientY;
+        initPanX = state.mapPan.x;
+        initPanY = state.mapPan.y;
+      };
+
+      window.onmousemove = (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        movedDist = Math.hypot(dx, dy);
+        state.mapPan.x = initPanX + dx;
+        state.mapPan.y = initPanY + dy;
+        clampMapPan(viewport.clientWidth, viewport.clientHeight);
+        applyMapTransform();
+      };
+
+      window.onmouseup = () => {
+        dragging = false;
+      };
+
+      viewport.onwheel = (e) => {
+        e.preventDefault();
+        adjustMapZoom(e.deltaY < 0 ? 0.1 : -0.1);
+      };
+
+      viewport.ontouchstart = (e) => {
+        if (e.touches.length === 2) {
+          dragging = false;
+          pinchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          pinchStartZoom = state.mapZoom;
+        } else if (e.touches.length === 1) {
+          dragging = true;
+          movedDist = 0;
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          initPanX = state.mapPan.x;
+          initPanY = state.mapPan.y;
+        }
+      };
+
+      viewport.ontouchmove = (e) => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          e.preventDefault();
+          const curDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const ratio = curDist / pinchStartDist;
+          state.mapZoom = Math.max(0.45, Math.min(1.4, +(pinchStartZoom * ratio).toFixed(2)));
+          applyMapTransform();
+          const label = document.getElementById('map-zoom-label');
+          if (label) label.textContent = `${Math.round(state.mapZoom * 100)}%`;
+        } else if (dragging && e.touches.length === 1) {
+          const dx = e.touches[0].clientX - startX;
+          const dy = e.touches[0].clientY - startY;
+          movedDist = Math.hypot(dx, dy);
+          state.mapPan.x = initPanX + dx;
+          state.mapPan.y = initPanY + dy;
+          clampMapPan(viewport.clientWidth, viewport.clientHeight);
+          applyMapTransform();
+        }
+      };
+
+      viewport.ontouchend = () => {
+        dragging = false;
+        pinchStartDist = 0;
+      };
+
+      viewport.addEventListener('click', (e) => {
+        if (movedDist > 8) e.stopPropagation();
+      }, true);
+    }
+
+    function renderWorldMapView(container) {
+      const nodes = getAllWorldNodes();
+      const curNode = nodes[state.location] || nodes.CITY_HUB;
+      const selNode = nodes[state.selectedNodeId] || nodes.forest_outskirts;
+
+      let px = curNode.x;
+      let py = curNode.y;
+      if (state.isTraveling && state.travelFrom && state.travelTo) {
+        const fN = nodes[state.travelFrom] || curNode;
+        const tN = nodes[state.travelTo] || selNode;
+        px = fN.x + (tN.x - fN.x) * state.travelProgress;
+        py = fN.y + (tN.y - fN.y) * state.travelProgress;
+      }
+
+      const targetNodeForLine = state.isTraveling ? (nodes[state.travelTo] || selNode) : selNode;
+      const showRouteLine = targetNodeForLine && targetNodeForLine.id !== state.location;
+
+      const pinsHtml = Object.values(nodes).map(n => {
+        const isSelected = state.selectedNodeId === n.id;
+        const isCurrent = state.location === n.id && !state.isTraveling;
+        let pinBg = 'bg-slate-900 border-emerald-400 text-emerald-300';
+        let icon = '🌲';
+        if (n.type === 'SAFE') {
+          pinBg = 'bg-cyan-950 border-cyan-400 text-cyan-200';
+          icon = '🏙️';
+        } else if (n.type === 'DUNGEON') {
+          pinBg = 'bg-amber-950 border-amber-400 text-amber-300';
+          icon = '☢️';
+        } else if (n.type === 'SIGNAL') {
+          pinBg = 'bg-rose-950 border-rose-400 text-rose-200';
+          icon = '📡';
+        } else if (n.danger === 2) {
+          pinBg = 'bg-slate-900 border-amber-400 text-amber-300';
+          icon = '🛣️';
+        } else if (n.danger >= 3) {
+          pinBg = 'bg-slate-900 border-rose-500 text-rose-300';
+          icon = '🏭';
+        }
+
+        let countdownTag = '';
+        if (n.type === 'SIGNAL' && n.expiresAt) {
+          const leftSec = Math.max(0, Math.floor((n.expiresAt - Date.now()) / 1000));
+          const mm = String(Math.floor(leftSec / 60)).padStart(2, '0');
+          const ss = String(leftSec % 60).padStart(2, '0');
+          countdownTag = `<span id="signal-countdown-badge" class="px-1.5 py-0.2 rounded bg-rose-600 text-white font-mono-num text-[10px] font-black ml-1">${mm}:${ss}</span>`;
+        }
+
+        return `
+          <div onclick="selectMapNode('${n.id}')" style="left: ${n.x}px; top: ${n.y}px; transform: translate(-50%, -50%);"
+               class="absolute cursor-pointer select-none group z-10">
+            ${(isSelected || n.type === 'SIGNAL') ? `<div class="w-16 h-16 rounded-full border-2 ${n.type === 'SIGNAL' ? 'border-rose-400' : 'border-amber-400'} absolute left-1/2 top-1/2 animate-radar pointer-events-none"></div>` : ''}
+            <div class="flex flex-col items-center">
+              <div class="w-12 h-12 rounded-2xl border-2 ${pinBg} ${isSelected ? 'ring-4 ring-amber-400/50 scale-110' : ''} flex items-center justify-center text-xl shadow-xl transition">
+                ${icon}
+              </div>
+              <div class="mt-1 px-2 py-0.5 rounded-md bg-slate-950/95 border border-slate-700 whitespace-nowrap flex items-center shadow-lg">
+                <span class="text-[11px] font-black text-slate-100">${n.name}</span>
+                ${n.danger > 0 ? `<span class="text-[10px] text-rose-400 font-bold ml-1">Lv.${n.danger}</span>` : ''}
+                ${countdownTag}
+              </div>
+              ${isCurrent ? `<span class="mt-0.5 px-1.5 py-0.2 rounded bg-cyan-500 text-slate-950 text-[9px] font-black">현재 위치</span>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      let inspectOverlayHtml = '';
+      if (state.isTraveling) {
+        const dest = nodes[state.travelTo] || selNode;
+        const pct = Math.round(state.travelProgress * 100);
+        inspectOverlayHtml = `
+          <div class="absolute bottom-3 left-3 right-3 bg-slate-950/95 border-2 border-cyan-500 rounded-2xl p-3.5 shadow-2xl z-30 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-cyan-300">🏃 [${dest.name}] 방면으로 이동 중...</span>
+              <span class="font-mono-num text-xs font-bold text-amber-300">${state.travelRemainingSec}초 남음</span>
+            </div>
+            <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+              <div class="h-full bg-cyan-400 transition-all duration-200" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      } else if (state.mapInspectOpen && selNode) {
+        const isHere = selNode.id === state.location;
+        const metrics = calcTravelMetrics(state.location, selNode.id);
+        const w = state.equippedWeapon;
+        const wInfo = w ? ITEM_DB[w.name] : null;
+        const ammoCnt = wInfo?.ammoType ? countItemInBackpack(wInfo.ammoType) : null;
+        const hasKeycard = countItemInBackpack('벙커 보안 키카드') > 0;
+        const needKey = selNode.requiresKeycard && !state.bunkerUnlocked && !isHere;
+        const canAffordEn = isHere || state.energy >= metrics.energyCost;
+
+        let actionBtnHtml = '';
+        if (isHere) {
+          if (selNode.id === 'CITY_HUB') {
+            actionBtnHtml = `<button onclick="switchMainTab('HIDEOUT')" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">🏠 은신처로 들어가기</button>`;
+          } else {
+            actionBtnHtml = `<button onclick="enterCurrentLocation()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">🔍 구역 진입 및 수색 시작</button>`;
+          }
+        } else if (needKey && !hasKeycard) {
+          actionBtnHtml = `<button disabled class="w-full py-2.5 rounded-xl bg-slate-800 text-rose-400 font-black text-xs cursor-not-allowed">🔒 [벙커 보안 키카드]가 가방에 필요합니다</button>`;
+        } else if (!canAffordEn) {
+          actionBtnHtml = `<button disabled class="w-full py-2.5 rounded-xl bg-slate-800 text-slate-500 font-black text-xs cursor-not-allowed">⚡ 기력이 부족합니다 (필요: ${metrics.energyCost})</button>`;
+        } else {
+          actionBtnHtml = `
+            <button onclick="startTravel('${selNode.id}')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-lg">
+              ${selNode.id === 'CITY_HUB' ? '🏙️ 제9격리도시로 귀환 출발' : '🚀 파밍지로 이동 시작'} (기력 -${metrics.energyCost} · ${metrics.travelSec}초)
+            </button>
+          `;
+        }
+
+        inspectOverlayHtml = `
+          <div class="absolute bottom-3 left-3 right-3 bg-slate-950/95 border-2 ${selNode.danger >= 3 ? 'border-rose-500/70' : 'border-amber-500/70'} rounded-2xl p-3.5 shadow-2xl z-30 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h3 class="text-sm font-black text-slate-100">${selNode.name}</h3>
+                  <span class="px-1.5 py-0.2 rounded bg-rose-950 text-rose-300 border border-rose-500/40 text-[10px] font-bold">
+                    ${selNode.danger === 0 ? '안전' : `위험도 Lv.${selNode.danger}`}
+                  </span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">${selNode.desc}</p>
+              </div>
+              <button onclick="state.mapInspectOpen=false; renderAll()" class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-xs font-bold shrink-0">✕</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 bg-slate-900 border border-slate-800 rounded-xl p-2 text-[10px]">
+              <div class="space-y-1">
+                <div class="font-bold text-amber-300">📍 구역 정보</div>
+                <div class="text-slate-300">이동 소모: <span class="font-mono-num text-amber-300 font-bold">${isHere ? '도착함' : `⚡${metrics.energyCost} / ${metrics.travelSec}초`}</span></div>
+                <div class="text-slate-400 truncate">주요 물자: ${selNode.lootPreview.join(', ')}</div>
+              </div>
+              <div class="space-y-1 border-l border-slate-800 pl-2">
+                <div class="font-bold text-cyan-300">🧍 내 현재 상태</div>
+                <div class="font-mono-num text-slate-300">체력 ${state.hp}/${getMaxHp()} · 기력 ${state.energy}</div>
+                <div class="text-slate-300 truncate">
+                  무기: <span class="text-rose-300 font-bold">${w ? w.name : '맨손'}</span>
+                  ${ammoCnt !== null ? ` <span class="font-mono-num text-amber-300">(${ammoCnt}발)</span>` : ''}
+                </div>
+              </div>
+            </div>
+
+            ${actionBtnHtml}
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div id="tactical-map-viewport" class="relative w-full h-full flex-1 overflow-hidden tactical-map-bg select-none cursor-grab active:cursor-grabbing">
+          <div class="absolute top-2.5 left-2.5 z-20 flex items-center gap-1.5 pointer-events-none">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-950/90 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold shadow">
+              🛰️ 드래그하여 황무지 탐색 · 핀 터치
+            </span>
+          </div>
+
+          <div class="absolute top-2.5 right-2.5 z-20 flex flex-col gap-1.5">
+            <button onclick="centerMapOnPlayer()" class="px-2.5 py-1.5 rounded-lg bg-slate-950/90 hover:bg-slate-900 border border-cyan-500/50 text-cyan-300 text-[10px] font-black shadow-lg">
+              🎯 내 위치
+            </button>
+            <div class="bg-slate-950/90 border border-slate-700 rounded-lg overflow-hidden flex flex-col items-center shadow-lg">
+              <button onclick="adjustMapZoom(0.12)" class="w-8 h-7 hover:bg-slate-800 text-slate-200 font-black text-sm">+</button>
+              <span id="map-zoom-label" class="text-[9px] font-mono-num text-slate-400 py-0.5 border-y border-slate-800 w-full text-center">${Math.round(state.mapZoom * 100)}%</span>
+              <button onclick="adjustMapZoom(-0.12)" class="w-8 h-7 hover:bg-slate-800 text-slate-200 font-black text-sm">−</button>
+            </div>
+          </div>
+
+          <div id="tactical-map-canvas" style="width: 1050px; height: 820px; transform-origin: 0 0;" class="relative">
+            <svg viewBox="0 0 1050 820" class="absolute inset-0 w-full h-full pointer-events-none">
+              <path d="M 0 310 Q 320 340 520 520 T 1050 690" fill="none" stroke="rgba(16, 185, 129, 0.14)" stroke-width="28" stroke-linecap="round"/>
+              <path d="M 180 650 L 380 490 L 590 390 L 760 240 L 910 120" fill="none" stroke="rgba(148, 163, 184, 0.22)" stroke-width="6" stroke-dasharray="12 8"/>
+              <circle cx="210" cy="630" r="110" fill="rgba(34, 211, 238, 0.05)" stroke="rgba(34, 211, 238, 0.28)" stroke-width="2" stroke-dasharray="6 6"/>
+              <circle cx="840" cy="180" r="165" fill="rgba(244, 63, 94, 0.06)" stroke="rgba(244, 63, 94, 0.22)" stroke-width="1.5" stroke-dasharray="4 6"/>
+
+              ${showRouteLine ? `
+                <line x1="${px}" y1="${py}" x2="${targetNodeForLine.x}" y2="${targetNodeForLine.y}"
+                      stroke="#fbbf24" stroke-width="3.5" class="route-line"/>
+              ` : ''}
+            </svg>
+
+            ${pinsHtml}
+
+            <div style="left: ${px}px; top: ${py}px;" class="absolute z-20 pointer-events-none player-pin-anim">
+              <div class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-[11px] shadow-xl border-2 border-slate-950 whitespace-nowrap">
+                🏃 생존자
+              </div>
+            </div>
+          </div>
+
+          ${inspectOverlayHtml}
+        </div>
+      `;
+
+      attachMapInteractions();
+    }
+
+    function startTravel(targetId) {
+      if (state.isTraveling) return;
+      const nodes = getAllWorldNodes();
+      const target = nodes[targetId];
+      if (!target || targetId === state.location) return;
+
+      const metrics = calcTravelMetrics(state.location, targetId);
+      if (state.energy < metrics.energyCost) {
+        addLog(`기력이 부족합니다. (필요: ${metrics.energyCost})`, 'warn');
+        return;
+      }
+
+      if (target.requiresKeycard && !state.bunkerUnlocked) {
+        if (countItemInBackpack('벙커 보안 키카드') <= 0) {
+          addLog('[벙커 보안 키카드]가 가방에 없어 출입할 수 없습니다.', 'warn');
+          return;
+        }
+        consumeItemFromContainer(state.backpack, '벙커 보안 키카드', 1);
+        state.bunkerUnlocked = true;
+        addLog('💳 [벙커 보안 키카드]를 스캔해 제4 군사벙커 격벽 봉인을 해제했습니다!', 'event');
+      }
+
+      state.energy -= metrics.energyCost;
+      state.isTraveling = true;
+      state.mapInspectOpen = false;
+      state.travelFrom = state.location;
+      state.travelTo = targetId;
+      state.travelProgress = 0;
+      state.travelTotalSec = metrics.travelSec;
+      state.travelRemainingSec = metrics.travelSec;
+
+      addLog(`🚀 [${target.name}] 방면으로 이동을 시작했습니다. (기력 -${metrics.energyCost}, 소요 ${metrics.travelSec}초)`, 'info');
+      renderAll();
+
+      const startTime = Date.now();
+      const durationMs = metrics.travelSec * 1000;
+      const timer = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const prog = Math.min(1, elapsed / durationMs);
+        state.travelProgress = prog;
+        state.travelRemainingSec = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
+
+        if (prog >= 1) {
+          clearInterval(timer);
+          state.isTraveling = false;
+          state.location = targetId;
+          state.travelFrom = null;
+          state.travelTo = null;
+          state.travelProgress = 0;
+
+          if (targetId === 'CITY_HUB') {
+            state.hp = getMaxHp();
+            state.radiation = 0;
+            state.bunkerUnlocked = false;
+            state.activeNavTab = 'HIDEOUT';
+            state.farmingSubView = 'MAP';
+            addLog('🏙️ 제9격리도시에 무사히 귀환했습니다! 체력이 100% 완치되고 방사능이 해독되었습니다.', 'success');
+          } else {
+            state.selectedNodeId = targetId;
+            state.mapInspectOpen = true;
+            addLog(`📍 [${target.name}] 외곽에 도착했습니다. 진입 버튼을 눌러 수색을 시작하세요.`, 'success');
+          }
+          flushSaveNow();
+        }
+        renderAll();
+      }, 150);
+    }
+
+    function enterCurrentLocation() {
+      if (state.location === 'CITY_HUB') {
+        switchMainTab('HIDEOUT');
+        return;
+      }
+      state.mapInspectOpen = false;
+      state.activeNavTab = 'FARMING';
+      state.farmingSubView = 'ZONE';
+      renderAll();
+    }
+
+    // ==========================================
+    // 18. 황무지 현장 탐색 · 1초 수색 · 상자 개봉 · 이벤트 · 조우
+    // ==========================================
+    function renderWastelandView(container, zone) {
+      const maxBag = getMaxBackpackSlots();
+      container.innerHTML = `
+        <div class="p-3 space-y-3 pb-6">
+          <div class="rounded-2xl overflow-hidden border ${zone.type === 'DUNGEON' ? 'border-amber-500/60' : 'border-slate-800'} bg-slate-950 p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-500/40">
+                ${'💀'.repeat(zone.danger)} 위험도 Lv.${zone.danger}
+              </span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-lime-950 text-lime-300 border border-lime-500/40">
+                ☢️ 수색당 오염 +${zone.radPerTurn || 2}%
+              </span>
+            </div>
+            <div>
+              <h2 class="text-base font-black text-slate-100">${zone.name}</h2>
+              <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">${zone.desc}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 gap-1.5">
+            <button onclick="exploreZone()" ${state.isScavenging ? 'disabled' : ''} class="col-span-6 py-3 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 active:scale-[0.99] font-black text-xs shadow-lg transition flex flex-col items-center justify-center">
+              <span>🔍 구역 수색하기</span>
+              <span class="text-[9px] font-bold opacity-85 mt-0.5">기력 -5 · 상자/이벤트/조우</span>
+            </button>
+            <button onclick="openFieldCraftModal()" class="col-span-3 py-3 px-1.5 rounded-xl bg-slate-800 hover:bg-amber-950/70 border border-amber-500/40 text-amber-300 font-bold text-[11px] transition flex flex-col items-center justify-center">
+              <span>🔨 현장 제작</span>
+              <span class="text-[9px] text-slate-400 mt-0.5">가방 재료</span>
+            </button>
+            <button onclick="openWorldMap()" class="col-span-3 py-3 px-1.5 rounded-xl bg-slate-800 hover:bg-cyan-950/80 border border-slate-700 hover:border-cyan-500/50 text-slate-100 font-bold text-[11px] transition flex flex-col items-center justify-center">
+              <span>🗺️ 전술 지도</span>
+              <span class="text-[9px] text-cyan-400 mt-0.5">이동/귀환</span>
+            </button>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-xs font-bold text-slate-300">🎒 탐험 가방 (${state.backpack.length}/${maxBag}칸)</span>
+              <span class="text-[10px] text-slate-500">터치하여 상세 설명 / 사용</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              ${state.backpack.length
+                ? state.backpack.map((inst, idx) => renderItemChipHtml(inst, `onclick="openItemDetailModal('BACKPACK', ${idx})"`)).join('')
+                : '<span class="text-xs text-slate-600 col-span-2 py-4 text-center">가방이 비어있습니다. 구역을 수색해 보급 상자를 찾으세요.</span>'}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function exploreZone() {
+      if (state.isScavenging || state.combat) return;
+      const nodes = getAllWorldNodes();
+      const zone = nodes[state.location];
+      if (!zone || zone.id === 'CITY_HUB') return;
+
+      if (state.energy < 5) {
+        addLog('기력이 부족하여 수색할 수 없습니다. (필요 기력: 5)', 'warn');
+        return;
+      }
+
+      state.energy -= 5;
+      state.radiation = Math.min(100, state.radiation + (zone.radPerTurn || 2));
+      if (state.radiation >= 100) {
+        handlePlayerCollapse('치사량의 방사능 피폭으로 의식을 잃고 쓰러졌습니다!');
+        return;
+      }
+
+      state.isScavenging = true;
+      renderAll();
+
+      document.getElementById('scavenge-modal-header').textContent = '🔍 주변 잔해 수색 중...';
+      document.getElementById('scavenge-modal-tag').textContent = '1.0s SCAN';
+      document.getElementById('scavenge-modal-body').innerHTML = `
+        <div class="py-3 space-y-3 text-center">
+          <div class="text-2xl animate-bounce">🔦</div>
+          <div class="text-xs font-bold text-slate-200">[${zone.name}] 일대의 폐허를 정밀 수색하고 있습니다...</div>
+          <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+            <div id="scavenge-prog-bar" class="h-full bg-amber-400 transition-all duration-1000 ease-linear" style="width: 5%"></div>
+          </div>
+        </div>
+      `;
+      openModal('scavenge-modal');
+      setTimeout(() => {
+        const bar = document.getElementById('scavenge-prog-bar');
+        if (bar) bar.style.width = '100%';
+      }, 30);
+
+      setTimeout(() => {
+        state.isScavenging = false;
+        finalizeScavengeResult(zone);
+      }, 1000);
+    }
+
+    function finalizeScavengeResult(zone) {
+      const mobChance = zone.danger === 1 ? 0.55 : 0.45;
+      const roll = Math.random();
+
+      if (roll < mobChance && zone.enemies && zone.enemies.length > 0) {
+        const enemyId = zone.enemies[Math.floor(Math.random() * zone.enemies.length)];
+        const template = ENEMY_DB[enemyId] || ENEMY_DB.wandering_infected;
+
+        if (template.behavior === 'AGGRESSIVE') {
+          closeModal('scavenge-modal');
+          startCombat(template, false, true);
+          return;
+        } else {
+          showPassiveEncounterPopup(template);
+          return;
+        }
+      }
+
+      if (roll < mobChance + 0.20) {
+        const ev = TEXT_EVENTS[Math.floor(Math.random() * TEXT_EVENTS.length)];
+        showTextEventPopup(ev);
+        return;
+      }
+
+      const chestType = rollChestCategory();
+      showChestFoundPopup(chestType, zone);
+    }
+
+    function rollChestCategory() {
+      const r = Math.random() * 100;
+      if (r < 75) return 'MATERIAL_CHEST';
+      if (r < 95) return 'MEDICAL_CHEST';
+      return 'MILITARY_CHEST';
+    }
+
+    function showChestFoundPopup(chestType, zone) {
+      const meta = {
+        MATERIAL_CHEST: {
+          title: '📦 재료 보급 상자 발견!',
+          badge: '일반 보급 (75%)',
+          border: 'border-slate-500/60',
+          desc: '녹슨 자물쇠가 채워진 공업용 자재 보관함입니다. 목재, 철재, 전자 부품 등이 들어있을 가능성이 높습니다.'
+        },
+        MEDICAL_CHEST: {
+          title: '🧰 구호 의료 상자 발견!',
+          badge: '의료 보급 (20%)',
+          border: 'border-emerald-500/60',
+          desc: '붉은 십자 표식이 남아있는 방수 의료 보관함입니다. 붕대, 구급상자, 해독 혈청 등이 들어있습니다.'
+        },
+        MILITARY_CHEST: {
+          title: '🎖️ 군용 특수 보급 상자 발견!',
+          badge: '특수 군용 (5%)',
+          border: 'border-amber-500/80',
+          desc: '강철 잠금장치가 달린 군용 병기 컨테이너입니다! 총기류, 실탄, 고급 방호구 및 수리 키트가 출현합니다.'
+        }
+      }[chestType];
+
+      document.getElementById('scavenge-modal-header').textContent = '📦 파밍 상자 포착';
+      document.getElementById('scavenge-modal-tag').textContent = meta.badge;
+      document.getElementById('scavenge-modal-body').innerHTML = `
+        <div class="p-3.5 rounded-xl border-2 ${meta.border} bg-slate-950 space-y-2">
+          <div class="text-sm font-black text-slate-100">${meta.title}</div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">${meta.desc}</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="openFoundChest('${chestType}', '${zone.id}')" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">🔓 상자 열기</button>
+          <button onclick="closeModal('scavenge-modal'); renderAll()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs">그냥 지나치기</button>
+        </div>
+      `;
+      openModal('scavenge-modal');
+    }
+
+    function openFoundChest(chestType, zoneId) {
+      const nodes = getAllWorldNodes();
+      const zone = nodes[zoneId] || nodes.forest_outskirts;
+      const danger = zone.danger || 1;
+
+      let pool = [];
+      if (chestType === 'MATERIAL_CHEST') {
+        pool = danger === 1
+          ? ['소나무 통나무', '식물 섬유', '고철', '철광석', '소나무 판자']
+          : danger === 2
+            ? ['철광석', '고무 부품', '구리 배선', '철 주괴', '간이 수리 키트']
+            : ['철 주괴', '강철판', '전자회로 기판', '티타늄 합금', '벙커 보안 키카드'];
+      } else if (chestType === 'MEDICAL_CHEST') {
+        pool = danger <= 2
+          ? ['붕대', '생수', '통조림', '당근 스튜', '구급상자']
+          : ['구급상자', '방사능 해독제', '에너지 드링크', '표준 공구 수리 키트'];
+      } else {
+        pool = danger <= 2
+          ? ['글록 17', '전술 산탄총', '9mm 실탄', '12게이지 산탄', '강화 가죽 방어구', '표준 공구 수리 키트']
+          : ['M16 돌격소총', 'AK-47', 'VSS 빈토레즈', '전술 방탄복', 'SWAT 특수기동대 방어구', '5.56mm NATO탄', '7.62mm 철갑탄', '군용 정밀 수리 키트'];
+      }
+
+      const dropCount = chestType === 'MILITARY_CHEST' ? 2 : (Math.random() < 0.45 ? 2 : 1);
+      const obtained = [];
+
+      for (let i = 0; i < dropCount; i++) {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        const info = ITEM_DB[pick];
+        let qty = 1;
+        if (info?.category === 'AMMO') qty = 8 + Math.floor(Math.random() * 8);
+        else if (info?.category === 'MATERIAL' && info.rarity === 'COMMON') qty = 1 + Math.floor(Math.random() * 2);
+        addLootToBagWithLog(pick, qty);
+        obtained.push({ name: pick, qty });
+      }
+
+      gainExp(14 + danger * 4);
+
+      const listHtml = obtained.map(o => {
+        const info = ITEM_DB[o.name] || { icon: '📦', rarity: 'COMMON' };
+        const rMeta = RARITY_META[info.rarity];
+        return `
+          <div class="p-2.5 rounded-xl border ${rMeta.border} ${rMeta.cardBg} flex items-center justify-between">
+            <span class="font-black ${rMeta.text}">${info.icon} ${o.name}</span>
+            <span class="font-mono-num text-cyan-300 font-bold">x${o.qty}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('scavenge-modal-header').textContent = '✨ 전리품 획득 완료';
+      document.getElementById('scavenge-modal-tag').textContent = 'LOOTED';
+      document.getElementById('scavenge-modal-body').innerHTML = `
+        <div class="space-y-1.5">${listHtml}</div>
+        <button onclick="closeModal('scavenge-modal'); renderAll()" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">확인</button>
+      `;
+      renderAll();
+    }
+
+    function showPassiveEncounterPopup(template) {
+      const escPct = Math.round(getEscapeChance() * 100);
+      document.getElementById('scavenge-modal-header').textContent = '👁️ 비선공 개체 포착';
+      document.getElementById('scavenge-modal-tag').textContent = 'PASSIVE';
+      document.getElementById('scavenge-modal-body').innerHTML = `
+        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-center">
+          <div class="flex justify-center">${ENEMY_ARTWORKS[template.id] || ''}</div>
+          <div class="text-sm font-black text-slate-100">${template.name} (HP ${template.maxHp})</div>
+          <p class="text-[11px] text-slate-400">아직 당신을 눈치채지 못했습니다. 기습하거나 조용히 빠져나갈 수 있습니다.</p>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="closeModal('scavenge-modal'); startCombat(ENEMY_DB['${template.id}'], true, false)" class="py-2.5 px-1 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-[11px]">
+            ⚔️ 기습 (1.35x)
+          </button>
+          <button onclick="closeModal('scavenge-modal'); startCombat(ENEMY_DB['${template.id}'], false, false)" class="py-2.5 px-1 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-black text-[11px]">
+            🛡️ 정면 교전
+          </button>
+          <button onclick="attemptPassiveEscape('${template.id}')" class="py-2.5 px-1 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-black text-[11px]">
+            🏃 도주 (${escPct}%)
+          </button>
+        </div>
+      `;
+      openModal('scavenge-modal');
+    }
+
+    function attemptPassiveEscape(enemyId) {
+      const template = ENEMY_DB[enemyId];
+      if (!template) return;
+      if (Math.random() < getEscapeChance()) {
+        addLog(`🏃 [${template.name}]의 시야를 피해 무사히 도주했습니다.`, 'success');
+        closeModal('scavenge-modal');
+        renderAll();
+      } else {
+        addLog(`⚠️ 발소리를 들켰습니다! [${template.name}]이(가) 반격하며 전투가 시작됩니다!`, 'danger');
+        closeModal('scavenge-modal');
+        startCombat(template, false, true);
+      }
+    }
+
+    function showTextEventPopup(ev) {
+      document.getElementById('scavenge-modal-header').textContent = '📜 황무지 돌발 상황';
+      document.getElementById('scavenge-modal-tag').textContent = 'EVENT';
+      const choicesHtml = ev.choices.map((c, idx) => {
+        const disabled = c.reqItem && countItemInBackpack(c.reqItem) <= 0;
+        return `
+          <button id="ev-choice-btn-${idx}" ${disabled ? 'disabled' : ''} class="w-full p-2.5 rounded-xl text-left text-xs font-bold transition ${
+            disabled
+              ? 'bg-slate-950 border border-slate-800 text-slate-600 cursor-not-allowed'
+              : 'bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-100 border border-slate-700'
+          }">${c.label}</button>
+        `;
+      }).join('');
+
+      document.getElementById('scavenge-modal-body').innerHTML = `
+        <div class="p-3.5 rounded-xl bg-slate-950 border border-cyan-500/40 space-y-1.5">
+          <div class="text-sm font-black text-cyan-300">${ev.title}</div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">${ev.desc}</p>
+        </div>
+        <div class="space-y-1.5">${choicesHtml}</div>
+      `;
+
+      ev.choices.forEach((c, idx) => {
+        const btn = document.getElementById(`ev-choice-btn-${idx}`);
+        if (btn) {
+          btn.onclick = () => {
+            const resultMsg = c.action();
+            addLog(`📜 ${resultMsg}`, 'event');
+            document.getElementById('scavenge-modal-body').innerHTML = `
+              <div class="p-3.5 rounded-xl bg-slate-950 border border-emerald-500/40 text-xs text-emerald-200 leading-relaxed">${resultMsg}</div>
+              <button onclick="closeModal('scavenge-modal'); renderAll()" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">확인</button>
+            `;
+            renderHUD();
+          };
+        }
+      });
+
+      openModal('scavenge-modal');
+    }
+
+    // ==========================================
+    // 19. 전용 전투 시스템 (겨울의 탑 스타일 + 중앙 전투 로그)
+    // ==========================================
+    function rollEnemyIntent(enemy) {
+      const r = Math.random() * 100;
+      if (enemy.tier === 'ELITE') {
+        if (r < 20) {
+          const dmg = Math.round(enemy.atk[1] * 1.65);
+          return { type: 'HEAVY', dmg, label: '⚠️ [강공격 예고] 치명적인 일격을 준비합니다!' };
+        }
+        if (r < 35) {
+          if (enemy.hp <= enemy.maxHp * 0.7) {
+            return { type: 'HEAL', label: '💚 [특수 스킬] 변이 세포 재생을 준비합니다!' };
+          }
+          return { type: 'CHARGE', label: '⚡ [특수 스킬] 생체 에너지를 폭주시켜 차징합니다!' };
+        }
+        if (r < 45) {
+          return { type: 'WAIT', label: '💤 [숨고르기] 거친 숨을 내쉬며 거리를 잽니다.' };
+        }
+        const dmg = Math.floor(enemy.atk[0] + Math.random() * (enemy.atk[1] - enemy.atk[0] + 1));
+        return { type: 'NORMAL', dmg, label: '🗡️ [일반 공격] 전방을 향해 공격을 시도합니다.' };
+      } else {
+        if (r < 10) {
+          const dmg = Math.round(enemy.atk[1] * 1.55);
+          return { type: 'HEAVY', dmg, label: '⚠️ [강공격 예고] 몸을 웅크리며 돌진을 준비합니다!' };
+        }
+        if (r < 25) {
+          return { type: 'WAIT', label: '💤 [숨고르기] 경계 태세를 취하며 대기합니다.' };
+        }
+        const dmg = Math.floor(enemy.atk[0] + Math.random() * (enemy.atk[1] - enemy.atk[0] + 1));
+        return { type: 'NORMAL', dmg, label: '🗡️ [일반 공격] 발톱을 세워 달려듭니다.' };
+      }
+    }
+
+    function startCombat(template, playerFirst = false, enemyAmbush = false) {
+      const enemy = { ...template, hp: template.maxHp, charged: false };
+
+      state.activeNavTab = 'FARMING';
+      state.farmingSubView = 'COMBAT';
+      state.combat = {
+        enemy,
+        intent: rollEnemyIntent(enemy),
+        turn: 1,
+        fx: null,
+        subPanel: null,
+        logs: [
+          {
+            text: `⚔️ [${enemy.name}]와(과) 교전에 돌입했습니다!`,
+            type: 'event',
+            time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          }
+        ]
+      };
+
+      let initialFx = null;
+
+      if (enemyAmbush) {
+        const rawAmbush = Math.floor(enemy.atk[0] + Math.random() * (enemy.atk[1] - enemy.atk[0] + 1));
+        const def = calcPlayerArmorDefense();
+        const taken = Math.max(1, rawAmbush - def);
+        state.hp = Math.max(0, state.hp - taken);
+        if (def > 0) consumeArmorDurability();
+
+        addLog(`🔥 [${enemy.name}]의 기습 공격! 방어력 ${def} 차감 후 체력 -${taken} 피해!`, 'danger');
+        if (state.hp <= 0) {
+          handlePlayerCollapse(`[${enemy.name}]의 기습 공격을 버티지 못하고 쓰러졌습니다!`);
+          return;
+        }
+        initialFx = { type: 'ENEMY_HIT', dmgText: `기습 -${taken}`, isCrit: false };
+      }
+
+      if (playerFirst) {
+        const [minD, maxD] = calcPlayerAttackRange();
+        const w = state.equippedWeapon;
+        const wInfo = w ? ITEM_DB[w.name] : null;
+        let usedGun = false;
+        if (w && w.durability > 0 && wInfo?.weaponType === 'GUN' && countItemInBackpack(wInfo.ammoType) > 0) {
+          consumeItemFromContainer(state.backpack, wInfo.ammoType, 1);
+          usedGun = true;
+        }
+        if (w && w.durability > 0) consumeWeaponDurability();
+
+        const dmg = Math.round((minD + Math.random() * (maxD - minD)) * 1.35);
+        enemy.hp = Math.max(0, enemy.hp - dmg);
+        addLog(`⚡ [${enemy.name}]에게 선제 기습 타격! (${dmg} 피해)`, 'success');
+        initialFx = { type: usedGun ? 'GUN' : 'SLASH', dmgText: `기습 -${dmg}!`, isCrit: true };
+      }
+
+      if (enemy.hp <= 0) {
+        handleCombatVictory(enemy);
+        return;
+      }
+
+      state.combat.fx = initialFx;
+      renderAll();
+      if (initialFx) {
+        setTimeout(() => {
+          if (state.combat) {
+            state.combat.fx = null;
+            renderAll();
+          }
+        }, 700);
+      }
+    }
+
+    function toggleCombatSubPanel(panel) {
+      if (!state.combat) return;
+      state.combat.subPanel = state.combat.subPanel === panel ? null : panel;
+      renderAll();
+    }
+
+    function combatSwapEquipment(bagIdx) {
+      if (!state.combat) return;
+      equipItemFromBag(bagIdx);
+      state.combat.subPanel = null;
+      renderAll();
+    }
+
+    function combatUseConsumable(bagIdx) {
+      if (!state.combat) return;
+      useConsumableFromBag(bagIdx);
+      state.combat.subPanel = null;
+      renderAll();
+    }
+
+    function playerCombatAction(actionType) {
+      if (!state.combat) return;
+      const { enemy } = state.combat;
+      let isDodging = false;
+
+      if (actionType === 'ATTACK') {
+        const [minD, maxD] = calcPlayerAttackRange();
+        const w = state.equippedWeapon;
+        const wInfo = w ? ITEM_DB[w.name] : null;
+        let usedGun = false;
+        let label = w ? w.name : '맨손 타격';
+
+        if (w && w.durability > 0 && wInfo?.weaponType === 'GUN') {
+          if (countItemInBackpack(wInfo.ammoType) > 0) {
+            consumeItemFromContainer(state.backpack, wInfo.ammoType, 1);
+            usedGun = true;
+          } else {
+            label = `${w.name}(개머리판)`;
+          }
+        }
+        if (w && w.durability > 0) consumeWeaponDurability();
+
+        const isCrit = Math.random() < 0.15;
+        let dmg = Math.floor(minD + Math.random() * (maxD - minD + 1));
+        if (isCrit) dmg = Math.round(dmg * 1.4);
+
+        enemy.hp = Math.max(0, enemy.hp - dmg);
+        state.combat.fx = { type: usedGun ? 'GUN' : 'SLASH', dmgText: isCrit ? `치명타 -${dmg}!` : `-${dmg}`, isCrit };
+        addLog(`⚔️ [${label}] 공격으로 [${enemy.name}]에게 ${dmg}의 피해를 입혔습니다!`, 'success');
+
+        if (enemy.hp <= 0) {
+          handleCombatVictory(enemy);
+          return;
+        }
+      } else if (actionType === 'DODGE') {
+        isDodging = true;
+        addLog('💨 자세를 낮추고 회피 기동 태세에 들어갑니다!', 'info');
+      }
+
+      setTimeout(() => {
+        if (!state.combat) return;
+        executeEnemyTurn(isDodging);
+      }, 320);
+
+      renderAll();
+    }
+
+    function executeEnemyTurn(isDodging) {
+      if (!state.combat) return;
+      const { enemy, intent } = state.combat;
+      const chargeMult = enemy.charged ? 1.5 : 1.0;
+
+      if (intent.type === 'WAIT') {
+        addLog(`💤 [${enemy.name}]이(가) 숨을 고르며 공격하지 않았습니다.`, 'info');
+        state.combat.fx = null;
+      } else if (intent.type === 'HEAL') {
+        const healAmt = Math.round(enemy.maxHp * 0.15);
+        enemy.hp = Math.min(enemy.maxHp, enemy.hp + healAmt);
+        addLog(`💚 [${enemy.name}]이(가) 변이 재생 스킬로 체력을 +${healAmt} 회복했습니다!`, 'warn');
+        state.combat.fx = null;
+      } else if (intent.type === 'CHARGE') {
+        enemy.charged = true;
+        addLog(`⚡ [${enemy.name}]이(가) 에너지를 폭주시켰습니다! 다음 공격 위력이 1.5배 증가합니다!`, 'danger');
+        state.combat.fx = null;
+      } else {
+        enemy.charged = false;
+        const rawDmg = Math.round((intent.dmg || enemy.atk[0]) * chargeMult);
+
+        if (isDodging && Math.random() < getCombatDodgeChance()) {
+          addLog(`✨ 완벽한 회피 성공! [${enemy.name}]의 공격을 0 피해로 흘려보냈습니다!`, 'success');
+          state.combat.fx = { type: 'DODGE', dmgText: '회피 성공!', isCrit: false };
+        } else {
+          const def = calcPlayerArmorDefense();
+          const dodgeFlatMitigation = isDodging ? 5 : 0;
+          const finalDmg = Math.max(1, rawDmg - def - dodgeFlatMitigation);
+          state.hp = Math.max(0, state.hp - finalDmg);
+          if (def > 0) consumeArmorDurability();
+
+          const mitText = isDodging ? ` (방어 ${def} + 회피경감 5)` : ` (방어 ${def} 차감)`;
+          addLog(`💥 [${enemy.name}]의 공격에 ${finalDmg} 피해를 입었습니다!${mitText}`, 'danger');
+          state.combat.fx = { type: 'ENEMY_HIT', dmgText: `-${finalDmg}`, isCrit: intent.type === 'HEAVY' };
+
+          if (state.hp <= 0) {
+            handlePlayerCollapse(`[${enemy.name}]과의 교전 중 치명상을 입고 쓰러졌습니다!`);
+            return;
+          }
+        }
+      }
+
+      state.combat.turn += 1;
+      state.combat.intent = rollEnemyIntent(enemy);
+      renderAll();
+
+      setTimeout(() => {
+        if (state.combat) {
+          state.combat.fx = null;
+          renderAll();
+        }
+      }, 650);
+    }
+
+    function handleCombatVictory(enemy) {
+      const rewardItem = enemy.loot[Math.floor(Math.random() * enemy.loot.length)];
+      const info = ITEM_DB[rewardItem];
+      const qty = info?.category === 'AMMO' ? 8 : 1;
+
+      addLog(`🏆 [${enemy.name}] 처치 성공! 경험치 +${enemy.exp} 획득!`, 'success');
+      addLootToBagWithLog(rewardItem, qty);
+
+      state.combat = null;
+      state.farmingSubView = 'ZONE';
+      gainExp(enemy.exp);
+      flushSaveNow();
+      renderAll();
+    }
+
+    function handlePlayerCollapse(reason) {
+      const lostSlots = state.backpack.length;
+      state.backpack = [];
+      state.combat = null;
+      state.isTraveling = false;
+      state.isScavenging = false;
+      state.location = 'CITY_HUB';
+      state.hp = getMaxHp();
+      state.radiation = 0;
+      state.bunkerUnlocked = false;
+      state.activeNavTab = 'HIDEOUT';
+      state.farmingSubView = 'MAP';
+
+      addLog(`☠️ ${reason} 가방 속 전리품(${lostSlots}슬롯)을 모두 유실한 채 제9격리도시 의무실로 긴급 후송되었습니다.`, 'danger');
+      flushSaveNow();
+      renderAll();
+    }
+
+    function renderDedicatedCombatView(container) {
+      const { enemy, intent, turn, fx, subPanel, logs = [] } = state.combat;
+      const hpPct = Math.max(0, Math.min(100, (enemy.hp / enemy.maxHp) * 100));
+      const atkRange = calcPlayerAttackRange();
+      const dodgePct = Math.round(getCombatDodgeChance() * 100);
+      const w = state.equippedWeapon;
+      const wInfo = w ? ITEM_DB[w.name] : null;
+      const wName = w ? w.name : '맨손';
+      const ammoStr = wInfo?.ammoType ? ` (${countItemInBackpack(wInfo.ammoType)}발)` : '';
+
+      const stageShakeClass = fx?.type === 'ENEMY_HIT' ? 'animate-shake' : '';
+      let fxOverlayHtml = '';
+      if (fx) {
+        if (fx.type === 'SLASH' || fx.type === 'GUN') {
+          fxOverlayHtml = `
+            <div class="absolute inset-0 pointer-events-none flex items-center justify-center z-20">
+              <div class="text-4xl animate-slash">${fx.type === 'GUN' ? '💥' : '⚔️'}</div>
+              <div class="absolute top-1/3 left-1/2 font-mono-num text-lg font-black ${fx.isCrit ? 'text-amber-300' : 'text-rose-300'} animate-float-dmg drop-shadow">${fx.dmgText}</div>
+            </div>
+          `;
+        } else if (fx.type === 'ENEMY_HIT') {
+          fxOverlayHtml = `
+            <div class="absolute inset-0 bg-rose-600/20 pointer-events-none flex items-center justify-center z-20">
+              <div class="font-mono-num text-xl font-black text-rose-400 animate-float-dmg drop-shadow">${fx.dmgText}</div>
+            </div>
+          `;
+        } else if (fx.type === 'DODGE') {
+          fxOverlayHtml = `
+            <div class="absolute inset-0 pointer-events-none flex items-center justify-center z-20">
+              <div class="font-mono-num text-base font-black text-cyan-300 animate-float-dmg drop-shadow">${fx.dmgText}</div>
+            </div>
+          `;
+        }
+      }
+
+      let intentBoxStyle = 'bg-slate-900 border-slate-700 text-slate-200';
+      let intentValueHtml = '';
+      if (intent.type === 'HEAVY') {
+        intentBoxStyle = 'bg-rose-950/90 border-rose-500 text-rose-200 animate-pulse';
+        intentValueHtml = `<span class="font-mono-num text-xs font-black text-rose-300">예상 피해 ~${Math.round(intent.dmg * (enemy.charged ? 1.5 : 1))}</span>`;
+      } else if (intent.type === 'NORMAL') {
+        intentBoxStyle = 'bg-amber-950/60 border-amber-500/50 text-amber-200';
+        intentValueHtml = `<span class="font-mono-num text-xs font-bold text-amber-300">예상 피해 ~${Math.round(intent.dmg * (enemy.charged ? 1.5 : 1))}</span>`;
+      } else if (intent.type === 'HEAL' || intent.type === 'CHARGE') {
+        intentBoxStyle = 'bg-purple-950/80 border-purple-500/60 text-purple-200';
+        intentValueHtml = `<span class="font-mono-num text-[10px] font-black text-purple-300">특수 스킬</span>`;
+      } else {
+        intentValueHtml = `<span class="font-mono-num text-[10px] font-bold text-cyan-300">공격 없음</span>`;
+      }
+
+      let inlinePanelHtml = '';
+      if (subPanel === 'EQUIP') {
+        const equips = state.backpack
+          .map((inst, idx) => ({ inst, idx, info: ITEM_DB[inst.name] }))
+          .filter(x => x.info && (x.info.category === 'WEAPON' || x.info.category === 'ARMOR'));
+
+        inlinePanelHtml = `
+          <div class="bg-slate-950 border border-amber-500/50 rounded-xl p-2 space-y-1.5">
+            <div class="flex justify-between items-center text-[10px] font-black text-amber-300">
+              <span>🔄 가방 내 장비 즉시 교체</span>
+              <button onclick="toggleCombatSubPanel(null)" class="text-slate-400">닫기</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1 max-h-24 overflow-y-auto">
+              ${equips.length
+                ? equips.map(e => renderItemChipHtml(e.inst, `onclick="combatSwapEquipment(${e.idx})"`)).join('')
+                : '<div class="col-span-2 text-center text-slate-500 py-2 text-[10px]">교체할 무기/방어구가 가방에 없습니다.</div>'}
+            </div>
+          </div>
+        `;
+      } else if (subPanel === 'ITEM') {
+        const consumables = state.backpack
+          .map((inst, idx) => ({ inst, idx, info: ITEM_DB[inst.name] }))
+          .filter(x => x.info && x.info.category === 'CONSUMABLE');
+
+        inlinePanelHtml = `
+          <div class="bg-slate-950 border border-emerald-500/50 rounded-xl p-2 space-y-1.5">
+            <div class="flex justify-between items-center text-[10px] font-black text-emerald-300">
+              <span>💊 회복제 / 식량 즉시 사용</span>
+              <button onclick="toggleCombatSubPanel(null)" class="text-slate-400">닫기</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1 max-h-24 overflow-y-auto">
+              ${consumables.length
+                ? consumables.map(c => renderItemChipHtml(c.inst, `onclick="combatUseConsumable(${c.idx})"`)).join('')
+                : '<div class="col-span-2 text-center text-slate-500 py-2 text-[10px]">사용할 소모품이 가방에 없습니다.</div>'}
+            </div>
+          </div>
+        `;
+      }
+
+      const logColors = {
+        info: 'text-slate-200',
+        success: 'text-emerald-300',
+        warn: 'text-amber-300 font-bold',
+        danger: 'text-rose-400 font-bold',
+        event: 'text-cyan-300 font-bold'
+      };
+
+      const combatLogsHtml = logs.length
+        ? logs.map((l, i) => `
+            <div class="leading-snug ${i === 0 ? 'bg-slate-900 px-2 py-1 rounded border border-slate-800' : 'px-1 opacity-85'} ${logColors[l.type] || 'text-slate-300'}">
+              <span class="text-[9px] font-mono-num text-slate-500 mr-1">[${l.time}]</span>${l.text}
+            </div>
+          `).join('')
+        : '<div class="text-slate-500 text-center py-2">전투 로그가 여기에 표시됩니다.</div>';
+
+      container.innerHTML = `
+        <div class="p-3 space-y-2 pb-4 flex-1 flex flex-col justify-between">
+          <!-- 상단: 몬스터 스테이지 & 행동 예고 -->
+          <div class="relative bg-slate-950 border-2 border-rose-500/60 rounded-2xl p-2.5 space-y-2 shadow-2xl overflow-hidden ${stageShakeClass}">
+            ${fxOverlayHtml}
+
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/40 font-mono-num text-[10px] font-bold">TURN ${turn}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${enemy.tier === 'ELITE' ? 'bg-amber-950 text-amber-300 border border-amber-500/50' : 'bg-slate-800 text-slate-300'}">
+                  ${enemy.tier === 'ELITE' ? '⭐ 엘리트' : '일반 개체'}
+                </span>
+                ${enemy.charged ? `<span class="px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-500/50 text-[10px] font-bold animate-pulse">⚡ 차징됨</span>` : ''}
+              </div>
+              <span class="text-[10px] font-bold ${enemy.behavior === 'AGGRESSIVE' ? 'text-rose-400' : 'text-emerald-400'}">
+                ${enemy.behavior === 'AGGRESSIVE' ? '🔥 선공' : '👁️ 비선공'}
+              </span>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between items-center">
+                <h3 class="text-sm font-black text-slate-100">${enemy.name}</h3>
+                <span class="font-mono-num text-xs font-bold text-rose-400">HP ${enemy.hp} / ${enemy.maxHp}</span>
+              </div>
+              <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                <div class="h-full bg-rose-500 transition-all duration-300" style="width: ${hpPct}%"></div>
+              </div>
+            </div>
+
+            <div class="py-0.5 bg-gradient-to-b from-slate-900/60 via-slate-900/20 to-slate-950 rounded-xl border border-slate-800/80 flex flex-col items-center justify-center">
+              ${ENEMY_ARTWORKS[enemy.id] || ENEMY_ARTWORKS.wandering_infected}
+            </div>
+
+            <div class="p-2 rounded-xl border ${intentBoxStyle}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-black">${intent.label}</span>
+                ${intentValueHtml}
+              </div>
+            </div>
+          </div>
+
+          <!-- 화면 중앙: 실시간 전투 로그 -->
+          <div class="bg-slate-950/95 border border-rose-500/35 rounded-xl p-2 space-y-1 shadow-inner">
+            <div class="flex items-center justify-between text-[10px] font-mono-num text-rose-300/90 border-b border-slate-900 pb-1">
+              <span class="font-black">⚔️ 실시간 전투 기록 (COMBAT LOG)</span>
+              <span class="text-slate-500">최신순</span>
+            </div>
+            <div class="max-h-24 overflow-y-auto space-y-1 text-[11px] pr-0.5">
+              ${combatLogsHtml}
+            </div>
+          </div>
+
+          ${inlinePanelHtml}
+
+          <!-- 하단: 4대 전술 액션 버튼 -->
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="playerCombatAction('ATTACK')" class="p-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-white font-black text-xs shadow-lg flex flex-col items-center justify-center">
+              <span>⚔️ 공격 (${wName})</span>
+              <span class="text-[10px] font-mono-num opacity-90 mt-0.5">피해 ${atkRange[0]}~${atkRange[1]}${ammoStr}</span>
+            </button>
+            <button onclick="playerCombatAction('DODGE')" class="p-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-[0.98] text-white font-black text-xs shadow-lg flex flex-col items-center justify-center">
+              <span>💨 회피 기동</span>
+              <span class="text-[10px] opacity-90 mt-0.5">회피 ${dodgePct}% · 실패 시 피해 -5 경감</span>
+            </button>
+            <button onclick="toggleCombatSubPanel('EQUIP')" class="p-2 rounded-xl ${subPanel === 'EQUIP' ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700'} font-black text-xs transition">
+              🔄 장비변경
+            </button>
+            <button onclick="toggleCombatSubPanel('ITEM')" class="p-2 rounded-xl ${subPanel === 'ITEM' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700'} font-black text-xs transition">
+              💊 소모품 사용
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==========================================
+    // 20. 레벨업 & 4등급 특성 선택 모달
+    // ==========================================
+    function gainExp(amount) {
+      if (!state) return;
+      state.exp += amount;
+      let req = getExpToNextLevel(state.level);
+      let leveledUp = false;
+
+      while (state.exp >= req) {
+        state.exp -= req;
+        state.level += 1;
+        leveledUp = true;
+        req = getExpToNextLevel(state.level);
+      }
+
+      if (leveledUp) {
+        addLog(`🎉 레벨 ${state.level} 달성! 생존 특성을 선택하세요.`, 'event');
+        openLevelUpPerkSelection();
+      }
+    }
+
+    function openLevelUpPerkSelection() {
+      document.getElementById('levelup-title').textContent = `레벨 ${state.level} 달성! 특성을 1개 선택하세요`;
+      const shuffled = [...PERK_DB].sort(() => Math.random() - 0.5).slice(0, 3);
+
+      document.getElementById('levelup-choices').innerHTML = shuffled.map(p => {
+        const rMeta = RARITY_META[p.rarity];
+        return `
+          <div onclick="selectLevelUpPerk('${p.id}')" class="p-3.5 rounded-xl border-2 ${rMeta.border} ${rMeta.cardBg} hover:brightness-125 cursor-pointer transition space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-black ${rMeta.text}">${p.name}</span>
+              <span class="px-2 py-0.5 rounded border text-[10px] font-bold ${rMeta.badge}">${rMeta.label} 특성</span>
+            </div>
+            <p class="text-xs text-slate-300">${p.desc}</p>
+          </div>
+        `;
+      }).join('');
+
+      openModal('levelup-modal');
+    }
+
+    function selectLevelUpPerk(perkId) {
+      const perk = PERK_DB.find(p => p.id === perkId);
+      if (!perk) return;
+      state.perks.push(perkId);
+      if (perk.stat === 'maxHp') {
+        state.hp = Math.min(getMaxHp(), state.hp + perk.val);
+      }
+      addLog(`🧬 생존 특성 [${perk.name}]을(를) 습득했습니다! (${perk.desc})`, 'success');
+      closeModal('levelup-modal');
+      flushSaveNow();
+      renderAll();
+    }
+
+    // ==========================================
+    // 21. 마스터 렌더 루프 & DOMContentLoaded 초기화
+    // ==========================================
+    function renderAll() {
+      if (!state) return;
+      renderHUD();
+      renderBottomNavBar();
+      updateLogUI();
+      scheduleAutoSave();
+
+      const main = document.getElementById('main-view');
+      if (!main) return;
+
+      if (state.combat) {
+        renderDedicatedCombatView(main);
+        return;
+      }
+
+      if (state.activeNavTab === 'HIDEOUT') {
+        renderHideoutTab(main);
+      } else if (state.activeNavTab === 'CITY') {
+        renderCityTab(main);
+      } else {
+        if (state.farmingSubView === 'ZONE' && state.location !== 'CITY_HUB') {
+          const nodes = getAllWorldNodes();
+          const zone = nodes[state.location];
+          if (zone) {
+            renderWastelandView(main, zone);
+            return;
+          }
+        }
+        renderWorldMapView(main);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      state = loadState() || createInitialState();
+      flushSaveNow();
+      renderAll();
+      initFirebaseCloudIfConfigured();
+      setInterval(gameTick, 1000);
+    });
+  </script>
+</body>
+</html>
