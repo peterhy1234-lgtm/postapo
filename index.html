@@ -81,7 +81,7 @@
     <!-- 0. 타이틀 로비 화면 오버레이 -->
     <div id="lobby-screen" class="absolute inset-0 bg-slate-950 z-[90] flex flex-col justify-between p-5 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.14),transparent_55%)]">
       <div class="flex items-center justify-between text-[10px] font-mono-num text-slate-400">
-        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.7 // LOCAL-SAVE</span>
+        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.8 // LOCAL-SAVE</span>
         <button onclick="openPatchNoteModal()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 font-sans font-black text-[10px] transition">
           📋 패치노트
         </button>
@@ -586,7 +586,7 @@
     ];
 
     const MILLA_SHOP_ITEMS = [
-      { name: '생수', unitPrice: 24 },
+      { name: '생수', unitPrice: 15 },
       { name: '붕대', unitPrice: 30 },
       { name: '통조림', unitPrice: 36 },
       { name: '당근 스튜', unitPrice: 64 },
@@ -805,9 +805,19 @@
         name: '제9격리도시 (안전 거점)',
         type: 'SAFE',
         danger: 0,
-        x: 525, y: 420,
+        x: 600, y: 470,
         desc: '두꺼운 콘크리트 장벽으로 보호받는 인류의 마지막 거점 도시. 귀환 시 누적된 방사능 오염이 해독됩니다.',
         lootPreview: ['안전 창고', '작업대', '상인 밀라'],
+        enemies: []
+      },
+      broken_watchtower: {
+        id: 'broken_watchtower',
+        name: '망가진 감시탑',
+        type: 'WATCHTOWER',
+        danger: 0,
+        x: 600, y: 270,
+        desc: '북쪽 고지대에 쓰러져 가는 정찰 감시탑입니다. 자재와 수리키트를 투입해 복구하면 구름에 가려진 Lv.3·Lv.4 파밍지가 개방됩니다.',
+        lootPreview: ['Lv.3·Lv.4 구름 해제', '정찰 시야 확보'],
         enemies: []
       },
       forest_outskirts: {
@@ -815,7 +825,7 @@
         name: '소나무 외곽 숲',
         type: 'STATIC',
         danger: 1,
-        x: 360, y: 515,
+        x: 340, y: 635,
         radPerTurn: 2,
         desc: '도시 남서쪽 성벽 너머 비교적 오염이 덜한 외곽 삼림지대. 목재와 섬유, 기초 고철을 안전하게 파밍하기 좋습니다.',
         lootPreview: ['소나무 통나무', '식물 섬유', '고철', '생수'],
@@ -826,7 +836,7 @@
         name: '버려진 고속도로 휴게소',
         type: 'STATIC',
         danger: 2,
-        x: 755, y: 540,
+        x: 910, y: 650,
         radPerTurn: 5,
         desc: '도시 남동쪽 순환도로에 피난 차량들이 뒤엉켜 멈춰 선 휴게소. 연료 부품과 공구, 탄약 상자가 종종 발견됩니다.',
         lootPreview: ['고무 부품', '구리 배선', '철광석', '9mm 실탄', '통조림'],
@@ -837,8 +847,9 @@
         name: '폐쇄된 군수 공장',
         type: 'STATIC',
         danger: 3,
-        x: 250, y: 230,
+        x: 210, y: 185,
         radPerTurn: 9,
+        requiresWatchtower: true,
         desc: '도시 북서쪽 외곽에 방사능 안개가 짙게 깔린 옛 병기 생산 단지. 희귀 금속과 총기 부품, 벙커 키카드가 출토됩니다.',
         lootPreview: ['철 주괴', '강철판', '전자회로 기판', '벙커 보안 키카드', '5.56mm NATO탄'],
         enemies: ['acid_spitter', 'stalker_mutant', 'bunker_guard']
@@ -848,8 +859,9 @@
         name: '제4 군사벙커 (심층 던전)',
         type: 'DUNGEON',
         danger: 4,
-        x: 845, y: 165,
+        x: 990, y: 155,
         radPerTurn: 13,
+        requiresWatchtower: true,
         requiresKeycard: true,
         desc: '도시 북동쪽 격리구역 심층부에 봉인된 지하 전략 벙커. 진입 시 [벙커 보안 키카드] 1장이 필요하며 최상급 유물 장비가 잠들어 있습니다.',
         lootPreview: ['티타늄 합금', 'VSS 빈토레즈', 'SCAR-L', 'SWAT 특수기동대 방어구', '7.62mm 철갑탄'],
@@ -1208,7 +1220,7 @@
       );
     }
 
-    function openCombatLootPopup(enemyName, expGain, rewards) {
+    function openCombatLootPopup(enemyName, expGain, rewards, creditGain = 0) {
       const rewardCards = rewards.length
         ? rewards.map(o => {
             const info = ITEM_DB[o.name] || { icon: '📦', rarity: 'COMMON' };
@@ -1230,7 +1242,10 @@
               <div class="text-xs font-black text-emerald-300">[${enemyName}] 처치 완료</div>
               <div class="text-[10px] text-slate-400">전리품이 휴대 배낭에 적재되었습니다.</div>
             </div>
-            <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono-num text-[11px] font-bold">+${expGain} EXP</span>
+            <div class="flex flex-col items-end gap-1">
+              <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono-num text-[11px] font-bold">+${expGain} EXP</span>
+              ${creditGain > 0 ? `<span class="px-2 py-0.5 rounded bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 font-mono-num text-[11px] font-bold">+💳 ${creditGain}</span>` : ''}
+            </div>
           </div>
           <div class="space-y-1.5">${rewardCards}</div>
         </div>`,
@@ -1343,6 +1358,16 @@
         bunkerUnlocked: false,
         monsterEncounterCount: 0,
         deathReliefUsedCount: 0,
+        watchtowerRepair: {
+          repaired: false,
+          deposited: {
+            '소나무 판자': 0,
+            '두꺼운 천': 0,
+            '철 주괴': 0,
+            '전자회로 기판': 0
+          },
+          repairKitUsed: false
+        },
         isTraveling: false,
         isScavenging: false,
         travelFrom: null,
@@ -2171,30 +2196,52 @@
 
       let actionsHtml = '';
 
-      if (source === 'BACKPACK') {
-        if (info.category === 'CONSUMABLE') {
+      if (source === 'BACKPACK' || (source === 'STORAGE' && info.category === 'REPAIR_KIT' && state.location === 'CITY_HUB')) {
+        if (source === 'BACKPACK' && info.category === 'CONSUMABLE') {
           actionsHtml += `<button onclick="useConsumableFromBag(${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">💊 사용하기</button>`;
-        } else if (info.category === 'WEAPON' || isArmorCategory(info.category) || info.category === 'BACKPACK') {
+        } else if (source === 'BACKPACK' && (info.category === 'WEAPON' || isArmorCategory(info.category) || info.category === 'BACKPACK')) {
           actionsHtml += `<button onclick="equipItemFromBag(${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">⚔️ 장착하기</button>`;
         } else if (info.category === 'REPAIR_KIT') {
           const targets = [];
-          if (state.equippedWeapon) targets.push({ slot: 'WEAPON', label: '주무기', item: state.equippedWeapon });
-          if (state.equippedHead) targets.push({ slot: 'ARMOR_HEAD', label: '머리', item: state.equippedHead });
-          if (state.equippedChest) targets.push({ slot: 'ARMOR_CHEST', label: '가슴', item: state.equippedChest });
-          if (state.equippedLegs) targets.push({ slot: 'ARMOR_LEGS', label: '다리', item: state.equippedLegs });
+          const pushTarget = (loc, refKey, slotCode, label) => {
+            const it = refKey ? state[refKey] : null;
+            if (!it) return;
+            targets.push({ loc, refKey, slotCode, label, item: it });
+          };
+          pushTarget('EQUIPPED', 'equippedWeapon', 'WEAPON', '장착·주무기');
+          pushTarget('EQUIPPED', 'equippedHead', 'ARMOR_HEAD', '장착·머리');
+          pushTarget('EQUIPPED', 'equippedChest', 'ARMOR_CHEST', '장착·가슴');
+          pushTarget('EQUIPPED', 'equippedLegs', 'ARMOR_LEGS', '장착·다리');
+
+          if (state.location === 'CITY_HUB') {
+            const scanList = (arr, locName) => {
+              if (!Array.isArray(arr)) return;
+              arr.forEach((it, idx) => {
+                if (!it || typeof it.durability !== 'number') return;
+                const tInfo = ITEM_DB[it.name];
+                if (!tInfo) return;
+                if (tInfo.category === 'WEAPON' || isArmorCategory(tInfo.category)) {
+                  targets.push({ loc: locName, arrIdx: idx, slotCode: locName, label: locName === 'STORAGE' ? '창고' : '가방', item: it });
+                }
+              });
+            };
+            scanList(state.storage, 'STORAGE');
+            if (source === 'STORAGE') scanList(state.backpack, 'BACKPACK');
+          }
 
           if (targets.length === 0) {
-            actionsHtml += `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center text-slate-400">현재 장착 중인 무기나 방어구가 없습니다.</div>`;
+            actionsHtml += `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center text-slate-400">수리할 수 있는 보유 장비가 없습니다.</div>`;
           } else {
-            actionsHtml += `<div class="space-y-1.5"><div class="text-[11px] font-bold text-amber-300">수리할 장착 장비 선택 (${rMeta.label} 등급 전용)</div>`;
-            targets.forEach(t => {
+            actionsHtml += `<div class="space-y-1.5"><div class="text-[11px] font-bold text-amber-300">수리할 보유 장비 선택 (${rMeta.label} 등급 전용)</div>`;
+            targets.forEach((t, tIdx) => {
               const tInfo = ITEM_DB[t.item.name];
               const sameRarity = tInfo && tInfo.rarity === info.rarity;
               const needRepair = t.item.durability < t.item.maxDurability;
               const disabled = !sameRarity || !needRepair;
               const reason = !sameRarity ? `등급 불일치 (${RARITY_META[tInfo.rarity].label})` : (!needRepair ? '내구도 최대' : `+${info.repairAmount} 수리`);
+              const argLoc = t.loc === 'EQUIPPED' ? t.slotCode : `${t.loc}:${t.arrIdx}`;
               actionsHtml += `
-                <button onclick="applyRepairKit(${indexOrSlot}, '${t.slot}')" ${disabled ? 'disabled' : ''} class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between ${
+                <button onclick="applyRepairKit(${indexOrSlot}, '${argLoc}', '${source}')" ${disabled ? 'disabled' : ''} class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between ${
                   disabled
                     ? 'bg-slate-950 border-slate-800 text-slate-500 cursor-not-allowed'
                     : 'bg-emerald-950/50 border-emerald-500/60 hover:bg-emerald-900/60 text-emerald-200'
@@ -2400,28 +2447,39 @@
       renderAll();
     }
 
-    function applyRepairKit(bagIdx, targetSlot) {
-      const kit = state.backpack[bagIdx];
+    function applyRepairKit(kitIdx, targetSpec, kitSource = 'BACKPACK') {
+      const kitContainer = kitSource === 'STORAGE' ? state.storage : state.backpack;
+      const kit = kitContainer[kitIdx];
       if (!kit) return;
       const kitInfo = ITEM_DB[kit.name];
+
+      let target = null;
       const repairSlotMap = {
         WEAPON: state.equippedWeapon,
         ARMOR_HEAD: state.equippedHead,
         ARMOR_CHEST: state.equippedChest,
         ARMOR_LEGS: state.equippedLegs
       };
-      const target = repairSlotMap[targetSlot];
-      if (!kitInfo || !target) return;
 
+      if (targetSpec in repairSlotMap) {
+        target = repairSlotMap[targetSpec];
+      } else if (typeof targetSpec === 'string' && targetSpec.includes(':')) {
+        const [loc, idxStr] = targetSpec.split(':');
+        const idx = parseInt(idxStr, 10);
+        if (loc === 'STORAGE') target = state.storage[idx];
+        else if (loc === 'BACKPACK') target = state.backpack[idx];
+      }
+
+      if (!kitInfo || !target) return;
       const targetInfo = ITEM_DB[target.name];
-      if (kitInfo.rarity !== targetInfo.rarity) {
+      if (!targetInfo || kitInfo.rarity !== targetInfo.rarity) {
         addLog(`등급이 일치하지 않아 수리할 수 없습니다! (${RARITY_META[kitInfo.rarity].label} 전용)`, 'warn');
         return;
       }
 
       const before = target.durability;
       target.durability = Math.min(target.maxDurability, target.durability + kitInfo.repairAmount);
-      consumeItemFromContainer(state.backpack, kit.name, 1);
+      consumeItemFromContainer(kitContainer, kit.name, 1);
 
       addLog(`🔧 [${kit.name}]로 [${target.name}] 내구도를 복구했습니다. (${before} → ${target.durability}/${target.maxDurability})`, 'success');
       closeModal('item-detail-modal');
@@ -3631,8 +3689,148 @@
       renderAll();
     }
 
+    function isAnyRepairKitAvailable() {
+      const checkArr = (arr) => Array.isArray(arr) && arr.some(it => it && ITEM_DB[it.name]?.category === 'REPAIR_KIT');
+      return checkArr(state.backpack) || checkArr(state.storage);
+    }
+
+    function consumeAnyRepairKitOne() {
+      for (const container of [state.backpack, state.storage]) {
+        if (!Array.isArray(container)) continue;
+        const idx = container.findIndex(it => it && ITEM_DB[it.name]?.category === 'REPAIR_KIT');
+        if (idx >= 0) {
+          const kitName = container[idx].name;
+          consumeItemFromContainer(container, kitName, 1);
+          return kitName;
+        }
+      }
+      return null;
+    }
+
+    function openWatchtowerRepairModal() {
+      if (!state) return;
+      if (!state.watchtowerRepair) {
+        state.watchtowerRepair = {
+          repaired: false,
+          deposited: { '소나무 판자': 0, '두꺼운 천': 0, '철 주괴': 0, '전자회로 기판': 0 },
+          repairKitUsed: false
+        };
+      }
+      const wr = state.watchtowerRepair;
+      const matReqs = [
+        { name: '소나무 판자', req: 10 },
+        { name: '두꺼운 천', req: 5 },
+        { name: '철 주괴', req: 10 },
+        { name: '전자회로 기판', req: 3 }
+      ];
+
+      let allReady = Boolean(wr.repairKitUsed);
+      const rowsHtml = matReqs.map(m => {
+        const filled = wr.deposited?.[m.name] || 0;
+        const need = Math.max(0, m.req - filled);
+        if (need > 0) allReady = false;
+        const owned = getTotalOwnedMaterial(m.name);
+        const canDep = need > 0 && owned > 0;
+        const icon = ITEM_DB[m.name]?.icon || '📦';
+        return `
+          <div class="p-2 rounded-xl bg-slate-900 border ${need === 0 ? 'border-emerald-500/40' : 'border-slate-800'} flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold ${need === 0 ? 'text-emerald-300' : 'text-slate-200'}">${icon} ${m.name}</div>
+              <div class="text-[10px] font-mono-num text-slate-400">투입: <span class="${need === 0 ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}">${filled} / ${m.req}</span> (보유 ${owned})</div>
+            </div>
+            ${need === 0
+              ? `<span class="px-2 py-1 rounded-lg bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-[10px] font-black">✅ 완료</span>`
+              : `<button onclick="depositWatchtowerMaterial('${m.name}', ${m.req})" ${!canDep ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-[10px] font-black ${
+                  canDep ? 'bg-cyan-500 hover:bg-cyan-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                }">투입</button>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      const hasKit = isAnyRepairKitAvailable();
+      const kitRowHtml = `
+        <div class="p-2 rounded-xl bg-slate-900 border ${wr.repairKitUsed ? 'border-emerald-500/40' : 'border-slate-800'} flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold ${wr.repairKitUsed ? 'text-emerald-300' : 'text-amber-300'}">🔧 수리키트</div>
+            <div class="text-[10px] font-mono-num text-slate-400">투입: <span class="${wr.repairKitUsed ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}">${wr.repairKitUsed ? '1 / 1' : '0 / 1'}</span> (등급 무관 1개)</div>
+          </div>
+          ${wr.repairKitUsed
+            ? `<span class="px-2 py-1 rounded-lg bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-[10px] font-black">✅ 완료</span>`
+            : `<button onclick="depositWatchtowerRepairKit()" ${!hasKit ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-[10px] font-black ${
+                hasKit ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+              }">키트 투입</button>`
+          }
+        </div>
+      `;
+
+      openConfirmModal(
+        '🗼 망가진 감시탑 복구 터미널',
+        `<div class="space-y-2">
+          <p class="text-[11px] text-slate-300 leading-relaxed">감시탑을 복구하면 지도 구름이 걷히며 <strong>3레벨·4레벨 파밍지</strong>가 개방됩니다.</p>
+          <div class="space-y-1.5">${rowsHtml}${kitRowHtml}</div>
+        </div>`,
+        [
+          {
+            label: wr.repaired ? '복구 완료됨' : '🗼 감시탑 복구',
+            style: allReady && !wr.repaired ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-500 font-bold',
+            onClick: () => {
+              if (!allReady || wr.repaired) return;
+              wr.repaired = true;
+              addLog('🗼 감시탑 복구 완료! 구름이 걷히며 Lv.3 [폐쇄된 군수 공장]과 Lv.4 [제4 군사벙커]가 개방되었습니다!', 'event');
+              closeModal('confirm-modal');
+              flushSaveNow();
+              renderAll();
+            }
+          },
+          {
+            label: '닫기',
+            style: 'bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold',
+            onClick: () => closeModal('confirm-modal')
+          }
+        ]
+      );
+    }
+
+    function depositWatchtowerMaterial(matName, req) {
+      const wr = state.watchtowerRepair;
+      if (!wr || wr.repaired) return;
+      const cur = wr.deposited[matName] || 0;
+      const need = Math.max(0, req - cur);
+      const owned = getTotalOwnedMaterial(matName);
+      if (need <= 0 || owned <= 0) return;
+      const take = Math.min(need, owned);
+      let rem = take;
+      const bagCnt = countItemInContainer(state.backpack, matName);
+      const fromBag = Math.min(bagCnt, rem);
+      if (fromBag > 0) {
+        consumeItemFromContainer(state.backpack, matName, fromBag);
+        rem -= fromBag;
+      }
+      if (rem > 0) consumeItemFromContainer(state.storage, matName, rem);
+      wr.deposited[matName] = cur + take;
+      addLog(`🗼 감시탑에 [${matName}] ${take}개 투입 (${wr.deposited[matName]}/${req})`, 'info');
+      openWatchtowerRepairModal();
+    }
+
+    function depositWatchtowerRepairKit() {
+      const wr = state.watchtowerRepair;
+      if (!wr || wr.repaired || wr.repairKitUsed) return;
+      const usedName = consumeAnyRepairKitOne();
+      if (!usedName) return;
+      wr.repairKitUsed = true;
+      addLog(`🔧 감시탑 복구에 [${usedName}] 1개를 투입했습니다.`, 'info');
+      openWatchtowerRepairModal();
+    }
+
     function selectMapNode(nodeId) {
       if (state.isTraveling) return;
+      const nodes = getAllWorldNodes();
+      const target = nodes[nodeId];
+      if (target && target.requiresWatchtower && !state.watchtowerRepair?.repaired) {
+        openWatchtowerRepairModal();
+        return;
+      }
       state.selectedNodeId = nodeId;
       state.mapInspectOpen = true;
       renderAll();
@@ -3795,7 +3993,23 @@
       const targetNodeForLine = state.isTraveling ? (nodes[state.travelTo] || selNode) : selNode;
       const showRouteLine = targetNodeForLine && targetNodeForLine.id !== state.location;
 
+      const isWatchtowerRepaired = Boolean(state.watchtowerRepair?.repaired);
+      const isNodeClouded = (n) => Boolean(n.requiresWatchtower && !isWatchtowerRepaired);
+
       const pinsHtml = Object.values(nodes).map(n => {
+        if (isNodeClouded(n)) {
+          return `
+            <div onclick="openWatchtowerRepairModal()" style="left: ${n.x}px; top: ${n.y}px; transform: translate(-50%, -50%);"
+                 class="absolute cursor-pointer select-none z-10">
+              <div class="flex flex-col items-center">
+                <div class="w-24 h-16 rounded-2xl bg-slate-800/85 border border-slate-500/40 backdrop-blur-sm flex flex-col items-center justify-center text-slate-300 shadow-xl">
+                  <span class="text-base leading-none">☁️</span>
+                  <span class="text-[9px] font-black text-slate-300 mt-1">미탐사 구름 (Lv.${n.danger})</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }
         const isSelected = state.selectedNodeId === n.id;
         const isCurrent = state.location === n.id && !state.isTraveling;
         let pinBg = 'bg-slate-900 border-emerald-400 text-emerald-300';
@@ -3875,6 +4089,8 @@
         if (isHere) {
           if (selNode.id === 'CITY_HUB') {
             actionBtnHtml = `<button onclick="switchMainTab('HIDEOUT')" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">🏠 은신처로 들어가기</button>`;
+          } else if (selNode.type === 'WATCHTOWER') {
+            actionBtnHtml = `<button onclick="openWatchtowerRepairModal()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">${state.watchtowerRepair?.repaired ? '✅ 감시탑 복구 완료됨' : '🗼 감시탑 복구 진행'}</button>`;
           } else {
             actionBtnHtml = `<button onclick="enterCurrentLocation()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">🔍 구역 진입 및 수색 시작</button>`;
           }
@@ -3950,12 +4166,12 @@
               <!-- 외곽 폐허 지형 및 방사형 순환 도로망 -->
               <path d="M 0 650 Q 260 610 525 650 T 1050 610" fill="none" stroke="rgba(16, 185, 129, 0.12)" stroke-width="24" stroke-linecap="round"/>
               <ellipse cx="525" cy="420" rx="285" ry="215" fill="none" stroke="rgba(148, 163, 184, 0.16)" stroke-width="4" stroke-dasharray="10 10"/>
-              <!-- 거점 도시에서 4방위 파밍지로 뻗어나가는 연결 도로 -->
-              <path d="M 525 420 L 360 515 M 525 420 L 755 540 M 525 420 L 250 230 M 525 420 L 845 165" fill="none" stroke="rgba(148, 163, 184, 0.24)" stroke-width="5" stroke-dasharray="10 8"/>
+              <!-- 거점 도시에서 감시탑 및 파밍지로 뻗어나가는 연결 도로 -->
+              <path d="M 600 470 L 600 270 M 600 470 L 340 635 M 600 470 L 910 650 M 600 270 L 210 185 M 600 270 L 990 155" fill="none" stroke="rgba(148, 163, 184, 0.24)" stroke-width="5" stroke-dasharray="10 8"/>
               <!-- 중앙 제9격리도시 안전 반경 -->
-              <circle cx="525" cy="420" r="115" fill="rgba(34, 211, 238, 0.06)" stroke="rgba(34, 211, 238, 0.32)" stroke-width="2" stroke-dasharray="6 6"/>
+              <circle cx="600" cy="470" r="115" fill="rgba(34, 211, 238, 0.06)" stroke="rgba(34, 211, 238, 0.32)" stroke-width="2" stroke-dasharray="6 6"/>
               <!-- 북동쪽 심층 오염 경계 -->
-              <circle cx="845" cy="165" r="125" fill="rgba(244, 63, 94, 0.06)" stroke="rgba(244, 63, 94, 0.24)" stroke-width="1.5" stroke-dasharray="4 6"/>
+              <circle cx="990" cy="155" r="125" fill="rgba(244, 63, 94, 0.06)" stroke="rgba(244, 63, 94, 0.24)" stroke-width="1.5" stroke-dasharray="4 6"/>
 
               ${showRouteLine ? `
                 <line x1="${px}" y1="${py}" x2="${targetNodeForLine.x}" y2="${targetNodeForLine.y}"
@@ -4300,8 +4516,8 @@
 
     function rollChestCategory() {
       const r = Math.random() * 100;
-      if (r < 75) return 'MATERIAL_CHEST';
-      if (r < 95) return 'MEDICAL_CHEST';
+      if (r < 70) return 'MATERIAL_CHEST';
+      if (r < 90) return 'MEDICAL_CHEST';
       return 'MILITARY_CHEST';
     }
 
@@ -4309,7 +4525,7 @@
       const meta = {
         MATERIAL_CHEST: {
           title: '📦 재료 보급 상자 발견!',
-          badge: '일반 보급 (75%)',
+          badge: '일반 보급 (70%)',
           border: 'border-slate-500/60',
           desc: '녹슨 자물쇠가 채워진 공업용 자재 보관함입니다. 목재, 철재, 전자 부품 등이 들어있을 가능성이 높습니다.'
         },
@@ -4321,7 +4537,7 @@
         },
         MILITARY_CHEST: {
           title: '🎖️ 군용 특수 보급 상자 발견!',
-          badge: '특수 군용 (5%)',
+          badge: '특수 군용 (10%)',
           border: 'border-amber-500/80',
           desc: '강철 잠금장치가 달린 군용 병기 컨테이너입니다! 총기류, 실탄, 고급 방호구 및 수리 키트가 출현합니다.'
         }
@@ -4856,13 +5072,20 @@
         addLog(`💨 [${enemy.name}]에게서 쓸만한 전리품을 찾지 못했습니다. (드랍 확률 ${Math.round(dropChance * 100)}%)`, 'info');
       }
 
+      const baseCredits = enemy.id === 'wandering_infected'
+        ? 7
+        : Math.max(5, Math.round((enemy.exp || 15) * (7 / 15)));
+      const creditReward = baseCredits * (enemy.packCount || 1);
+      state.credits += creditReward;
+      addLog(`💳 [${enemy.name}] 처치 보상으로 ${creditReward} 크레딧을 획득했습니다!`, 'success');
+
       state.pendingEncounterEnemy = null;
       state.combat = null;
       state.farmingSubView = 'ZONE';
       gainExp(enemy.exp, true);
       flushSaveNow();
       renderAll();
-      openCombatLootPopup(enemy.name, enemy.exp, rewardsList);
+      openCombatLootPopup(enemy.name, enemy.exp, rewardsList, creditReward);
     }
 
     function deliverReliefItem(itemName, qty) {
@@ -5384,8 +5607,19 @@
 
     const PATCH_NOTES = [
       {
-        version: '1.7 패치',
+        version: '1.8 패치',
         tag: 'LATEST',
+        changes: [
+          '은신처 수리키트 사용 지원: 창고·배낭에서 수리키트 클릭 시 수리 가능한 보유 장비 목록 팝업으로 수리 적용',
+          '몬스터 처치 크레딧 지급: 처치 시 소량 크레딧 지급 (방황하는 감염자 기준 7 크레딧)',
+          '보급 상자 확률 조정: 재료 상자 확률 5% 감소, 군용 무기 상자 확률 5% 증가',
+          '망가진 감시탑 & 구름 해금 추가: 감시탑 복구(소나무 판자 10·두꺼운 천 5·철 주괴 10·전자회로 기판 3·수리키트 1) 시 구름에 가려진 Lv.3·Lv.4 파밍지 개방 및 파밍지 간 거리 확대',
+          '상인 밀라 생수 가격 인하: 생수 판매 가격을 15 크레딧으로 변경'
+        ]
+      },
+      {
+        version: '1.7 패치',
+        tag: 'PREVIOUS',
         changes: [
           '전투 도주 버튼 추가: 파밍지 전투 중 도주 버튼 생성 (성공 확률 30%)',
           '부활 구호 물품 지원: 사망 후 은신처 부활 시 붕대 3개·통조림 3개 지급 팝업 출력 (최대 3회 제한)',
