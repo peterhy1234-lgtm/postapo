@@ -1759,14 +1759,14 @@
       document.getElementById('hud-en-bar').style.width = `${Math.max(0, Math.min(100, state.energy))}%`;
       updateEnergyTimerHUD();
 
-      document.getElementById('hud-rad-text').textContent = `${state.radiation}%${radDebuff.tier !== 'NONE' ? (radDebuff.tier === 'RAD_100' ? ' (100%+)' : ' (50%+)') : ''}`;
-      document.getElementById('hud-rad-bar').style.width = `${Math.max(0, Math.min(100, state.radiation))}%`;
-
       const radDebuff = getRadiationTierDebuff();
       const atkRange = calcPlayerAttackRange();
       const def = calcPlayerArmorDefense();
       const maxBag = getMaxBackpackSlots();
       const wName = state.equippedWeapon ? state.equippedWeapon.name : '맨손';
+
+      document.getElementById('hud-rad-text').textContent = `${state.radiation}%${radDebuff.tier !== 'NONE' ? (radDebuff.tier === 'RAD_100' ? ' (100%+)' : ' (50%+)') : ''}`;
+      document.getElementById('hud-rad-bar').style.width = `${Math.max(0, Math.min(100, state.radiation))}%`;
 
       document.getElementById('equip-summary-bar').innerHTML = `
         <div class="flex items-center gap-2 min-w-0 truncate font-mono-num">
