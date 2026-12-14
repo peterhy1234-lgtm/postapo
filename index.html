@@ -81,7 +81,7 @@
     <!-- 0. 타이틀 로비 화면 오버레이 -->
     <div id="lobby-screen" class="absolute inset-0 bg-slate-950 z-[90] flex flex-col justify-between p-5 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.14),transparent_55%)]">
       <div class="flex items-center justify-between text-[10px] font-mono-num text-slate-400">
-        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.5 // LOCAL-SAVE</span>
+        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.6 // LOCAL-SAVE</span>
         <button onclick="openPatchNoteModal()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 font-sans font-black text-[10px] transition">
           📋 패치노트
         </button>
@@ -714,11 +714,11 @@
         maxHp: 34,
         atk: [6, 9],
         exp: 15,
-        dropRate: 0.30,
+        dropRate: 0.60,
         packOptions: [
-          { count: 1, weight: 80, dmgMult: 1.0, dropRate: 0.30 },
-          { count: 2, weight: 15, dmgMult: 1.5, dropRate: 0.35 },
-          { count: 3, weight: 5,  dmgMult: 2.0, dropRate: 0.40 }
+          { count: 1, weight: 80, dmgMult: 1.0, dropRate: 0.60 },
+          { count: 2, weight: 15, dmgMult: 1.5, dropRate: 0.65 },
+          { count: 3, weight: 5,  dmgMult: 2.0, dropRate: 0.70 }
         ],
         loot: ['두꺼운 천', '고철', '붕대', '9mm 실탄']
       },
@@ -730,10 +730,10 @@
         maxHp: 30,
         atk: [8, 11],
         exp: 14,
-        dropRate: 0.30,
+        dropRate: 0.60,
         packOptions: [
-          { count: 1, weight: 80, dmgMult: 1.0, dropRate: 0.30 },
-          { count: 2, weight: 20, dmgMult: 1.5, dropRate: 0.35 }
+          { count: 1, weight: 80, dmgMult: 1.0, dropRate: 0.60 },
+          { count: 2, weight: 20, dmgMult: 1.5, dropRate: 0.65 }
         ],
         loot: ['식물 섬유', '통조림', '소나무 통나무']
       },
@@ -745,7 +745,7 @@
         maxHp: 45,
         atk: [9, 12],
         exp: 21,
-        dropRate: 0.30,
+        dropRate: 0.60,
         loot: ['철광석', '고무 부품', '고철']
       },
       acid_spitter: {
@@ -756,7 +756,7 @@
         maxHp: 60,
         atk: [15, 21],
         exp: 30,
-        dropRate: 0.30,
+        dropRate: 0.60,
         radOnHit: 3,
         loot: ['구리 배선', '고무 부품', '방사능 해독제', '12게이지 산탄']
       },
@@ -768,7 +768,7 @@
         maxHp: 100,
         atk: [20, 25],
         exp: 50,
-        dropRate: 0.30,
+        dropRate: 0.60,
         loot: ['철 주괴', '전자회로 기판', '구급상자', '5.56mm NATO탄']
       },
       bunker_guard: {
@@ -779,18 +779,19 @@
         maxHp: 150,
         atk: [27, 32],
         exp: 60,
-        dropRate: 0.30,
+        dropRate: 0.60,
         loot: ['강철판', '5.56mm NATO탄', '7.62mm 철갑탄', '군용 정밀 수리 키트']
       },
       juggernaut_boss: {
         id: 'juggernaut_boss',
         name: '실험체 저거너트 (BOSS)',
         tier: 'ELITE',
-        behavior: 'AGGRESSIVE',
+        behavior: 'PASSIVE',
+        cannotEscape: true,
         maxHp: 500,
         atk: [40, 55],
         exp: 300,
-        dropRate: 0.30,
+        dropRate: 0.60,
         loot: ['티타늄 합금', 'SCAR-L', '케블라 파워 흉갑', '케블라 파워 헬멧', '케블라 파워 각반', '나노 합금 복원 키트']
       }
     };
@@ -4252,15 +4253,24 @@
       const roll = Math.random();
 
       if (roll < mobChance && zone.enemies && zone.enemies.length > 0) {
-        state.monsterEncounterCount = (state.monsterEncounterCount || 0) + 1;
-
+        const isMilitaryBunker = zone.id === 'military_bunker';
         let template = null;
-        if (state.monsterEncounterCount >= 15) {
-          state.monsterEncounterCount = 0;
-          template = ENEMY_DB.juggernaut_boss;
-          addLog('🚨 경고: 15회 조우 누적 임계치 도달! 심층 보스 [실험체 저거너트 (BOSS)]가 출현했습니다!', 'danger');
-        } else {
-          const enemyId = zone.enemies[Math.floor(Math.random() * zone.enemies.length)];
+
+        if (isMilitaryBunker) {
+          state.monsterEncounterCount = (state.monsterEncounterCount || 0) + 1;
+          if (state.monsterEncounterCount >= 15) {
+            state.monsterEncounterCount = 0;
+            template = ENEMY_DB.juggernaut_boss;
+            addLog('🚨 경고: 제4 군사벙커 15회 조우 누적 임계치 도달! 심층 보스 [실험체 저거너트 (BOSS)]가 출현했습니다!', 'danger');
+          }
+        }
+
+        if (!template) {
+          const eligibleEnemies = isMilitaryBunker
+            ? zone.enemies
+            : zone.enemies.filter(id => id !== 'juggernaut_boss');
+          const poolIds = eligibleEnemies.length > 0 ? eligibleEnemies : ['wandering_infected'];
+          const enemyId = poolIds[Math.floor(Math.random() * poolIds.length)];
           template = ENEMY_DB[enemyId] || ENEMY_DB.wandering_infected;
         }
 
@@ -4339,10 +4349,10 @@
       let pool = [];
       if (chestType === 'MATERIAL_CHEST') {
         pool = danger === 1
-          ? ['소나무 통나무', '식물 섬유', '고철', '철광석', '소나무 판자', '생수']
+          ? ['소나무 통나무', '소나무 통나무', '식물 섬유', '식물 섬유', '철광석', '철광석', '고철', '고철', '소나무 판자', '생수']
           : danger === 2
-            ? ['철광석', '고무 부품', '구리 배선', '철 주괴', '간이 수리 키트', '생수']
-            : ['철 주괴', '강철판', '전자회로 기판', '티타늄 합금', '벙커 보안 키카드'];
+            ? ['철광석', '철광석', '고철', '고철', '소나무 통나무', '식물 섬유', '고무 부품', '구리 배선', '철 주괴', '간이 수리 키트', '생수']
+            : ['철광석', '고철', '철 주괴', '강철판', '전자회로 기판', '티타늄 합금', '벙커 보안 키카드'];
       } else if (chestType === 'MEDICAL_CHEST') {
         pool = danger <= 2
           ? ['붕대', '생수', '생수', '통조림', '당근 스튜', '구급상자']
@@ -4353,7 +4363,7 @@
           : ['M16 돌격소총', 'AK-47', 'VSS 빈토레즈', '전술 방탄 헬멧', '전술 방탄복', '전술 방탄 각반', 'SWAT 진압 헬멧', 'SWAT 진압 상의', 'SWAT 진압 각반', '5.56mm NATO탄', '7.62mm 철갑탄', '군용 정밀 수리 키트'];
       }
 
-      const dropCount = chestType === 'MILITARY_CHEST' ? 2 : (Math.random() < 0.45 ? 2 : 1);
+      const dropCount = chestType === 'MILITARY_CHEST' ? 2 : (Math.random() < 0.55 ? 2 : 1);
       const obtained = [];
 
       for (let i = 0; i < dropCount; i++) {
@@ -4361,7 +4371,7 @@
         const info = ITEM_DB[pick];
         let qty = 1;
         if (info?.category === 'AMMO') qty = 8 + Math.floor(Math.random() * 8);
-        else if (info?.category === 'MATERIAL' && info.rarity === 'COMMON') qty = 1 + Math.floor(Math.random() * 2);
+        else if (info?.category === 'MATERIAL' && info.rarity === 'COMMON') qty = 2 + Math.floor(Math.random() * 2); // 기본 재료 드랍 시 최소 2스택 (2~3개)
         addLootToBagWithLog(pick, qty);
         obtained.push({ name: pick, qty });
       }
@@ -4390,17 +4400,29 @@
 
     function showPassiveEncounterPopup(template) {
       const escPct = Math.round(getEscapeChance() * 100);
+      const noEscape = Boolean(template.cannotEscape);
       const packNote = (template.packCount || 1) > 1
-        ? `<div class="text-[10px] font-bold text-amber-300">⚠️ ${template.packCount}마리 무리 출현 · 피해량 ${template.packDmgMult}배 · 드랍률 ${Math.round((template.dropRate || 0.3) * 100)}%</div>`
+        ? `<div class="text-[10px] font-bold text-amber-300">⚠️ ${template.packCount}마리 무리 출현 · 피해량 ${template.packDmgMult}배 · 드랍률 ${Math.round((template.dropRate || 0.6) * 100)}%</div>`
         : '';
-      document.getElementById('scavenge-modal-header').textContent = '👁️ 비선공 개체 포착';
-      document.getElementById('scavenge-modal-tag').textContent = 'PASSIVE';
+      const bossLockNote = noEscape
+        ? `<div class="text-[10px] font-black text-rose-400">🚫 격리 구역 봉쇄: 이 개체와는 도주할 수 없습니다!</div>`
+        : '';
+      const descText = noEscape
+        ? '아직 당신을 눈치채지 못했으나, 퇴로가 차단되어 반드시 교전해야 합니다.'
+        : '아직 당신을 눈치채지 못했습니다. 기습하거나 조용히 빠져나갈 수 있습니다.';
+      const escapeBtnHtml = noEscape
+        ? `<button disabled class="py-2.5 px-1 rounded-xl bg-slate-800 border border-slate-700 text-slate-500 font-black text-[11px] cursor-not-allowed">🚫 도주 불가</button>`
+        : `<button onclick="attemptPassiveEscape('${template.id}')" class="py-2.5 px-1 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-black text-[11px]">🏃 도주 (${escPct}%)</button>`;
+
+      document.getElementById('scavenge-modal-header').textContent = noEscape ? '🚨 보스 개체 조우 (도주 불가)' : '👁️ 비선공 개체 포착';
+      document.getElementById('scavenge-modal-tag').textContent = noEscape ? 'NO ESCAPE' : 'PASSIVE';
       document.getElementById('scavenge-modal-body').innerHTML = `
-        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-center">
+        <div class="p-3 rounded-xl bg-slate-950 border ${noEscape ? 'border-rose-500/60' : 'border-slate-800'} space-y-2 text-center">
           <div class="flex justify-center">${ENEMY_ARTWORKS[template.id] || ''}</div>
           <div class="text-sm font-black text-slate-100">${template.name} (HP ${template.maxHp})</div>
           ${packNote}
-          <p class="text-[11px] text-slate-400">아직 당신을 눈치채지 못했습니다. 기습하거나 조용히 빠져나갈 수 있습니다.</p>
+          ${bossLockNote}
+          <p class="text-[11px] text-slate-400">${descText}</p>
         </div>
         <div class="grid grid-cols-3 gap-1.5">
           <button onclick="closeModal('scavenge-modal'); startCombat(state.pendingEncounterEnemy || ENEMY_DB['${template.id}'], true, false)" class="py-2.5 px-1 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-[11px]">
@@ -4409,9 +4431,7 @@
           <button onclick="closeModal('scavenge-modal'); startCombat(state.pendingEncounterEnemy || ENEMY_DB['${template.id}'], false, false)" class="py-2.5 px-1 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-black text-[11px]">
             🛡️ 정면 교전
           </button>
-          <button onclick="attemptPassiveEscape('${template.id}')" class="py-2.5 px-1 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-black text-[11px]">
-            🏃 도주 (${escPct}%)
-          </button>
+          ${escapeBtnHtml}
         </div>
       `;
       openModal('scavenge-modal');
@@ -4420,6 +4440,10 @@
     function attemptPassiveEscape(enemyId) {
       const template = state.pendingEncounterEnemy || ENEMY_DB[enemyId];
       if (!template) return;
+      if (template.cannotEscape) {
+        addLog(`🚫 [${template.name}] 앞에서는 도주할 수 없습니다!`, 'danger');
+        return;
+      }
       if (Math.random() < getEscapeChance()) {
         addLog(`🏃 [${template.name}]의 시야를 피해 무사히 도주했습니다.`, 'success');
         state.pendingEncounterEnemy = null;
@@ -4794,7 +4818,7 @@
     }
 
     function handleCombatVictory(enemy) {
-      const dropChance = typeof enemy.dropRate === 'number' ? enemy.dropRate : 0.30;
+      const dropChance = typeof enemy.dropRate === 'number' ? enemy.dropRate : 0.60;
       let rewardsList = [];
 
       addLog(`🏆 [${enemy.name}] 처치 성공! 경험치 +${enemy.exp} 획득!`, 'success');
@@ -4802,7 +4826,9 @@
       if (Math.random() < dropChance) {
         const rewardItem = pickLootWithLuckPerk(enemy.loot);
         const info = ITEM_DB[rewardItem];
-        const qty = info?.category === 'AMMO' ? 8 : 1;
+        let qty = 1;
+        if (info?.category === 'AMMO') qty = 8;
+        else if (info?.category === 'MATERIAL' && info.rarity === 'COMMON') qty = 2; // 기본 재료 최소 2스택
         const lootRes = addLootToBagWithLog(rewardItem, qty);
         const actualQty = Math.max(0, lootRes?.added || 0);
         if (actualQty > 0) {
@@ -5045,9 +5071,42 @@
       }
     }
 
+    function rollLevelUpPerkChoices(count = 3) {
+      const rarityWeights = [
+        { rarity: 'COMMON',   weight: 70 },
+        { rarity: 'UNCOMMON', weight: 15 },
+        { rarity: 'RARE',     weight: 10 },
+        { rarity: 'RELIC',    weight: 5  }
+      ];
+      const chosen = [];
+      const usedIds = new Set();
+
+      for (let i = 0; i < count; i++) {
+        let r = Math.random() * 100;
+        let targetRarity = 'COMMON';
+        for (const rw of rarityWeights) {
+          r -= rw.weight;
+          if (r <= 0) {
+            targetRarity = rw.rarity;
+            break;
+          }
+        }
+        let pool = PERK_DB.filter(p => p.rarity === targetRarity && !usedIds.has(p.id));
+        if (pool.length === 0) {
+          pool = PERK_DB.filter(p => !usedIds.has(p.id));
+        }
+        if (pool.length > 0) {
+          const picked = pool[Math.floor(Math.random() * pool.length)];
+          usedIds.add(picked.id);
+          chosen.push(picked);
+        }
+      }
+      return chosen;
+    }
+
     function openLevelUpPerkSelection() {
       document.getElementById('levelup-title').textContent = `레벨 ${state.level} 달성! 특성을 1개 선택하세요`;
-      const shuffled = [...PERK_DB].sort(() => Math.random() - 0.5).slice(0, 3);
+      const shuffled = rollLevelUpPerkChoices(3);
 
       document.getElementById('levelup-choices').innerHTML = shuffled.map(p => {
         const rMeta = RARITY_META[p.rarity];
@@ -5237,8 +5296,18 @@
 
     const PATCH_NOTES = [
       {
-        version: '1.5 패치',
+        version: '1.6 패치',
         tag: 'LATEST',
+        changes: [
+          '실험체 저거너트(BOSS) 출현 제한: 제4 군사벙커에서만 등장하도록 수정 및 비선공 조우 시 도주 불가 적용',
+          '레벨업 특성 희귀도 등장 확률 조정: 일반 70%, 고급 15%, 희귀 10%, 유물 5%로 개편',
+          '몬스터 처치 전리품 드랍률 상향: 기본 드랍 확률 60%로 증가',
+          '기초 자재 파밍 개선: 소나무 통나무·식물 섬유·광석 등 기본 재료 드랍률 증가 및 드랍 시 최소 2스택 지급'
+        ]
+      },
+      {
+        version: '1.5 패치',
+        tag: 'PREVIOUS',
         changes: [
           '출정 장비 확인 경고 추가: 무기 또는 체력 회복 아이템을 챙기지 않고 파밍지 진입 시도 시 확인 안내 팝업 출력',
           '파밍지 거리 및 이동 시간 조정: 파밍지 난이도(위험도)별로 거리를 차등 배치하고 이동 시간을 1초씩 증가'
