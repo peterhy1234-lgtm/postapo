@@ -81,7 +81,7 @@
     <!-- 0. 타이틀 로비 화면 오버레이 -->
     <div id="lobby-screen" class="absolute inset-0 bg-slate-950 z-[90] flex flex-col justify-between p-5 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.14),transparent_55%)]">
       <div class="flex items-center justify-between text-[10px] font-mono-num text-slate-400">
-        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.2 // LOCAL-SAVE</span>
+        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.3 // LOCAL-SAVE</span>
         <button onclick="openPatchNoteModal()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 font-sans font-black text-[10px] transition">
           📋 패치노트
         </button>
@@ -477,12 +477,26 @@
       'VSS 빈토레즈':    { icon: '🔭', rarity: 'RELIC', category: 'WEAPON', weaponType: 'GUN', ammoType: '7.62mm 철갑탄', atk: [52, 66], maxDurability: 60, sellPrice: 310, desc: '소음기가 일체화된 특수부대용 7.62mm 정밀 저격소총입니다.' },
       'SCAR-L':          { icon: '⚡', rarity: 'RELIC', category: 'WEAPON', weaponType: 'GUN', ammoType: '5.56mm NATO탄', atk: [56, 70], maxDurability: 65, sellPrice: 340, desc: '최첨단 모듈형 특수전 돌격소총. 최상급 화력을 자랑합니다.' },
 
-      // [방어구 - 높은 내구도]
-      '누더기 셔츠 세트':       { icon: '👕', rarity: 'COMMON', category: 'ARMOR', def: 3, maxDurability: 52, sellPrice: 15, desc: '두꺼운 천을 덧대어 기운 기본 방호복입니다.' },
-      '강화 가죽 방어구':       { icon: '🧥', rarity: 'UNCOMMON', category: 'ARMOR', def: 7, maxDurability: 95, sellPrice: 54, desc: '무두질한 가죽과 철판을 덧댄 튼튼한 생존자 재킷입니다.' },
-      '전술 방탄복':            { icon: '🦺', rarity: 'RARE', category: 'ARMOR', def: 13, maxDurability: 145, sellPrice: 130, desc: '세라믹 방탄 플레이트가 삽입된 군용 전술 조끼입니다.' },
-      'SWAT 특수기동대 방어구': { icon: '🛡️', rarity: 'RARE', category: 'ARMOR', def: 17, maxDurability: 185, sellPrice: 195, desc: '전신 충격 보호대와 헬멧이 포함된 특수기동대 진압복입니다.' },
-      '케블라 파워 아머':       { icon: '🤖', rarity: 'RELIC', category: 'ARMOR', def: 24, maxDurability: 220, sellPrice: 360, desc: '티타늄 장갑판과 동력 보조 프레임이 결합된 최강 방호복입니다.' },
+      // [머리 방어구]
+      '누더기 두건':         { icon: '🧢', rarity: 'COMMON', category: 'ARMOR_HEAD', def: 1, maxDurability: 45, sellPrice: 10, desc: '두꺼운 천을 덧대어 만든 기본 머리 보호구입니다.' },
+      '강화 가죽 헬멧':     { icon: '🪖', rarity: 'UNCOMMON', category: 'ARMOR_HEAD', def: 2, maxDurability: 80, sellPrice: 34, desc: '무두질한 가죽에 철판을 덧댄 생존자용 헬멧입니다.' },
+      '전술 방탄 헬멧':     { icon: '🪖', rarity: 'RARE', category: 'ARMOR_HEAD', def: 4, maxDurability: 120, sellPrice: 82, desc: '파편과 직격탄을 막아주는 군용 케블라 방탄 헬멧입니다.' },
+      'SWAT 진압 헬멧':     { icon: '⛑️', rarity: 'RARE', category: 'ARMOR_HEAD', def: 5, maxDurability: 150, sellPrice: 120, desc: '방탄 바이저가 장착된 특수기동대 전용 헬멧입니다.' },
+      '케블라 파워 헬멧':   { icon: '🤖', rarity: 'RELIC', category: 'ARMOR_HEAD', def: 7, maxDurability: 185, sellPrice: 220, desc: '전술 센서와 티타늄 장갑이 통합된 최상급 파워 헬멧입니다.' },
+
+      // [가슴 방어구]
+      '누더기 셔츠':         { icon: '👕', rarity: 'COMMON', category: 'ARMOR_CHEST', def: 2, maxDurability: 55, sellPrice: 14, desc: '두꺼운 천을 덧대어 기운 기본 상의 방호복입니다.' },
+      '강화 가죽 재킷':     { icon: '🧥', rarity: 'UNCOMMON', category: 'ARMOR_CHEST', def: 4, maxDurability: 95, sellPrice: 48, desc: '무두질한 가죽과 철판을 덧댄 튼튼한 생존자 재킷입니다.' },
+      '전술 방탄복':         { icon: '🦺', rarity: 'RARE', category: 'ARMOR_CHEST', def: 7, maxDurability: 145, sellPrice: 115, desc: '세라믹 방탄 플레이트가 삽입된 군용 전술 조끼입니다.' },
+      'SWAT 진압 상의':     { icon: '🛡️', rarity: 'RARE', category: 'ARMOR_CHEST', def: 9, maxDurability: 185, sellPrice: 165, desc: '고밀도 충격 흡수 패드가 적용된 특수기동대 상의 방어구입니다.' },
+      '케블라 파워 흉갑':   { icon: '🦾', rarity: 'RELIC', category: 'ARMOR_CHEST', def: 12, maxDurability: 220, sellPrice: 310, desc: '티타늄 장갑판과 동력 보조 프레임이 결합된 최강 흉갑입니다.' },
+
+      // [다리 방어구]
+      '누더기 바지':         { icon: '👖', rarity: 'COMMON', category: 'ARMOR_LEGS', def: 1, maxDurability: 48, sellPrice: 11, desc: '질긴 섬유와 천으로 덧댄 기본 하의 방호복입니다.' },
+      '강화 가죽 각반':     { icon: '🥾', rarity: 'UNCOMMON', category: 'ARMOR_LEGS', def: 2, maxDurability: 85, sellPrice: 38, desc: '무릎과 정강이에 철판을 덧댄 가죽 보호 바지입니다.' },
+      '전술 방탄 각반':     { icon: '🦿', rarity: 'RARE', category: 'ARMOR_LEGS', def: 4, maxDurability: 130, sellPrice: 90, desc: '케블라 섬유로 직조된 군용 전술 방탄 하의입니다.' },
+      'SWAT 진압 각반':     { icon: '🛡️', rarity: 'RARE', category: 'ARMOR_LEGS', def: 5, maxDurability: 165, sellPrice: 135, desc: '하반신 충격을 흡수하는 특수기동대 전술 각반입니다.' },
+      '케블라 파워 각반':   { icon: '🤖', rarity: 'RELIC', category: 'ARMOR_LEGS', def: 7, maxDurability: 195, sellPrice: 245, desc: '동력 보조 관절이 내장된 최상급 티타늄 각반입니다.' },
 
       // [배낭]
       '낡은 천 배낭':         { icon: '🎒', rarity: 'COMMON', category: 'BACKPACK', bagSlots: 4, maxDurability: 100, sellPrice: 30, desc: '기본 수납공간을 +4칸 늘려주는 소형 캔버스 배낭입니다.' },
@@ -495,52 +509,68 @@
     // 3. 제작 레시피 데이터베이스 (은신처 + 현장 제작 공용)
     // ==========================================
     const RECIPES = [
-      // 재료 가공
+      // 재료 가공 (5레벨 단위 해금)
       { id: 'r_plank', unlockLv: 1, cat: 'MATERIAL', result: '소나무 판자', count: 2, materials: { '소나무 통나무': 2 } },
       { id: 'r_cloth', unlockLv: 1, cat: 'MATERIAL', result: '두꺼운 천', count: 1, materials: { '식물 섬유': 3 } },
-      { id: 'r_ingot', unlockLv: 2, cat: 'MATERIAL', result: '철 주괴', count: 1, materials: { '철광석': 2, '고철': 1 } },
-      { id: 'r_steel', unlockLv: 5, cat: 'MATERIAL', result: '강철판', count: 1, materials: { '철 주괴': 3, '고철': 2 } },
-      { id: 'r_pcb', unlockLv: 6, cat: 'MATERIAL', result: '전자회로 기판', count: 1, materials: { '구리 배선': 2, '고무 부품': 2 } },
-      { id: 'r_titanium', unlockLv: 9, cat: 'MATERIAL', result: '티타늄 합금', count: 1, materials: { '강철판': 2, '전자회로 기판': 1 } },
+      { id: 'r_ingot', unlockLv: 5, cat: 'MATERIAL', result: '철 주괴', count: 1, materials: { '철광석': 2, '고철': 1 } },
+      { id: 'r_steel', unlockLv: 15, cat: 'MATERIAL', result: '강철판', count: 1, materials: { '철 주괴': 3, '고철': 2 } },
+      { id: 'r_pcb', unlockLv: 20, cat: 'MATERIAL', result: '전자회로 기판', count: 1, materials: { '구리 배선': 2, '고무 부품': 2 } },
+      { id: 'r_titanium', unlockLv: 30, cat: 'MATERIAL', result: '티타늄 합금', count: 1, materials: { '강철판': 2, '전자회로 기판': 1 } },
 
-      // 회복 & 탄약
+      // 회복 & 탄약 (5레벨 단위 해금)
       { id: 'r_bandage', unlockLv: 1, cat: 'CONSUMABLE', result: '붕대', count: 2, materials: { '두꺼운 천': 2 } },
-      { id: 'r_stew', unlockLv: 2, cat: 'CONSUMABLE', result: '당근 스튜', count: 1, materials: { '식물 섬유': 2, '생수': 1 } },
-      { id: 'r_medkit', unlockLv: 4, cat: 'CONSUMABLE', result: '구급상자', count: 1, materials: { '붕대': 2, '생수': 1, '두꺼운 천': 1 } },
-      { id: 'r_radaway', unlockLv: 5, cat: 'CONSUMABLE', result: '방사능 해독제', count: 1, materials: { '생수': 2, '식물 섬유': 3, '고무 부품': 1 } },
-      { id: 'r_ammo_9', unlockLv: 1, cat: 'AMMO', result: '9mm 실탄', count: 15, materials: { '고철': 2, '철 주괴': 1 } },
-      { id: 'r_ammo_12', unlockLv: 3, cat: 'AMMO', result: '12게이지 산탄', count: 10, materials: { '고철': 2, '구리 배선': 1 } },
-      { id: 'r_ammo_556', unlockLv: 6, cat: 'AMMO', result: '5.56mm NATO탄', count: 15, materials: { '철 주괴': 2, '고무 부품': 1 } },
-      { id: 'r_ammo_762', unlockLv: 7, cat: 'AMMO', result: '7.62mm 철갑탄', count: 12, materials: { '강철판': 1, '철 주괴': 1 } },
+      { id: 'r_stew', unlockLv: 5, cat: 'CONSUMABLE', result: '당근 스튜', count: 1, materials: { '식물 섬유': 2, '생수': 1 } },
+      { id: 'r_medkit', unlockLv: 10, cat: 'CONSUMABLE', result: '구급상자', count: 1, materials: { '붕대': 2, '생수': 1, '두꺼운 천': 1 } },
+      { id: 'r_radaway', unlockLv: 15, cat: 'CONSUMABLE', result: '방사능 해독제', count: 1, materials: { '생수': 2, '식물 섬유': 3, '고무 부품': 1 } },
+      { id: 'r_ammo_9', unlockLv: 5, cat: 'AMMO', result: '9mm 실탄', count: 15, materials: { '고철': 2, '철 주괴': 1 } },
+      { id: 'r_ammo_12', unlockLv: 10, cat: 'AMMO', result: '12게이지 산탄', count: 10, materials: { '고철': 2, '구리 배선': 1 } },
+      { id: 'r_ammo_556', unlockLv: 20, cat: 'AMMO', result: '5.56mm NATO탄', count: 15, materials: { '철 주괴': 2, '고무 부품': 1 } },
+      { id: 'r_ammo_762', unlockLv: 25, cat: 'AMMO', result: '7.62mm 철갑탄', count: 12, materials: { '강철판': 1, '철 주괴': 1 } },
 
-      // 수리 키트
+      // 수리 키트 (5레벨 단위 해금)
       { id: 'r_rep_common', unlockLv: 1, cat: 'REPAIR_KIT', result: '간이 수리 키트', count: 1, materials: { '고철': 3, '소나무 판자': 1 } },
-      { id: 'r_rep_uncommon', unlockLv: 3, cat: 'REPAIR_KIT', result: '표준 공구 수리 키트', count: 1, materials: { '철 주괴': 2, '고무 부품': 1, '고철': 2 } },
-      { id: 'r_rep_rare', unlockLv: 6, cat: 'REPAIR_KIT', result: '군용 정밀 수리 키트', count: 1, materials: { '강철판': 1, '전자회로 기판': 1, '고무 부품': 1 } },
-      { id: 'r_rep_relic', unlockLv: 9, cat: 'REPAIR_KIT', result: '나노 합금 복원 키트', count: 1, materials: { '티타늄 합금': 1, '전자회로 기판': 2 } },
+      { id: 'r_rep_uncommon', unlockLv: 10, cat: 'REPAIR_KIT', result: '표준 공구 수리 키트', count: 1, materials: { '철 주괴': 2, '고무 부품': 1, '고철': 2 } },
+      { id: 'r_rep_rare', unlockLv: 20, cat: 'REPAIR_KIT', result: '군용 정밀 수리 키트', count: 1, materials: { '강철판': 1, '전자회로 기판': 1, '고무 부품': 1 } },
+      { id: 'r_rep_relic', unlockLv: 30, cat: 'REPAIR_KIT', result: '나노 합금 복원 키트', count: 1, materials: { '티타늄 합금': 1, '전자회로 기판': 2 } },
 
-      // 무기
+      // 무기 (5레벨 단위 해금)
       { id: 'r_spear', unlockLv: 1, cat: 'WEAPON', result: '나무 창', count: 1, materials: { '소나무 통나무': 3 } },
-      { id: 'r_crowbar', unlockLv: 2, cat: 'WEAPON', result: '쇠지렛대', count: 1, materials: { '철 주괴': 2, '두꺼운 천': 1 } },
-      { id: 'r_machete', unlockLv: 3, cat: 'WEAPON', result: '마체테', count: 1, materials: { '철 주괴': 3, '소나무 판자': 2, '두꺼운 천': 2 } },
-      { id: 'r_sawmace', unlockLv: 6, cat: 'WEAPON', result: '톱날 철퇴', count: 1, materials: { '강철판': 2, '철 주괴': 3, '고무 부품': 2 } },
-      { id: 'r_katana', unlockLv: 9, cat: 'WEAPON', result: '카타나', count: 1, materials: { '티타늄 합금': 2, '강철판': 2, '두꺼운 천': 3 } },
-      { id: 'r_pipegun', unlockLv: 1, cat: 'WEAPON', result: '사제 파이프 권총', count: 1, materials: { '고철': 4, '소나무 판자': 2, '고무 부품': 1 } },
-      { id: 'r_glock', unlockLv: 3, cat: 'WEAPON', result: '글록 17', count: 1, materials: { '철 주괴': 4, '고무 부품': 2, '구리 배선': 1 } },
-      { id: 'r_shotgun', unlockLv: 4, cat: 'WEAPON', result: '전술 산탄총', count: 1, materials: { '철 주괴': 5, '소나무 판자': 3, '고무 부품': 2 } },
-      { id: 'r_m16', unlockLv: 6, cat: 'WEAPON', result: 'M16 돌격소총', count: 1, materials: { '강철판': 3, '전자회로 기판': 1, '고무 부품': 2 } },
-      { id: 'r_ak47', unlockLv: 7, cat: 'WEAPON', result: 'AK-47', count: 1, materials: { '강철판': 3, '철 주괴': 4, '소나무 판자': 2 } },
-      { id: 'r_scar', unlockLv: 10, cat: 'WEAPON', result: 'SCAR-L', count: 1, materials: { '티타늄 합금': 2, '강철판': 3, '전자회로 기판': 2 } },
+      { id: 'r_crowbar', unlockLv: 5, cat: 'WEAPON', result: '쇠지렛대', count: 1, materials: { '철 주괴': 2, '두꺼운 천': 1 } },
+      { id: 'r_machete', unlockLv: 10, cat: 'WEAPON', result: '마체테', count: 1, materials: { '철 주괴': 3, '소나무 판자': 2, '두꺼운 천': 2 } },
+      { id: 'r_sawmace', unlockLv: 20, cat: 'WEAPON', result: '톱날 철퇴', count: 1, materials: { '강철판': 2, '철 주괴': 3, '고무 부품': 2 } },
+      { id: 'r_katana', unlockLv: 30, cat: 'WEAPON', result: '카타나', count: 1, materials: { '티타늄 합금': 2, '강철판': 2, '두꺼운 천': 3 } },
+      { id: 'r_pipegun', unlockLv: 5, cat: 'WEAPON', result: '사제 파이프 권총', count: 1, materials: { '고철': 4, '소나무 판자': 2, '고무 부품': 1 } },
+      { id: 'r_glock', unlockLv: 10, cat: 'WEAPON', result: '글록 17', count: 1, materials: { '철 주괴': 4, '고무 부품': 2, '구리 배선': 1 } },
+      { id: 'r_shotgun', unlockLv: 15, cat: 'WEAPON', result: '전술 산탄총', count: 1, materials: { '철 주괴': 5, '소나무 판자': 3, '고무 부품': 2 } },
+      { id: 'r_m16', unlockLv: 20, cat: 'WEAPON', result: 'M16 돌격소총', count: 1, materials: { '강철판': 3, '전자회로 기판': 1, '고무 부품': 2 } },
+      { id: 'r_ak47', unlockLv: 25, cat: 'WEAPON', result: 'AK-47', count: 1, materials: { '강철판': 3, '철 주괴': 4, '소나무 판자': 2 } },
+      { id: 'r_scar', unlockLv: 35, cat: 'WEAPON', result: 'SCAR-L', count: 1, materials: { '티타늄 합금': 2, '강철판': 3, '전자회로 기판': 2 } },
 
-      // 방어구 & 배낭
-      { id: 'r_rags', unlockLv: 1, cat: 'ARMOR', result: '누더기 셔츠 세트', count: 1, materials: { '두꺼운 천': 3, '식물 섬유': 2 } },
-      { id: 'r_leather', unlockLv: 3, cat: 'ARMOR', result: '강화 가죽 방어구', count: 1, materials: { '두꺼운 천': 4, '철 주괴': 2, '고무 부품': 1 } },
-      { id: 'r_tacvest', unlockLv: 5, cat: 'ARMOR', result: '전술 방탄복', count: 1, materials: { '강철판': 2, '두꺼운 천': 5, '고무 부품': 2 } },
-      { id: 'r_swat', unlockLv: 7, cat: 'ARMOR', result: 'SWAT 특수기동대 방어구', count: 1, materials: { '강철판': 4, '전자회로 기판': 1, '고무 부품': 3 } },
-      { id: 'r_powerarmor', unlockLv: 10, cat: 'ARMOR', result: '케블라 파워 아머', count: 1, materials: { '티타늄 합금': 3, '강철판': 3, '전자회로 기판': 2 } },
-      { id: 'r_bag_c', unlockLv: 2, cat: 'BACKPACK', result: '낡은 천 배낭', count: 1, materials: { '두꺼운 천': 3, '식물 섬유': 3 } },
-      { id: 'r_bag_u', unlockLv: 5, cat: 'BACKPACK', result: '보강된 등산 배낭', count: 1, materials: { '두꺼운 천': 5, '철 주괴': 2, '고무 부품': 1 } },
-      { id: 'r_bag_r', unlockLv: 8, cat: 'BACKPACK', result: '전술 몰리 백팩', count: 1, materials: { '강철판': 1, '두꺼운 천': 6, '고무 부품': 2 } }
+      // 머리 방어구 (5레벨 단위 해금)
+      { id: 'r_head_rags', unlockLv: 1, cat: 'ARMOR', result: '누더기 두건', count: 1, materials: { '두꺼운 천': 2, '식물 섬유': 2 } },
+      { id: 'r_head_leather', unlockLv: 10, cat: 'ARMOR', result: '강화 가죽 헬멧', count: 1, materials: { '두꺼운 천': 3, '철 주괴': 1, '고무 부품': 1 } },
+      { id: 'r_head_tac', unlockLv: 15, cat: 'ARMOR', result: '전술 방탄 헬멧', count: 1, materials: { '강철판': 1, '두꺼운 천': 3, '고무 부품': 1 } },
+      { id: 'r_head_swat', unlockLv: 25, cat: 'ARMOR', result: 'SWAT 진압 헬멧', count: 1, materials: { '강철판': 2, '전자회로 기판': 1, '고무 부품': 2 } },
+      { id: 'r_head_power', unlockLv: 35, cat: 'ARMOR', result: '케블라 파워 헬멧', count: 1, materials: { '티타늄 합금': 2, '강철판': 2, '전자회로 기판': 1 } },
+
+      // 가슴 방어구 (5레벨 단위 해금)
+      { id: 'r_chest_rags', unlockLv: 1, cat: 'ARMOR', result: '누더기 셔츠', count: 1, materials: { '두꺼운 천': 3, '식물 섬유': 2 } },
+      { id: 'r_chest_leather', unlockLv: 10, cat: 'ARMOR', result: '강화 가죽 재킷', count: 1, materials: { '두꺼운 천': 4, '철 주괴': 2, '고무 부품': 1 } },
+      { id: 'r_chest_tac', unlockLv: 15, cat: 'ARMOR', result: '전술 방탄복', count: 1, materials: { '강철판': 2, '두꺼운 천': 5, '고무 부품': 2 } },
+      { id: 'r_chest_swat', unlockLv: 25, cat: 'ARMOR', result: 'SWAT 진압 상의', count: 1, materials: { '강철판': 4, '전자회로 기판': 1, '고무 부품': 3 } },
+      { id: 'r_chest_power', unlockLv: 35, cat: 'ARMOR', result: '케블라 파워 흉갑', count: 1, materials: { '티타늄 합금': 3, '강철판': 3, '전자회로 기판': 2 } },
+
+      // 다리 방어구 (5레벨 단위 해금)
+      { id: 'r_legs_rags', unlockLv: 1, cat: 'ARMOR', result: '누더기 바지', count: 1, materials: { '두꺼운 천': 2, '식물 섬유': 2 } },
+      { id: 'r_legs_leather', unlockLv: 10, cat: 'ARMOR', result: '강화 가죽 각반', count: 1, materials: { '두꺼운 천': 3, '철 주괴': 1, '고무 부품': 1 } },
+      { id: 'r_legs_tac', unlockLv: 15, cat: 'ARMOR', result: '전술 방탄 각반', count: 1, materials: { '강철판': 1, '두꺼운 천': 4, '고무 부품': 1 } },
+      { id: 'r_legs_swat', unlockLv: 25, cat: 'ARMOR', result: 'SWAT 진압 각반', count: 1, materials: { '강철판': 3, '전자회로 기판': 1, '고무 부품': 2 } },
+      { id: 'r_legs_power', unlockLv: 35, cat: 'ARMOR', result: '케블라 파워 각반', count: 1, materials: { '티타늄 합금': 2, '강철판': 2, '전자회로 기판': 1 } },
+
+      // 배낭 (5레벨 단위 해금)
+      { id: 'r_bag_c', unlockLv: 5, cat: 'BACKPACK', result: '낡은 천 배낭', count: 1, materials: { '두꺼운 천': 3, '식물 섬유': 3 } },
+      { id: 'r_bag_u', unlockLv: 15, cat: 'BACKPACK', result: '보강된 등산 배낭', count: 1, materials: { '두꺼운 천': 5, '철 주괴': 2, '고무 부품': 1 } },
+      { id: 'r_bag_r', unlockLv: 25, cat: 'BACKPACK', result: '전술 몰리 백팩', count: 1, materials: { '강철판': 1, '두꺼운 천': 6, '고무 부품': 2 } }
     ];
 
     // ==========================================
@@ -602,10 +632,10 @@
       { id: 'qual_c', name: '꼼꼼한 손재주', rarity: 'COMMON', stat: 'qualityPct', val: 3, desc: '장비 제작/획득 시 상위 품질 등장 확률이 +3% 증가합니다.' },
       { id: 'qual_r', name: '마이스터 장인의 손길', rarity: 'RARE', stat: 'qualityPct', val: 7, desc: '장비 제작/획득 시 상위 품질 등장 확률이 +7% 증가합니다.' },
 
-      { id: 'luck_c', name: '행운: 소소한 횡재', rarity: 'COMMON', stat: 'luckDropPct', val: 1, targetRarity: 'COMMON', desc: '[일반] 등급 전리품 드랍 확률이 +1% 증가합니다.' },
-      { id: 'luck_u', name: '행운: 보급품 감각', rarity: 'UNCOMMON', stat: 'luckDropPct', val: 1, targetRarity: 'UNCOMMON', desc: '[고급] 등급 전리품 드랍 확률이 +1% 증가합니다.' },
-      { id: 'luck_r', name: '행운: 황무지 보물사냥꾼', rarity: 'RARE', stat: 'luckDropPct', val: 1, targetRarity: 'RARE', desc: '[희귀] 등급 전리품 드랍 확률이 +1% 증가합니다.' },
-      { id: 'luck_l', name: '행운: 기적의 유물 감식안', rarity: 'RELIC', stat: 'luckDropPct', val: 0.1, targetRarity: 'RELIC', desc: '[유물] 등급 전리품 드랍 확률이 +0.1% 증가합니다.' }
+      { id: 'luck_c', name: '행운: 소소한 횡재', rarity: 'COMMON', stat: 'luckDropPct', val: 1, targetRarity: 'COMMON', desc: '[일반] 등급 전리품 확보 감각이 +1% 강화됩니다.' },
+      { id: 'luck_u', name: '행운: 보급품 감각', rarity: 'UNCOMMON', stat: 'luckDropPct', val: 1, targetRarity: 'UNCOMMON', desc: '[일반] 등급 드랍 확률의 1%를 [고급] 등급 드랍 확률로 전환합니다.' },
+      { id: 'luck_r', name: '행운: 황무지 보물사냥꾼', rarity: 'RARE', stat: 'luckDropPct', val: 1, targetRarity: 'RARE', desc: '[일반] 등급 드랍 확률의 1%를 [희귀] 등급 드랍 확률로 전환합니다.' },
+      { id: 'luck_l', name: '행운: 기적의 유물 감식안', rarity: 'RELIC', stat: 'luckDropPct', val: 0.1, targetRarity: 'RELIC', desc: '[일반] 등급 드랍 확률의 0.1%를 [유물] 등급 드랍 확률로 전환합니다.' }
     ];
 
     // ==========================================
@@ -682,7 +712,7 @@
       acid_spitter:       { id: 'acid_spitter', name: '부식성 침뱉기 좀비', tier: 'NORMAL', behavior: 'AGGRESSIVE', maxHp: 48, atk: [10, 14], exp: 44, loot: ['구리 배선', '고무 부품', '방사능 해독제', '12게이지 산탄'] },
       stalker_mutant:     { id: 'stalker_mutant', name: '추적자 뮤턴트', tier: 'ELITE', behavior: 'AGGRESSIVE', maxHp: 72, atk: [14, 19], exp: 75, loot: ['철 주괴', '전자회로 기판', '구급상자', '5.56mm NATO탄'] },
       bunker_guard:       { id: 'bunker_guard', name: '중장갑 벙커 경비병', tier: 'ELITE', behavior: 'AGGRESSIVE', maxHp: 96, atk: [17, 23], exp: 110, loot: ['강철판', '5.56mm NATO탄', '7.62mm 철갑탄', '군용 정밀 수리 키트'] },
-      juggernaut_boss:    { id: 'juggernaut_boss', name: '실험체 저거너트 (BOSS)', tier: 'ELITE', behavior: 'AGGRESSIVE', maxHp: 145, atk: [22, 30], exp: 220, loot: ['티타늄 합금', 'SCAR-L', '케블라 파워 아머', '나노 합금 복원 키트'] }
+      juggernaut_boss:    { id: 'juggernaut_boss', name: '실험체 저거너트 (BOSS)', tier: 'ELITE', behavior: 'AGGRESSIVE', maxHp: 145, atk: [22, 30], exp: 220, loot: ['티타늄 합금', 'SCAR-L', '케블라 파워 흉갑', '케블라 파워 헬멧', '케블라 파워 각반', '나노 합금 복원 키트'] }
     };
 
     // ==========================================
@@ -900,10 +930,15 @@
       return 'POOR';
     }
 
+    const ARMOR_CATEGORIES = ['ARMOR_HEAD', 'ARMOR_CHEST', 'ARMOR_LEGS'];
+    function isArmorCategory(cat) {
+      return ARMOR_CATEGORIES.includes(cat);
+    }
+
     function createItemInstance(name, forcedQuality = null, count = 1) {
       const info = ITEM_DB[name];
       if (!info) return { name, count };
-      const isEquip = ['WEAPON', 'ARMOR', 'BACKPACK'].includes(info.category);
+      const isEquip = info.category === 'WEAPON' || isArmorCategory(info.category) || info.category === 'BACKPACK';
       if (!isEquip) {
         return { name, count: Math.max(1, count) };
       }
@@ -1006,13 +1041,21 @@
       ];
     }
 
-    function calcPlayerArmorDefense() {
-      const a = state?.equippedArmor;
-      if (!a || a.durability <= 0) return 0;
-      const info = ITEM_DB[a.name];
+    function calcSingleArmorPieceDef(inst) {
+      if (!inst || inst.durability <= 0) return 0;
+      const info = ITEM_DB[inst.name];
       if (!info || !info.def) return 0;
-      const qMult = (QUALITY_META[a.quality] || QUALITY_META.STANDARD).mult;
+      const qMult = (QUALITY_META[inst.quality] || QUALITY_META.STANDARD).mult;
       return Math.max(1, Math.round(info.def * qMult));
+    }
+
+    function calcPlayerArmorDefense() {
+      if (!state) return 0;
+      return (
+        calcSingleArmorPieceDef(state.equippedHead) +
+        calcSingleArmorPieceDef(state.equippedChest) +
+        calcSingleArmorPieceDef(state.equippedLegs)
+      );
     }
 
     function getCombatDodgeChance() {
@@ -1141,16 +1184,23 @@
     }
 
     function consumeArmorDurability() {
-      const a = state.equippedArmor;
-      if (!a) return;
-      a.durability = Math.max(0, a.durability - 1);
-      if (a.durability === 0) {
-        const brokenName = a.name;
-        state.equippedArmor = null;
-        addLog(`💥 [${brokenName}]의 내구도가 0이 되어 산산조각 파괴되었습니다!`, 'danger');
-      } else if (a.durability <= 5) {
-        addLog(`⚠️ 경고: [${a.name}] 내구도가 위험 수준(${a.durability})입니다! 파괴 전 수리하세요.`, 'warn');
-      }
+      const slots = [
+        { key: 'equippedHead', label: '머리 방어구' },
+        { key: 'equippedChest', label: '가슴 방어구' },
+        { key: 'equippedLegs', label: '다리 방어구' }
+      ];
+      slots.forEach(s => {
+        const a = state[s.key];
+        if (!a) return;
+        a.durability = Math.max(0, a.durability - 1);
+        if (a.durability === 0) {
+          const brokenName = a.name;
+          state[s.key] = null;
+          addLog(`💥 ${s.label} [${brokenName}]의 내구도가 0이 되어 산산조각 파괴되었습니다!`, 'danger');
+        } else if (a.durability <= 5) {
+          addLog(`⚠️ 경고: ${s.label} [${a.name}] 내구도가 위험 수준(${a.durability})입니다! 파괴 전 수리하세요.`, 'warn');
+        }
+      });
     }
 
     // ==========================================
@@ -1171,7 +1221,9 @@
         credits: 150,
         perks: [],
         equippedWeapon: null,
-        equippedArmor: null,
+        equippedHead: null,
+        equippedChest: null,
+        equippedLegs: null,
         equippedBackpack: null,
         backpack: [],
         rainwaterCollector: {
@@ -1334,6 +1386,11 @@
         dynamicNodes: rawState.dynamicNodes || {}
       };
       syncRainwaterCollectorState(merged, now);
+      // 구버전 단일 방어구 세이브 호환 이관
+      if (merged.equippedArmor) {
+        if (!merged.equippedChest) merged.equippedChest = merged.equippedArmor;
+        delete merged.equippedArmor;
+      }
 
       // 1) 오프라인 경과 시간 기반 기력 자연 회복 (1분당 +1, 잔여 초 유지)
       const anchorTime = merged.lastEnergyRegenAt || merged.lastSavedAt || now;
@@ -1966,7 +2023,9 @@
       else if (source === 'STORAGE') inst = state.storage[indexOrSlot];
       else if (source === 'EQUIPPED') {
         if (indexOrSlot === 'WEAPON') inst = state.equippedWeapon;
-        else if (indexOrSlot === 'ARMOR') inst = state.equippedArmor;
+        else if (indexOrSlot === 'ARMOR_HEAD') inst = state.equippedHead;
+        else if (indexOrSlot === 'ARMOR_CHEST') inst = state.equippedChest;
+        else if (indexOrSlot === 'ARMOR_LEGS') inst = state.equippedLegs;
         else if (indexOrSlot === 'BACKPACK') inst = state.equippedBackpack;
       }
       if (!inst) return;
@@ -1994,12 +2053,14 @@
       if (source === 'BACKPACK') {
         if (info.category === 'CONSUMABLE') {
           actionsHtml += `<button onclick="useConsumableFromBag(${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">💊 사용하기</button>`;
-        } else if (['WEAPON', 'ARMOR', 'BACKPACK'].includes(info.category)) {
+        } else if (info.category === 'WEAPON' || isArmorCategory(info.category) || info.category === 'BACKPACK') {
           actionsHtml += `<button onclick="equipItemFromBag(${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">⚔️ 장착하기</button>`;
         } else if (info.category === 'REPAIR_KIT') {
           const targets = [];
-          if (state.equippedWeapon) targets.push({ slot: 'WEAPON', item: state.equippedWeapon });
-          if (state.equippedArmor) targets.push({ slot: 'ARMOR', item: state.equippedArmor });
+          if (state.equippedWeapon) targets.push({ slot: 'WEAPON', label: '주무기', item: state.equippedWeapon });
+          if (state.equippedHead) targets.push({ slot: 'ARMOR_HEAD', label: '머리', item: state.equippedHead });
+          if (state.equippedChest) targets.push({ slot: 'ARMOR_CHEST', label: '가슴', item: state.equippedChest });
+          if (state.equippedLegs) targets.push({ slot: 'ARMOR_LEGS', label: '다리', item: state.equippedLegs });
 
           if (targets.length === 0) {
             actionsHtml += `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center text-slate-400">현재 장착 중인 무기나 방어구가 없습니다.</div>`;
@@ -2017,7 +2078,7 @@
                     ? 'bg-slate-950 border-slate-800 text-slate-500 cursor-not-allowed'
                     : 'bg-emerald-950/50 border-emerald-500/60 hover:bg-emerald-900/60 text-emerald-200'
                 }">
-                  <span class="font-bold">${tInfo.icon} ${t.item.name} (${t.item.durability}/${t.item.maxDurability})</span>
+                  <span class="font-bold">[${t.label}] ${tInfo.icon} ${t.item.name} (${t.item.durability}/${t.item.maxDurability})</span>
                   <span class="text-[10px] font-black">${reason}</span>
                 </button>
               `;
@@ -2085,9 +2146,15 @@
         return true;
       }
 
-      if (info.category === 'ARMOR') {
-        const prev = state.equippedArmor;
-        state.equippedArmor = inst;
+      if (isArmorCategory(info.category)) {
+        const slotMap = {
+          ARMOR_HEAD: { key: 'equippedHead', label: '머리 방어구' },
+          ARMOR_CHEST: { key: 'equippedChest', label: '가슴 방어구' },
+          ARMOR_LEGS: { key: 'equippedLegs', label: '다리 방어구' }
+        };
+        const targetMeta = slotMap[info.category];
+        const prev = state[targetMeta.key];
+        state[targetMeta.key] = inst;
         container.splice(idx, 1);
         if (prev) {
           if (container.length < (container === state.backpack ? getMaxBackpackSlots() : state.storageCapacity)) {
@@ -2098,7 +2165,7 @@
             state.backpack.push(prev);
           }
         }
-        addLog(`🛡️ 방어구 [${inst.name}]을(를) 착용했습니다.`, 'info');
+        addLog(`🛡️ ${targetMeta.label} [${inst.name}]을(를) 착용했습니다.`, 'info');
         return true;
       }
 
@@ -2179,15 +2246,22 @@
         state.equippedWeapon = null;
         state.backpack.push(item);
         addLog(`주무기 [${item.name}]을(를) 해제해 가방에 넣었습니다.`, 'info');
-      } else if (slot === 'ARMOR' && state.equippedArmor) {
+      } else if (['ARMOR_HEAD', 'ARMOR_CHEST', 'ARMOR_LEGS'].includes(slot)) {
+        const slotKeyMap = {
+          ARMOR_HEAD: { key: 'equippedHead', label: '머리 방어구' },
+          ARMOR_CHEST: { key: 'equippedChest', label: '가슴 방어구' },
+          ARMOR_LEGS: { key: 'equippedLegs', label: '다리 방어구' }
+        };
+        const meta = slotKeyMap[slot];
+        if (!state[meta.key]) return;
         if (state.backpack.length >= maxBag) {
           addLog('가방에 빈 칸이 없어 방어구를 해제할 수 없습니다.', 'warn');
           return;
         }
-        const item = state.equippedArmor;
-        state.equippedArmor = null;
+        const item = state[meta.key];
+        state[meta.key] = null;
         state.backpack.push(item);
-        addLog(`방어구 [${item.name}]을(를) 해제해 가방에 넣었습니다.`, 'info');
+        addLog(`${meta.label} [${item.name}]을(를) 해제해 가방에 넣었습니다.`, 'info');
       } else if (slot === 'BACKPACK' && state.equippedBackpack) {
         if (state.backpack.length + 1 > 10) {
           addLog('기본 가방 용량(10칸)을 초과하여 현재 배낭을 벗을 수 없습니다.', 'warn');
@@ -2209,7 +2283,13 @@
       const kit = state.backpack[bagIdx];
       if (!kit) return;
       const kitInfo = ITEM_DB[kit.name];
-      const target = targetSlot === 'WEAPON' ? state.equippedWeapon : state.equippedArmor;
+      const repairSlotMap = {
+        WEAPON: state.equippedWeapon,
+        ARMOR_HEAD: state.equippedHead,
+        ARMOR_CHEST: state.equippedChest,
+        ARMOR_LEGS: state.equippedLegs
+      };
+      const target = repairSlotMap[targetSlot];
       if (!kitInfo || !target) return;
 
       const targetInfo = ITEM_DB[target.name];
@@ -2281,33 +2361,38 @@
         : '<div class="text-center text-slate-500 py-2">아직 습득한 생존 특성이 없습니다.</div>';
 
       document.getElementById('character-sheet-body').innerHTML = `
-        <div class="grid grid-cols-3 gap-2 items-center bg-slate-950 border border-slate-800 rounded-2xl p-3">
-          <div class="space-y-2">
-            ${renderEquipSlot('WEAPON', '주무기 슬롯', '⚔️', state.equippedWeapon)}
-            ${renderEquipSlot('BACKPACK', '배낭 슬롯', '🎒', state.equippedBackpack)}
-          </div>
-
-          <div class="flex flex-col items-center justify-center py-2 bg-slate-900/80 border border-slate-800 rounded-xl">
-            <svg viewBox="0 0 100 140" class="w-20 h-28">
-              <circle cx="50" cy="24" r="14" fill="${state.equippedArmor ? '#38bdf8' : '#94a3b8'}"/>
-              <rect x="32" y="42" width="36" height="46" rx="8" fill="${state.equippedArmor ? '#0284c7' : '#475569'}"/>
-              <rect x="18" y="44" width="11" height="40" rx="5" fill="#64748b"/>
-              <rect x="71" y="44" width="11" height="40" rx="5" fill="#64748b"/>
-              <rect x="34" y="92" width="13" height="42" rx="5" fill="#334155"/>
-              <rect x="53" y="92" width="13" height="42" rx="5" fill="#334155"/>
-            </svg>
-            <span class="text-[10px] font-mono-num text-cyan-300 font-bold mt-1 truncate max-w-full px-1">${state.nickname || 'SURVIVOR'} Lv.${state.level}</span>
-          </div>
-
-          <div class="space-y-2">
-            ${renderEquipSlot('ARMOR', '방어구 슬롯', '🛡️', state.equippedArmor)}
-            <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1 font-mono-num text-[10px]">
-              <div class="flex justify-between"><span class="text-slate-400">공격력</span><span class="text-rose-400 font-bold">${atk[0]}~${atk[1]}</span></div>
-              <div class="flex justify-between"><span class="text-slate-400">방어력</span><span class="text-sky-400 font-bold">${def}</span></div>
-              <div class="flex justify-between"><span class="text-slate-400">가방칸</span><span class="text-cyan-400 font-bold">${maxBag}칸</span></div>
-              <div class="flex justify-between"><span class="text-slate-400">회피율</span><span class="text-emerald-400 font-bold">${dodgePct}%</span></div>
-              <div class="flex justify-between"><span class="text-slate-400">도주율</span><span class="text-amber-400 font-bold">${escPct}%</span></div>
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+          <div class="grid grid-cols-3 gap-2 items-center">
+            <div class="space-y-2">
+              ${renderEquipSlot('WEAPON', '주무기 슬롯', '⚔️', state.equippedWeapon)}
+              ${renderEquipSlot('BACKPACK', '배낭 슬롯', '🎒', state.equippedBackpack)}
             </div>
+
+            <div class="flex flex-col items-center justify-center py-2 bg-slate-900/80 border border-slate-800 rounded-xl">
+              <svg viewBox="0 0 100 140" class="w-20 h-28">
+                <circle cx="50" cy="24" r="14" fill="${state.equippedHead ? '#38bdf8' : '#94a3b8'}"/>
+                <rect x="32" y="42" width="36" height="46" rx="8" fill="${state.equippedChest ? '#0284c7' : '#475569'}"/>
+                <rect x="18" y="44" width="11" height="40" rx="5" fill="#64748b"/>
+                <rect x="71" y="44" width="11" height="40" rx="5" fill="#64748b"/>
+                <rect x="34" y="92" width="13" height="42" rx="5" fill="${state.equippedLegs ? '#0ea5e9' : '#334155'}"/>
+                <rect x="53" y="92" width="13" height="42" rx="5" fill="${state.equippedLegs ? '#0ea5e9' : '#334155'}"/>
+              </svg>
+              <span class="text-[10px] font-mono-num text-cyan-300 font-bold mt-1 truncate max-w-full px-1">${state.nickname || 'SURVIVOR'} Lv.${state.level}</span>
+            </div>
+
+            <div class="space-y-1.5">
+              ${renderEquipSlot('ARMOR_HEAD', '머리 방어구', '🪖', state.equippedHead)}
+              ${renderEquipSlot('ARMOR_CHEST', '가슴 방어구', '🦺', state.equippedChest)}
+              ${renderEquipSlot('ARMOR_LEGS', '다리 방어구', '👖', state.equippedLegs)}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-5 gap-1 p-2 rounded-xl bg-slate-900 border border-slate-800 font-mono-num text-[10px] text-center">
+            <div><span class="text-slate-400">공격력</span><br><span class="text-rose-400 font-bold">${atk[0]}~${atk[1]}</span></div>
+            <div><span class="text-slate-400">총 방어</span><br><span class="text-sky-400 font-bold">${def}</span></div>
+            <div><span class="text-slate-400">가방칸</span><br><span class="text-cyan-400 font-bold">${maxBag}칸</span></div>
+            <div><span class="text-slate-400">회피율</span><br><span class="text-emerald-400 font-bold">${dodgePct}%</span></div>
+            <div><span class="text-slate-400">도주율</span><br><span class="text-amber-400 font-bold">${escPct}%</span></div>
           </div>
         </div>
 
@@ -2380,7 +2465,7 @@
               ${state.backpack.length
                 ? state.backpack.map((inst, idx) => {
                     const iInfo = ITEM_DB[inst.name];
-                    const quickAct = iInfo && ['WEAPON', 'ARMOR', 'BACKPACK'].includes(iInfo.category)
+                    const quickAct = iInfo && (iInfo.category === 'WEAPON' || isArmorCategory(iInfo.category) || iInfo.category === 'BACKPACK')
                       ? `<button onclick="event.stopPropagation(); equipItemFromBag(${idx})" class="px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 text-[9px] font-black shrink-0">착용</button>`
                       : `<span class="text-[9px] text-cyan-400 font-bold shrink-0">보관→</span>`;
                     return renderItemChipHtml(inst, `onclick="openTransferConfirmModal('BAG_TO_STORAGE', ${idx})"`, quickAct);
@@ -2400,7 +2485,7 @@
                 ? state.storage.map((inst, idx) => {
                     const iInfo = ITEM_DB[inst.name];
                     let quickAct = `<span class="text-[9px] text-amber-400 font-bold shrink-0">←휴대</span>`;
-                    if (iInfo && ['WEAPON', 'ARMOR', 'BACKPACK'].includes(iInfo.category)) {
+                    if (iInfo && (iInfo.category === 'WEAPON' || isArmorCategory(iInfo.category) || iInfo.category === 'BACKPACK')) {
                       quickAct = `
                         <div class="flex items-center gap-1 shrink-0">
                           <button onclick="equipItemFromStorageDirect(${idx}, event)" class="px-1.5 py-0.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 text-[9px] font-black">착용</button>
@@ -4003,18 +4088,18 @@
       let pool = [];
       if (chestType === 'MATERIAL_CHEST') {
         pool = danger === 1
-          ? ['소나무 통나무', '식물 섬유', '고철', '철광석', '소나무 판자']
+          ? ['소나무 통나무', '식물 섬유', '고철', '철광석', '소나무 판자', '생수']
           : danger === 2
-            ? ['철광석', '고무 부품', '구리 배선', '철 주괴', '간이 수리 키트']
+            ? ['철광석', '고무 부품', '구리 배선', '철 주괴', '간이 수리 키트', '생수']
             : ['철 주괴', '강철판', '전자회로 기판', '티타늄 합금', '벙커 보안 키카드'];
       } else if (chestType === 'MEDICAL_CHEST') {
         pool = danger <= 2
-          ? ['붕대', '생수', '통조림', '당근 스튜', '구급상자']
-          : ['구급상자', '방사능 해독제', '에너지 드링크', '표준 공구 수리 키트'];
+          ? ['붕대', '생수', '생수', '통조림', '당근 스튜', '구급상자']
+          : ['구급상자', '방사능 해독제', '에너지 드링크', '생수', '표준 공구 수리 키트'];
       } else {
         pool = danger <= 2
-          ? ['글록 17', '전술 산탄총', '9mm 실탄', '12게이지 산탄', '강화 가죽 방어구', '표준 공구 수리 키트']
-          : ['M16 돌격소총', 'AK-47', 'VSS 빈토레즈', '전술 방탄복', 'SWAT 특수기동대 방어구', '5.56mm NATO탄', '7.62mm 철갑탄', '군용 정밀 수리 키트'];
+          ? ['글록 17', '전술 산탄총', '9mm 실탄', '12게이지 산탄', '강화 가죽 헬멧', '강화 가죽 재킷', '강화 가죽 각반', '표준 공구 수리 키트']
+          : ['M16 돌격소총', 'AK-47', 'VSS 빈토레즈', '전술 방탄 헬멧', '전술 방탄복', '전술 방탄 각반', 'SWAT 진압 헬멧', 'SWAT 진압 상의', 'SWAT 진압 각반', '5.56mm NATO탄', '7.62mm 철갑탄', '군용 정밀 수리 키트'];
       }
 
       const dropCount = chestType === 'MILITARY_CHEST' ? 2 : (Math.random() < 0.45 ? 2 : 1);
@@ -4385,20 +4470,55 @@
 
     function pickLootWithLuckPerk(pool) {
       if (!Array.isArray(pool) || pool.length === 0) return '고철';
-      const weighted = pool.map(itemName => {
-        const r = ITEM_DB[itemName]?.rarity || 'COMMON';
-        const bonusPct = getLuckRarityBonus(r);
-        // 기본 가중치 100에 행운 특성 보너스(일반/고급/희귀 +1%p, 유물 +0.1%p) 반영
-        const weight = 100 * (1 + bonusPct / 100);
-        return { itemName, weight };
+
+      // 등급별 분류 후 일반 등급 드랍 확률을 행운 특성 등급 확률로 전환
+      const groups = { COMMON: [], UNCOMMON: [], RARE: [], RELIC: [] };
+      pool.forEach(name => {
+        const r = ITEM_DB[name]?.rarity || 'COMMON';
+        if (groups[r]) groups[r].push(name);
       });
-      const totalW = weighted.reduce((s, x) => s + x.weight, 0);
-      let roll = Math.random() * totalW;
-      for (const entry of weighted) {
-        roll -= entry.weight;
-        if (roll <= 0) return entry.itemName;
+
+      const activeRarities = Object.keys(groups).filter(r => groups[r].length > 0);
+      if (activeRarities.length === 1) {
+        const onlyList = groups[activeRarities[0]];
+        return onlyList[Math.floor(Math.random() * onlyList.length)];
       }
-      return weighted[weighted.length - 1].itemName;
+
+      const baseWeightPerItem = 100;
+      const tierWeights = {
+        COMMON: groups.COMMON.length * baseWeightPerItem,
+        UNCOMMON: groups.UNCOMMON.length * baseWeightPerItem,
+        RARE: groups.RARE.length * baseWeightPerItem,
+        RELIC: groups.RELIC.length * baseWeightPerItem
+      };
+      const totalBase = Object.values(tierWeights).reduce((s, v) => s + v, 0);
+
+      // 일반(COMMON) 등급이 풀에 존재할 때, 일반 등급 확률에서 행운 특성만큼 차감해 해당 등급으로 이전
+      if (tierWeights.COMMON > 0) {
+        for (const targetR of ['UNCOMMON', 'RARE', 'RELIC']) {
+          if (tierWeights[targetR] <= 0) continue;
+          const shiftPct = getLuckRarityBonus(targetR); // UNCOMMON/RARE: 1% 단위, RELIC: 0.1% 단위
+          if (shiftPct > 0) {
+            const shiftWeight = Math.min(tierWeights.COMMON * 0.85, totalBase * (shiftPct / 100));
+            tierWeights.COMMON -= shiftWeight;
+            tierWeights[targetR] += shiftWeight;
+          }
+        }
+      }
+
+      const finalTotal = Object.values(tierWeights).reduce((s, v) => s + v, 0);
+      let roll = Math.random() * finalTotal;
+      let chosenRarity = activeRarities[activeRarities.length - 1];
+      for (const rKey of activeRarities) {
+        roll -= tierWeights[rKey];
+        if (roll <= 0) {
+          chosenRarity = rKey;
+          break;
+        }
+      }
+
+      const candidates = groups[chosenRarity];
+      return candidates[Math.floor(Math.random() * candidates.length)];
     }
 
     function handleCombatVictory(enemy) {
@@ -4491,7 +4611,7 @@
       if (subPanel === 'EQUIP') {
         const equips = state.backpack
           .map((inst, idx) => ({ inst, idx, info: ITEM_DB[inst.name] }))
-          .filter(x => x.info && (x.info.category === 'WEAPON' || x.info.category === 'ARMOR'));
+          .filter(x => x.info && (x.info.category === 'WEAPON' || isArmorCategory(x.info.category)));
 
         inlinePanelHtml = `
           <div class="bg-slate-950 border border-amber-500/50 rounded-xl p-2 space-y-1.5">
@@ -4829,8 +4949,18 @@
 
     const PATCH_NOTES = [
       {
-        version: '1.2 패치',
+        version: '1.3 패치',
         tag: 'LATEST',
+        changes: [
+          '방어구 세분화: 기존 단일 방어구를 머리 방어구·가슴 방어구·다리 방어구 3부위로 분리 (기존 등급 체계 유지 및 부위별 방어력 합산 적용)',
+          '파밍지 보급 상자 내 생수 드랍 확률 소폭 상향',
+          '행운 특성 개편: 일반 등급 전리품의 드랍 확률을 차감하여 해당 특성 등급(고급/희귀/유물)의 드랍 확률로 전환하도록 변경',
+          '제작식 해금 레벨 대폭 상향: 1레벨, 5레벨, 10레벨, 15레벨 등 5레벨 단위로 순차 해금되도록 조정'
+        ]
+      },
+      {
+        version: '1.2 패치',
+        tag: 'PREVIOUS',
         changes: [
           '은신처 보유특성 탭을 샤워장으로 변경 및 빗물받이 제작 추가 (소나무 판자 2, 두꺼운 천 3, 철 주괴 2 투입 / 완성 시 10분마다 생수 2개 자동 생산, 오프라인 포함 최대 10개 누적)',
           '샤워장 기능 추가: 생수 4개 소모 시 방사능 0% 완전 제거, 체력 +50 및 기력 +30 회복',
