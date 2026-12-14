@@ -1368,6 +1368,7 @@
           },
           repairKitUsed: false
         },
+        lastSeenPatchVersion: '',
         isTraveling: false,
         isScavenging: false,
         travelFrom: null,
@@ -2695,7 +2696,15 @@
                         </div>
                       `;
                     }
-                    return renderItemChipHtml(inst, `onclick="openTransferConfirmModal('STORAGE_TO_BAG', ${idx})"`, quickAct);
+                    if (iInfo && iInfo.category === 'REPAIR_KIT' && state.location === 'CITY_HUB') {
+                      quickAct = `
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button onclick="event.stopPropagation(); openItemDetailModal('STORAGE', ${idx})" class="px-1.5 py-0.5 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[9px] font-black">수리</button>
+                          <span class="text-[9px] text-slate-400 font-bold">휴대</span>
+                        </div>
+                      `;
+                    }
+                    return renderItemChipHtml(inst, `onclick="openItemDetailModal('STORAGE', ${idx})"`, quickAct);
                   }).join('')
                 : '<div class="col-span-2 text-center text-slate-600 py-4 text-[11px]">안전 창고가 비어 있습니다.</div>'}
             </div>
@@ -5699,21 +5708,57 @@
       }
     ];
 
-    function openPatchNoteModal() {
+    function getLatestPatchEntry() {
+      if (!Array.isArray(PATCH_NOTES) || PATCH_NOTES.length === 0) return null;
+      return PATCH_NOTES.find(p => p.tag === 'LATEST') || PATCH_NOTES[0];
+    }
+
+    function markLatestPatchAsSeen() {
+      const latest = getLatestPatchEntry();
+      if (!latest || !state) return;
+      state.lastSeenPatchVersion = latest.version;
+      flushSaveNow();
+    }
+
+    function openPatchNoteModal(latestOnly = false) {
       const body = document.getElementById('patch-note-body');
+      const headerTitle = document.querySelector('#patch-note-modal h3');
+      const headerSub = document.querySelector('#patch-note-modal .text-amber-400');
       if (!body) return;
-      body.innerHTML = PATCH_NOTES.map(pn => `
+
+      const latest = getLatestPatchEntry();
+      const listToRender = latestOnly && latest ? [latest] : PATCH_NOTES;
+
+      if (headerSub) {
+        headerSub.textContent = latestOnly ? 'NEW PATCH ALERT // SECTOR-09' : 'UPDATE LOGS // SECTOR-09';
+      }
+      if (headerTitle) {
+        headerTitle.textContent = latestOnly ? `🆕 신규 패치 안내 (${latest?.version || ''})` : '📋 패치노트';
+      }
+
+      body.innerHTML = listToRender.map(pn => `
         <div class="p-3.5 rounded-xl bg-slate-950 border border-amber-500/40 space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-sm font-black text-amber-300">${pn.version}</span>
-            <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono-num text-[10px] font-bold">${pn.tag}</span>
+            <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono-num text-[10px] font-bold">${latestOnly ? 'NEW UPDATE' : pn.tag}</span>
           </div>
           <ul class="space-y-1.5 text-slate-200 text-xs list-disc pl-4 leading-relaxed">
             ${pn.changes.map(c => `<li>${c}</li>`).join('')}
           </ul>
         </div>
       `).join('');
+
+      markLatestPatchAsSeen();
       openModal('patch-note-modal');
+    }
+
+    function checkAndShowNewPatchPopup() {
+      if (!state) return;
+      const latest = getLatestPatchEntry();
+      if (!latest) return;
+      if (state.lastSeenPatchVersion !== latest.version) {
+        openPatchNoteModal(true);
+      }
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -5722,6 +5767,7 @@
       renderLobbyScreen();
       renderAll();
       initFirebaseCloudIfConfigured();
+      checkAndShowNewPatchPopup();
       setInterval(gameTick, 1000);
     });
   </script>
