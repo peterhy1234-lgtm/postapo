@@ -81,7 +81,7 @@
     <!-- 0. 타이틀 로비 화면 오버레이 -->
     <div id="lobby-screen" class="absolute inset-0 bg-slate-950 z-[90] flex flex-col justify-between p-5 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.14),transparent_55%)]">
       <div class="flex items-center justify-between text-[10px] font-mono-num text-slate-400">
-        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.4 // LOCAL-SAVE</span>
+        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.5 // LOCAL-SAVE</span>
         <button onclick="openPatchNoteModal()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 font-sans font-black text-[10px] transition">
           📋 패치노트
         </button>
@@ -814,7 +814,7 @@
         name: '소나무 외곽 숲',
         type: 'STATIC',
         danger: 1,
-        x: 315, y: 545,
+        x: 360, y: 515,
         radPerTurn: 2,
         desc: '도시 남서쪽 성벽 너머 비교적 오염이 덜한 외곽 삼림지대. 목재와 섬유, 기초 고철을 안전하게 파밍하기 좋습니다.',
         lootPreview: ['소나무 통나무', '식물 섬유', '고철', '생수'],
@@ -836,7 +836,7 @@
         name: '폐쇄된 군수 공장',
         type: 'STATIC',
         danger: 3,
-        x: 300, y: 245,
+        x: 250, y: 230,
         radPerTurn: 9,
         desc: '도시 북서쪽 외곽에 방사능 안개가 짙게 깔린 옛 병기 생산 단지. 희귀 금속과 총기 부품, 벙커 키카드가 출토됩니다.',
         lootPreview: ['철 주괴', '강철판', '전자회로 기판', '벙커 보안 키카드', '5.56mm NATO탄'],
@@ -847,7 +847,7 @@
         name: '제4 군사벙커 (심층 던전)',
         type: 'DUNGEON',
         danger: 4,
-        x: 785, y: 215,
+        x: 845, y: 165,
         radPerTurn: 13,
         requiresKeycard: true,
         desc: '도시 북동쪽 격리구역 심층부에 봉인된 지하 전략 벙커. 진입 시 [벙커 보안 키카드] 1장이 필요하며 최상급 유물 장비가 잠들어 있습니다.',
@@ -3610,9 +3610,14 @@
       const nodes = getAllWorldNodes();
       const a = nodes[fromId] || nodes.CITY_HUB;
       const b = nodes[toId] || nodes.forest_outskirts;
-      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      const rawDist = Math.hypot(b.x - a.x, b.y - a.y);
+      const tierRef = Math.max(a.danger || 0, b.danger || 0);
+      // 파밍지 난이도(위험도)별로 거리 차등 적용 (Lv.1 < Lv.2 < Lv.3 < Lv.4)
+      const tierMinDist = { 0: 0, 1: 190, 2: 265, 3: 345, 4: 425 };
+      const dist = Math.max(rawDist, tierMinDist[tierRef] || rawDist);
       const energyCost = Math.max(8, Math.round(dist / 24));
-      const travelSec = Math.max(3, Math.round(dist / 95));
+      // 기존 이동 시간 대비 +1초 증가
+      const travelSec = Math.max(3, Math.round(dist / 95)) + 1;
       return { dist, energyCost, travelSec };
     }
 
@@ -3944,11 +3949,11 @@
               <path d="M 0 650 Q 260 610 525 650 T 1050 610" fill="none" stroke="rgba(16, 185, 129, 0.12)" stroke-width="24" stroke-linecap="round"/>
               <ellipse cx="525" cy="420" rx="285" ry="215" fill="none" stroke="rgba(148, 163, 184, 0.16)" stroke-width="4" stroke-dasharray="10 10"/>
               <!-- 거점 도시에서 4방위 파밍지로 뻗어나가는 연결 도로 -->
-              <path d="M 525 420 L 315 545 M 525 420 L 755 540 M 525 420 L 300 245 M 525 420 L 785 215" fill="none" stroke="rgba(148, 163, 184, 0.24)" stroke-width="5" stroke-dasharray="10 8"/>
+              <path d="M 525 420 L 360 515 M 525 420 L 755 540 M 525 420 L 250 230 M 525 420 L 845 165" fill="none" stroke="rgba(148, 163, 184, 0.24)" stroke-width="5" stroke-dasharray="10 8"/>
               <!-- 중앙 제9격리도시 안전 반경 -->
               <circle cx="525" cy="420" r="115" fill="rgba(34, 211, 238, 0.06)" stroke="rgba(34, 211, 238, 0.32)" stroke-width="2" stroke-dasharray="6 6"/>
               <!-- 북동쪽 심층 오염 경계 -->
-              <circle cx="785" cy="215" r="125" fill="rgba(244, 63, 94, 0.06)" stroke="rgba(244, 63, 94, 0.24)" stroke-width="1.5" stroke-dasharray="4 6"/>
+              <circle cx="845" cy="165" r="125" fill="rgba(244, 63, 94, 0.06)" stroke="rgba(244, 63, 94, 0.24)" stroke-width="1.5" stroke-dasharray="4 6"/>
 
               ${showRouteLine ? `
                 <line x1="${px}" y1="${py}" x2="${targetNodeForLine.x}" y2="${targetNodeForLine.y}"
@@ -3993,6 +3998,15 @@
         consumeItemFromContainer(state.backpack, '벙커 보안 키카드', 1);
         state.bunkerUnlocked = true;
         addLog('💳 [벙커 보안 키카드]를 스캔해 제4 군사벙커 격벽 봉인을 해제했습니다!', 'event');
+      }
+
+      // 도시에서 파밍지로 출발할 때 무기 또는 회복 아이템 미소지 시 경고 팝업
+      if (state.location === 'CITY_HUB' && targetId !== 'CITY_HUB' && !arguments[1]) {
+        const missingList = getMissingGearWarnings();
+        if (missingList.length > 0) {
+          showMissingGearConfirmPopup(missingList, () => startTravel(targetId, true));
+          return;
+        }
       }
 
       state.energy -= metrics.energyCost;
@@ -4040,10 +4054,64 @@
       }, 150);
     }
 
-    function enterCurrentLocation() {
+    function getMissingGearWarnings() {
+      const hasWeapon = Boolean(
+        (state.equippedWeapon && state.equippedWeapon.durability > 0) ||
+        state.backpack.some(inst => {
+          const info = ITEM_DB[inst.name];
+          return info && info.category === 'WEAPON' && (inst.durability === undefined || inst.durability > 0);
+        })
+      );
+      const hasHealItem = state.backpack.some(inst => {
+        const info = ITEM_DB[inst.name];
+        return info && info.category === 'CONSUMABLE' && (info.healHp || 0) > 0;
+      });
+      const missing = [];
+      if (!hasWeapon) missing.push('⚔️ 무기 (장착 또는 가방 소지)');
+      if (!hasHealItem) missing.push('💊 체력 회복 아이템 (붕대, 구급상자, 통조림 등)');
+      return missing;
+    }
+
+    function showMissingGearConfirmPopup(missingList, onProceed) {
+      const itemsHtml = missingList.map(m => `<li class="text-amber-300 font-bold">${m}</li>`).join('');
+      openConfirmModal(
+        '⚠️ 출정 장비 미비 경고',
+        `<div class="space-y-2.5">
+          <div class="p-3 rounded-xl bg-rose-950/50 border border-rose-500/60 space-y-1.5">
+            <div class="text-xs font-black text-rose-300">무기나 힐템이 없는데 그래도 입장하시겠습니까?</div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">현재 아래 필수 생존 물자가 준비되어 있지 않습니다:</p>
+            <ul class="list-disc pl-4 text-[11px] space-y-0.5">${itemsHtml}</ul>
+          </div>
+        </div>`,
+        [
+          {
+            label: '그래도 입장하기',
+            style: 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black',
+            onClick: () => {
+              closeModal('confirm-modal');
+              onProceed();
+            }
+          },
+          {
+            label: '준비하러 돌아가기',
+            style: 'bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold',
+            onClick: () => closeModal('confirm-modal')
+          }
+        ]
+      );
+    }
+
+    function enterCurrentLocation(skipWarning = false) {
       if (state.location === 'CITY_HUB') {
         switchMainTab('HIDEOUT');
         return;
+      }
+      if (!skipWarning) {
+        const missingList = getMissingGearWarnings();
+        if (missingList.length > 0) {
+          showMissingGearConfirmPopup(missingList, () => enterCurrentLocation(true));
+          return;
+        }
       }
       state.mapInspectOpen = false;
       state.activeNavTab = 'FARMING';
@@ -5169,8 +5237,16 @@
 
     const PATCH_NOTES = [
       {
-        version: '1.4 패치',
+        version: '1.5 패치',
         tag: 'LATEST',
+        changes: [
+          '출정 장비 확인 경고 추가: 무기 또는 체력 회복 아이템을 챙기지 않고 파밍지 진입 시도 시 확인 안내 팝업 출력',
+          '파밍지 거리 및 이동 시간 조정: 파밍지 난이도(위험도)별로 거리를 차등 배치하고 이동 시간을 1초씩 증가'
+        ]
+      },
+      {
+        version: '1.4 패치',
+        tag: 'PREVIOUS',
         changes: [
           '중복 특성 통합: 동일 특성을 여러 번 획득하면 하나로 합쳐지며 이름 옆에 LV이 상승하고 합산 수치가 표시되도록 개선',
           '파밍지 탐색 조우 확률 조정: 몬스터 등장 60%, 보급 상자 발견 30%, 특수 이벤트 10%로 변경',
