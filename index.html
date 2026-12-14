@@ -81,7 +81,7 @@
     <!-- 0. 타이틀 로비 화면 오버레이 -->
     <div id="lobby-screen" class="absolute inset-0 bg-slate-950 z-[90] flex flex-col justify-between p-5 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.14),transparent_55%)]">
       <div class="flex items-center justify-between text-[10px] font-mono-num text-slate-400">
-        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.6 // LOCAL-SAVE</span>
+        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.7 // LOCAL-SAVE</span>
         <button onclick="openPatchNoteModal()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 font-sans font-black text-[10px] transition">
           📋 패치노트
         </button>
@@ -1342,6 +1342,7 @@
         mapNeedsCenter: true,
         bunkerUnlocked: false,
         monsterEncounterCount: 0,
+        deathReliefUsedCount: 0,
         isTraveling: false,
         isScavenging: false,
         travelFrom: null,
@@ -4248,7 +4249,7 @@
     }
 
     function finalizeScavengeResult(zone) {
-      const mobChance = 0.60;   // 몬스터 출현 확률 60%
+      const mobChance = (zone.danger === 1) ? 0.40 : 0.60; // 1레벨 파밍지 40%, 그 외 60%
       const eventChance = 0.10; // 특수 이벤트 발생 확률 10% (나머지 30% 상자 발견)
       const roll = Math.random();
 
@@ -4669,6 +4670,23 @@
       } else if (actionType === 'DODGE') {
         isDodging = true;
         addLog('💨 자세를 낮추고 회피 기동 태세에 들어갑니다!', 'info');
+      } else if (actionType === 'ESCAPE') {
+        if (enemy.cannotEscape) {
+          addLog(`🚫 [${enemy.name}] 앞에서는 전투 중 도주할 수 없습니다!`, 'danger');
+          renderAll();
+          return;
+        }
+        if (Math.random() < 0.30) {
+          addLog(`🏃 30% 도주 판정 성공! [${enemy.name}]과의 전투에서 빠져나왔습니다.`, 'success');
+          state.pendingEncounterEnemy = null;
+          state.combat = null;
+          state.farmingSubView = 'ZONE';
+          flushSaveNow();
+          renderAll();
+          return;
+        } else {
+          addLog(`⚠️ 도주 실패! [${enemy.name}]의 추격을 뿌리치지 못했습니다.`, 'warn');
+        }
       }
 
       setTimeout(() => {
@@ -4847,6 +4865,47 @@
       openCombatLootPopup(enemy.name, enemy.exp, rewardsList);
     }
 
+    function deliverReliefItem(itemName, qty) {
+      const maxBag = getMaxBackpackSlots();
+      const bagRes = addItemCountToContainer(state.backpack, maxBag, itemName, qty);
+      let delivered = bagRes.added;
+      if (bagRes.overflow > 0) {
+        const stRes = addItemCountToContainer(state.storage, state.storageCapacity, itemName, bagRes.overflow);
+        delivered += stRes.added;
+      }
+      return delivered;
+    }
+
+    function openDeathReliefPopup(usedCount, maxCount, bandageDelivered, cannedDelivered) {
+      const remainCount = Math.max(0, maxCount - usedCount);
+      openConfirmModal(
+        '🚑 은신처 긴급 구호 물품 지급',
+        `<div class="space-y-2.5">
+          <div class="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 space-y-1.5">
+            <div class="text-xs font-black text-emerald-300">사망 후 은신처에서 부활했습니다!</div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">제9격리도시 긴급 구호반에서 생존 지원 물품을 지급했습니다. (${usedCount}/${maxCount}회 지원 완료 · 잔여 ${remainCount}회)</p>
+          </div>
+          <div class="space-y-1.5">
+            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-700 flex items-center justify-between">
+              <span class="font-bold text-slate-100">🩹 붕대</span>
+              <span class="font-mono-num text-cyan-300 font-bold">x${bandageDelivered} 지급</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-700 flex items-center justify-between">
+              <span class="font-bold text-slate-100">🥫 통조림</span>
+              <span class="font-mono-num text-cyan-300 font-bold">x${cannedDelivered} 지급</span>
+            </div>
+          </div>
+        </div>`,
+        [
+          {
+            label: '구호 물품 수령 완료',
+            style: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black',
+            onClick: () => closeModal('confirm-modal')
+          }
+        ]
+      );
+    }
+
     function handlePlayerCollapse(reason) {
       const lostSlots = state.backpack.length;
       state.backpack = [];
@@ -4860,9 +4919,28 @@
       state.activeNavTab = 'HIDEOUT';
       state.farmingSubView = 'MAP';
 
+      const maxRelief = 3;
+      const usedRelief = state.deathReliefUsedCount || 0;
+      let grantedRelief = false;
+      let bCount = 0;
+      let cCount = 0;
+
+      if (usedRelief < maxRelief) {
+        state.deathReliefUsedCount = usedRelief + 1;
+        bCount = deliverReliefItem('붕대', 3);
+        cCount = deliverReliefItem('통조림', 3);
+        grantedRelief = true;
+      }
+
       addLog(`☠️ ${reason} 가방 속 전리품(${lostSlots}슬롯)을 모두 유실한 채 제9격리도시 의무실로 긴급 후송되었습니다.`, 'danger');
+      if (grantedRelief) {
+        addLog(`🚑 부활 구호 물품 지급 (${state.deathReliefUsedCount}/${maxRelief}회): 붕대 x${bCount}, 통조림 x${cCount}`, 'success');
+      }
       flushSaveNow();
       renderAll();
+      if (grantedRelief) {
+        openDeathReliefPopup(state.deathReliefUsedCount, maxRelief, bCount, cCount);
+      }
     }
 
     function renderDedicatedCombatView(container) {
@@ -5024,22 +5102,32 @@
 
           ${inlinePanelHtml}
 
-          <!-- 하단: 4대 전술 액션 버튼 -->
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="playerCombatAction('ATTACK')" class="p-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-white font-black text-xs shadow-lg flex flex-col items-center justify-center">
+          <!-- 하단: 전술 액션 버튼 (공격 / 회피 / 도주 / 장비변경 / 소모품) -->
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="playerCombatAction('ATTACK')" class="p-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-white font-black text-xs shadow-lg flex flex-col items-center justify-center">
               <span>⚔️ 공격 (${wName})</span>
               <span class="text-[10px] font-mono-num opacity-90 mt-0.5">피해 ${atkRange[0]}~${atkRange[1]}${ammoStr}</span>
             </button>
-            <button onclick="playerCombatAction('DODGE')" class="p-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-[0.98] text-white font-black text-xs shadow-lg flex flex-col items-center justify-center">
+            <button onclick="playerCombatAction('DODGE')" class="p-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-[0.98] text-white font-black text-xs shadow-lg flex flex-col items-center justify-center">
               <span>💨 회피 기동</span>
               <span class="text-[10px] opacity-90 mt-0.5">회피 ${dodgePct}% · 실패 시 피해 -5 경감</span>
             </button>
-            <button onclick="toggleCombatSubPanel('EQUIP')" class="p-2 rounded-xl ${subPanel === 'EQUIP' ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700'} font-black text-xs transition">
-              🔄 장비변경
+            <button onclick="playerCombatAction('ESCAPE')" ${enemy.cannotEscape ? 'disabled' : ''} class="p-2 rounded-xl ${
+              enemy.cannotEscape
+                ? 'bg-slate-900 border border-slate-800 text-slate-600 cursor-not-allowed'
+                : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+            } font-black text-xs transition flex flex-col items-center justify-center">
+              <span>${enemy.cannotEscape ? '🚫 도주 불가' : '🏃 도주'}</span>
+              <span class="text-[9px] opacity-90 mt-0.5">${enemy.cannotEscape ? '보스 구역 봉쇄' : '성공 확률 30%'}</span>
             </button>
-            <button onclick="toggleCombatSubPanel('ITEM')" class="p-2 rounded-xl ${subPanel === 'ITEM' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700'} font-black text-xs transition">
-              💊 소모품 사용
-            </button>
+            <div class="grid grid-cols-2 gap-1">
+              <button onclick="toggleCombatSubPanel('EQUIP')" class="p-2 rounded-xl ${subPanel === 'EQUIP' ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700'} font-black text-[11px] transition">
+                🔄 장비
+              </button>
+              <button onclick="toggleCombatSubPanel('ITEM')" class="p-2 rounded-xl ${subPanel === 'ITEM' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700'} font-black text-[11px] transition">
+                💊 소모품
+              </button>
+            </div>
           </div>
         </div>
       `;
@@ -5296,8 +5384,17 @@
 
     const PATCH_NOTES = [
       {
-        version: '1.6 패치',
+        version: '1.7 패치',
         tag: 'LATEST',
+        changes: [
+          '전투 도주 버튼 추가: 파밍지 전투 중 도주 버튼 생성 (성공 확률 30%)',
+          '부활 구호 물품 지원: 사망 후 은신처 부활 시 붕대 3개·통조림 3개 지급 팝업 출력 (최대 3회 제한)',
+          '1레벨 파밍지 몹 등장률 하향: 위험도 Lv.1 파밍지의 몬스터 등장 확률을 40%로 조정'
+        ]
+      },
+      {
+        version: '1.6 패치',
+        tag: 'PREVIOUS',
         changes: [
           '실험체 저거너트(BOSS) 출현 제한: 제4 군사벙커에서만 등장하도록 수정 및 비선공 조우 시 도주 불가 적용',
           '레벨업 특성 희귀도 등장 확률 조정: 일반 70%, 고급 15%, 희귀 10%, 유물 5%로 개편',
