@@ -78,6 +78,63 @@
     <!-- 런타임 오류 비상 알림 배너 -->
     <div id="runtime-error-banner" class="hidden bg-rose-950 border-b border-rose-500 text-rose-200 px-3 py-1.5 text-[11px] font-bold z-[100] shrink-0"></div>
 
+    <!-- 0. 타이틀 로비 화면 오버레이 -->
+    <div id="lobby-screen" class="absolute inset-0 bg-slate-950 z-[90] flex flex-col justify-between p-5 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.14),transparent_55%)]">
+      <div class="flex items-center justify-between text-[10px] font-mono-num text-slate-400">
+        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">BUILD // LOCAL-SAVE</span>
+        <span>QUARANTINE ZONE 09</span>
+      </div>
+
+      <div class="text-center space-y-3 my-auto">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-900 border-2 border-cyan-500/50 text-3xl shadow-[0_0_25px_rgba(34,211,238,0.2)]">
+          ☢️
+        </div>
+        <div>
+          <div class="text-[11px] font-mono-num tracking-[0.25em] text-amber-400 font-bold">POST-APOCALYPSE SURVIVAL</div>
+          <h1 class="text-3xl font-black tracking-tight text-white mt-1">SECTOR-09</h1>
+          <p class="text-xs text-slate-400 font-bold mt-0.5">제9격리도시 생존 기록</p>
+        </div>
+
+        <!-- 저장된 생존자 프로필 카드 (신규 유저 / 기존 세이브 분기 표시) -->
+        <div id="lobby-profile-card" class="max-w-xs mx-auto p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-left space-y-1.5"></div>
+      </div>
+
+      <div class="space-y-2">
+        <button id="lobby-start-btn" onclick="handleLobbyStart()" class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-black text-sm shadow-lg transition">
+          ▶ 격리구역 진입하기
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="openNicknameModal(true)" class="py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs">
+            ✏️ 콜사인(닉네임) 변경
+          </button>
+          <button onclick="openCloudAccountModal()" class="py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-cyan-300 font-bold text-xs">
+            📋 백업 코드 복원
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 0-1. 닉네임(콜사인) 생성 및 변경 모달 -->
+    <div id="nickname-modal" class="fixed inset-0 bg-black/90 backdrop-blur-md hidden items-center justify-center p-4 z-[95]">
+      <div class="w-full max-w-sm bg-slate-900 border-2 border-cyan-500/70 rounded-2xl shadow-2xl overflow-hidden">
+        <div class="bg-slate-950 border-b border-slate-800 px-4 py-3">
+          <div class="text-[10px] font-mono-num text-cyan-400 font-bold">SURVIVOR REGISTRATION</div>
+          <h3 id="nickname-modal-title" class="text-sm font-black text-white mt-0.5">생존자 콜사인(닉네임) 등록</h3>
+        </div>
+        <div class="p-4 space-y-3 text-xs">
+          <p class="text-slate-300 leading-relaxed">제9격리도시 터미널에 기록될 생존자 이름을 입력하세요. (2~10자, 한글/영문/숫자)</p>
+          <div class="flex gap-1.5">
+            <input id="nickname-input" type="text" maxlength="10" placeholder="예: 고독한정찰병" onkeydown="if(event.key==='Enter') submitNickname()" class="flex-1 bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none" />
+            <button type="button" onclick="fillRandomNickname()" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-bold text-xs shrink-0" title="랜덤 닉네임 생성">
+              🎲 랜덤
+            </button>
+          </div>
+          <div id="nickname-error-msg" class="hidden text-[11px] text-rose-400 font-bold"></div>
+          <div id="nickname-btn-group" class="grid grid-cols-1 gap-2 pt-1"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- 1. 상단 고정 상태 헤더 -->
     <header class="bg-slate-950 border-b border-slate-800 px-3 py-2 shrink-0 z-20 space-y-1.5">
       <!-- 1행: 타이틀 · 레벨/경험치 · 크레딧 · 실시간 저장 버튼 · 초기화 -->
@@ -976,6 +1033,7 @@
       const now = Date.now();
       const timeStr = new Date(now).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       return {
+        nickname: '',
         level: 1,
         exp: 0,
         hp: 100,
@@ -1337,6 +1395,7 @@
         state = synchronizeOfflineState(parsed);
         flushSaveNow();
         closeModal('cloud-account-modal');
+        renderLobbyScreen();
         addLog('📥 백업 코드로부터 생존 기록을 성공적으로 복원했습니다!', 'success');
         renderAll();
       } catch (err) {
@@ -1347,7 +1406,7 @@
     function resetGameConfirm() {
       openConfirmModal(
         '🔄 게임 데이터 초기화',
-        '<p class="text-slate-300 leading-relaxed">현재 진행 상황, 장비, 창고, 레벨을 모두 초기화하고 초기 상태로 되돌리시겠습니까?</p>',
+        '<p class="text-slate-300 leading-relaxed">현재 진행 상황, 콜사인(닉네임), 장비, 창고, 레벨을 모두 초기화하고 로비 화면으로 되돌리시겠습니까?</p>',
         [
           {
             label: '초기화 실행',
@@ -1357,6 +1416,9 @@
               state = createInitialState();
               flushSaveNow();
               closeModal('confirm-modal');
+              const lobby = document.getElementById('lobby-screen');
+              if (lobby) lobby.classList.remove('hidden');
+              renderLobbyScreen();
               renderAll();
             }
           },
@@ -1994,7 +2056,7 @@
               <rect x="34" y="92" width="13" height="42" rx="5" fill="#334155"/>
               <rect x="53" y="92" width="13" height="42" rx="5" fill="#334155"/>
             </svg>
-            <span class="text-[10px] font-mono-num text-cyan-300 font-bold mt-1">SURVIVOR Lv.${state.level}</span>
+            <span class="text-[10px] font-mono-num text-cyan-300 font-bold mt-1 truncate max-w-full px-1">${state.nickname || 'SURVIVOR'} Lv.${state.level}</span>
           </div>
 
           <div class="space-y-2">
@@ -2194,7 +2256,7 @@
           <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 flex items-center justify-between">
             <div>
               <div class="text-[10px] font-mono-num text-cyan-400 font-bold">SAFEHOUSE // 제9격리도시 개인 벙커</div>
-              <h2 class="text-sm font-black text-slate-100">생존자 은신처</h2>
+              <h2 class="text-sm font-black text-slate-100">${state.nickname ? `${state.nickname}의 은신처` : '생존자 은신처'}</h2>
               <p class="text-[10px] text-slate-400 mt-0.5">거점 귀환 시 체력 100% 완치 · 방사능 해독 완료</p>
             </div>
             <button onclick="openCharacterSheetModal()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 font-black text-xs">
@@ -4059,8 +4121,124 @@
     // ==========================================
     // 21. 마스터 렌더 루프 & DOMContentLoaded 초기화
     // ==========================================
+    // 21. 마스터 렌더 루프 & 로비/닉네임 & DOMContentLoaded 초기화
+    // ==========================================
+    const RANDOM_CALLSIGNS = [
+      '황무지까마귀', '녹슨방독면', '새벽추적자', '강철유랑민',
+      '고독한파수꾼', '잿빛그림자', '남부정찰병', '방사능사냥꾼'
+    ];
+
+    function renderLobbyScreen() {
+      if (!state) return;
+      const card = document.getElementById('lobby-profile-card');
+      const startBtn = document.getElementById('lobby-start-btn');
+      if (!card || !startBtn) return;
+
+      const hasProfile = Boolean(state.nickname && state.nickname.trim());
+      if (hasProfile) {
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-mono-num text-emerald-400 font-bold">● 저장된 생존 기록 발견</span>
+            <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono-num text-[10px] font-bold">Lv.${state.level}</span>
+          </div>
+          <div class="text-base font-black text-white">${state.nickname}</div>
+          <div class="flex items-center justify-between text-[11px] font-mono-num text-slate-400 pt-1 border-t border-slate-800">
+            <span>❤️ ${state.hp}/${getMaxHp()}</span>
+            <span>⚡ ${state.energy}/100</span>
+            <span>💳 ${state.credits}</span>
+          </div>
+        `;
+        startBtn.textContent = `▶ [${state.nickname}] 계속하기`;
+      } else {
+        card.innerHTML = `
+          <div class="text-[10px] font-mono-num text-cyan-400 font-bold">● NEW SURVIVOR // 미등록 단말기</div>
+          <div class="text-sm font-black text-slate-200 mt-0.5">등록된 생존자 콜사인이 없습니다</div>
+          <p class="text-[11px] text-slate-400 leading-snug">입장 버튼을 누르면 콜사인(닉네임) 등록 후 제9격리도시 은신처로 진입합니다.</p>
+        `;
+        startBtn.textContent = '▶ 새 생존자 등록 및 시작';
+      }
+    }
+
+    function handleLobbyStart() {
+      if (!state.nickname || !state.nickname.trim()) {
+        openNicknameModal(false);
+        return;
+      }
+      enterGameFromLobby();
+    }
+
+    function enterGameFromLobby() {
+      const lobby = document.getElementById('lobby-screen');
+      if (lobby) lobby.classList.add('hidden');
+      addLog(`📡 생존자 [${state.nickname}] 님, 제9격리도시 터미널 접속을 환영합니다.`, 'event');
+      renderAll();
+    }
+
+    let nicknameModalRenameMode = false;
+
+    function openNicknameModal(isRename = false) {
+      nicknameModalRenameMode = Boolean(isRename);
+      const titleEl = document.getElementById('nickname-modal-title');
+      const inputEl = document.getElementById('nickname-input');
+      const errEl = document.getElementById('nickname-error-msg');
+      const btnGroup = document.getElementById('nickname-btn-group');
+
+      titleEl.textContent = nicknameModalRenameMode ? '생존자 콜사인(닉네임) 변경' : '생존자 콜사인(닉네임) 등록';
+      inputEl.value = state.nickname || '';
+      errEl.classList.add('hidden');
+
+      if (nicknameModalRenameMode) {
+        btnGroup.className = 'grid grid-cols-2 gap-2 pt-1';
+        btnGroup.innerHTML = `
+          <button onclick="submitNickname(true)" class="py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">변경 저장</button>
+          <button onclick="closeModal('nickname-modal')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs">취소</button>
+        `;
+      } else {
+        btnGroup.className = 'grid grid-cols-1 gap-2 pt-1';
+        btnGroup.innerHTML = `
+          <button onclick="submitNickname(false)" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">✅ 등록 완료 및 격리도시 입장</button>
+        `;
+      }
+
+      openModal('nickname-modal');
+      setTimeout(() => inputEl.focus(), 50);
+    }
+
+    function fillRandomNickname() {
+      const inputEl = document.getElementById('nickname-input');
+      if (!inputEl) return;
+      const base = RANDOM_CALLSIGNS[Math.floor(Math.random() * RANDOM_CALLSIGNS.length)];
+      const num = Math.floor(10 + Math.random() * 89);
+      inputEl.value = `${base}${num}`;
+    }
+
+    function submitNickname(isRename) {
+      const renameFlag = typeof isRename === 'boolean' ? isRename : nicknameModalRenameMode;
+      const inputEl = document.getElementById('nickname-input');
+      const errEl = document.getElementById('nickname-error-msg');
+      const raw = (inputEl?.value || '').trim();
+
+      if (raw.length < 2 || raw.length > 10) {
+        errEl.textContent = '⚠️ 닉네임은 공백 제외 2자 이상 10자 이하로 입력해 주세요.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      state.nickname = raw;
+      flushSaveNow();
+      closeModal('nickname-modal');
+      renderLobbyScreen();
+
+      if (!renameFlag) {
+        enterGameFromLobby();
+      } else {
+        renderAll();
+      }
+    }
+
     function renderAll() {
       if (!state) return;
+      renderLobbyScreen();
       renderHUD();
       renderBottomNavBar();
       updateLogUI();
@@ -4094,6 +4272,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       state = loadState() || createInitialState();
       flushSaveNow();
+      renderLobbyScreen();
       renderAll();
       initFirebaseCloudIfConfigured();
       setInterval(gameTick, 1000);
