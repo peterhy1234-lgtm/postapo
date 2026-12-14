@@ -81,7 +81,7 @@
     <!-- 0. 타이틀 로비 화면 오버레이 -->
     <div id="lobby-screen" class="absolute inset-0 bg-slate-950 z-[90] flex flex-col justify-between p-5 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.14),transparent_55%)]">
       <div class="flex items-center justify-between text-[10px] font-mono-num text-slate-400">
-        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.3 // LOCAL-SAVE</span>
+        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.4 // LOCAL-SAVE</span>
         <button onclick="openPatchNoteModal()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 font-sans font-black text-[10px] transition">
           📋 패치노트
         </button>
@@ -2427,15 +2427,31 @@
         `;
       };
 
-      const perksHtml = state.perks.length
-        ? state.perks.map(pid => {
+      const perkCountMap = new Map();
+      state.perks.forEach(pid => {
+        perkCountMap.set(pid, (perkCountMap.get(pid) || 0) + 1);
+      });
+
+      const formatStackedPerkDesc = (perk, lv) => {
+        if (lv <= 1) return perk.desc;
+        const totalVal = +(perk.val * lv).toFixed(2);
+        return perk.desc.replace(/(\+?\d+(?:\.\d+)?)(%|의)?/, (match, numStr, suffix) => {
+          const prefix = numStr.startsWith('+') ? '+' : '';
+          return `${prefix}${totalVal}${suffix || ''}`;
+        });
+      };
+
+      const perksHtml = perkCountMap.size > 0
+        ? Array.from(perkCountMap.entries()).map(([pid, lv]) => {
             const p = PERK_DB.find(x => x.id === pid);
             if (!p) return '';
             const rMeta = RARITY_META[p.rarity];
+            const lvBadge = lv > 1 ? ` <span class="font-mono-num text-[10px] text-amber-300">LV${lv}</span>` : '';
+            const mergedDesc = formatStackedPerkDesc(p, lv);
             return `
               <div class="px-2.5 py-1.5 rounded-lg border ${rMeta.border} ${rMeta.cardBg} flex items-center justify-between gap-2">
-                <span class="font-bold ${rMeta.text} shrink-0">${p.name}</span>
-                <span class="text-[10px] text-slate-300 text-right">${p.desc}</span>
+                <span class="font-bold ${rMeta.text} shrink-0">${p.name}${lvBadge}</span>
+                <span class="text-[10px] text-slate-300 text-right">${mergedDesc}</span>
               </div>
             `;
           }).join('')
@@ -2478,7 +2494,7 @@
         </div>
 
         <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5">
-          <div class="text-xs font-black text-amber-300">🧬 보유 생존 특성 (${state.perks.length}개)</div>
+          <div class="text-xs font-black text-amber-300">🧬 보유 생존 특성 (${perkCountMap.size}종 · 총 Lv.${state.perks.length})</div>
           <div class="space-y-1">${perksHtml}</div>
         </div>
       `;
@@ -4120,7 +4136,8 @@
     }
 
     function finalizeScavengeResult(zone) {
-      const mobChance = zone.danger === 1 ? 0.55 : 0.45;
+      const mobChance = 0.60;   // 몬스터 출현 확률 60%
+      const eventChance = 0.10; // 특수 이벤트 발생 확률 10% (나머지 30% 상자 발견)
       const roll = Math.random();
 
       if (roll < mobChance && zone.enemies && zone.enemies.length > 0) {
@@ -4149,7 +4166,7 @@
         }
       }
 
-      if (roll < mobChance + 0.20) {
+      if (roll < mobChance + eventChance) {
         const ev = TEXT_EVENTS[Math.floor(Math.random() * TEXT_EVENTS.length)];
         showTextEventPopup(ev);
         return;
@@ -4941,10 +4958,16 @@
       const perk = PERK_DB.find(p => p.id === perkId);
       if (!perk) return;
       state.perks.push(perkId);
+      const newLv = state.perks.filter(id => id === perkId).length;
       if (perk.stat === 'maxHp') {
         state.hp = Math.min(getMaxHp(), state.hp + perk.val);
       }
-      addLog(`🧬 생존 특성 [${perk.name}]을(를) 습득했습니다! (${perk.desc})`, 'success');
+      const totalVal = +(perk.val * newLv).toFixed(2);
+      const scaledDesc = newLv > 1
+        ? perk.desc.replace(/(\+?\d+(?:\.\d+)?)(%|의)?/, (m, numStr, suffix) => `${numStr.startsWith('+') ? '+' : ''}${totalVal}${suffix || ''}`)
+        : perk.desc;
+      const lvLabel = newLv > 1 ? ` LV${newLv}` : '';
+      addLog(`🧬 생존 특성 [${perk.name}${lvLabel}]을(를) 습득했습니다! (${scaledDesc})`, 'success');
       closeModal('levelup-modal');
       flushSaveNow();
       renderAll();
@@ -5103,8 +5126,16 @@
 
     const PATCH_NOTES = [
       {
-        version: '1.3 패치',
+        version: '1.4 패치',
         tag: 'LATEST',
+        changes: [
+          '중복 특성 통합: 동일 특성을 여러 번 획득하면 하나로 합쳐지며 이름 옆에 LV이 상승하고 합산 수치가 표시되도록 개선',
+          '파밍지 탐색 조우 확률 조정: 몬스터 등장 60%, 보급 상자 발견 30%, 특수 이벤트 10%로 변경'
+        ]
+      },
+      {
+        version: '1.3 패치',
+        tag: 'PREVIOUS',
         changes: [
           '몬스터 벨런싱',
           '방어구 세분화: 기존 단일 방어구를 머리 방어구·가슴 방어구·다리 방어구 3부위로 분리 (기존 등급 체계 유지 및 부위별 방어력 합산 적용)',
