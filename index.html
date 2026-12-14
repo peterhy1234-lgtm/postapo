@@ -81,7 +81,7 @@
     <!-- 0. 타이틀 로비 화면 오버레이 -->
     <div id="lobby-screen" class="absolute inset-0 bg-slate-950 z-[90] flex flex-col justify-between p-5 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.14),transparent_55%)]">
       <div class="flex items-center justify-between text-[10px] font-mono-num text-slate-400">
-        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.0 // LOCAL-SAVE</span>
+        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.2 // LOCAL-SAVE</span>
         <button onclick="openPatchNoteModal()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 font-sans font-black text-[10px] transition">
           📋 패치노트
         </button>
@@ -600,7 +600,12 @@
       { id: 'escape_r', name: '황무지 추격 따돌리기', rarity: 'RARE', stat: 'escapePct', val: 8, desc: '비선공 몬스터 조우 시 도주 확률이 +8% 증가합니다.' },
 
       { id: 'qual_c', name: '꼼꼼한 손재주', rarity: 'COMMON', stat: 'qualityPct', val: 3, desc: '장비 제작/획득 시 상위 품질 등장 확률이 +3% 증가합니다.' },
-      { id: 'qual_r', name: '마이스터 장인의 손길', rarity: 'RARE', stat: 'qualityPct', val: 7, desc: '장비 제작/획득 시 상위 품질 등장 확률이 +7% 증가합니다.' }
+      { id: 'qual_r', name: '마이스터 장인의 손길', rarity: 'RARE', stat: 'qualityPct', val: 7, desc: '장비 제작/획득 시 상위 품질 등장 확률이 +7% 증가합니다.' },
+
+      { id: 'luck_c', name: '행운: 소소한 횡재', rarity: 'COMMON', stat: 'luckDropPct', val: 1, targetRarity: 'COMMON', desc: '[일반] 등급 전리품 드랍 확률이 +1% 증가합니다.' },
+      { id: 'luck_u', name: '행운: 보급품 감각', rarity: 'UNCOMMON', stat: 'luckDropPct', val: 1, targetRarity: 'UNCOMMON', desc: '[고급] 등급 전리품 드랍 확률이 +1% 증가합니다.' },
+      { id: 'luck_r', name: '행운: 황무지 보물사냥꾼', rarity: 'RARE', stat: 'luckDropPct', val: 1, targetRarity: 'RARE', desc: '[희귀] 등급 전리품 드랍 확률이 +1% 증가합니다.' },
+      { id: 'luck_l', name: '행운: 기적의 유물 감식안', rarity: 'RELIC', stat: 'luckDropPct', val: 0.1, targetRarity: 'RELIC', desc: '[유물] 등급 전리품 드랍 확률이 +0.1% 증가합니다.' }
     ];
 
     // ==========================================
@@ -1169,10 +1174,16 @@
         equippedArmor: null,
         equippedBackpack: null,
         backpack: [],
+        rainwaterCollector: {
+          built: false,
+          deposited: { '소나무 판자': 0, '두꺼운 천': 0, '철 주괴': 0 },
+          storedWater: 0,
+          lastTickAt: now
+        },
         storage: [
           createItemInstance('붕대', null, 6),
           createItemInstance('통조림', null, 6),
-          createItemInstance('생수', null, 6),
+          createItemInstance('생수', null, 10),
           createItemInstance('나무 창'),
           createItemInstance('나무 창'),
           createItemInstance('나무 창'),
@@ -1270,6 +1281,47 @@
       scheduleAutoSave();
     }
 
+    const RAINWATER_RECIPE = {
+      '소나무 판자': 2,
+      '두꺼운 천': 3,
+      '철 주괴': 2
+    };
+    const RAINWATER_INTERVAL_MS = 10 * 60 * 1000; // 10분
+    const RAINWATER_PER_CYCLE = 2;
+    const RAINWATER_MAX_WATER = 10;
+
+    function syncRainwaterCollectorState(targetState, now = Date.now()) {
+      if (!targetState) return false;
+      if (!targetState.rainwaterCollector) {
+        targetState.rainwaterCollector = {
+          built: false,
+          deposited: { '소나무 판자': 0, '두꺼운 천': 0, '철 주괴': 0 },
+          storedWater: 0,
+          lastTickAt: now
+        };
+      }
+      const rc = targetState.rainwaterCollector;
+      if (!rc.built) {
+        rc.lastTickAt = now;
+        return false;
+      }
+      if ((rc.storedWater || 0) >= RAINWATER_MAX_WATER) {
+        rc.storedWater = RAINWATER_MAX_WATER;
+        rc.lastTickAt = now;
+        return false;
+      }
+      const anchor = rc.lastTickAt || now;
+      const elapsed = Math.max(0, now - anchor);
+      const cycles = Math.floor(elapsed / RAINWATER_INTERVAL_MS);
+      if (cycles > 0) {
+        const produced = cycles * RAINWATER_PER_CYCLE;
+        rc.storedWater = Math.min(RAINWATER_MAX_WATER, (rc.storedWater || 0) + produced);
+        rc.lastTickAt = rc.storedWater >= RAINWATER_MAX_WATER ? now : anchor + cycles * RAINWATER_INTERVAL_MS;
+        return true;
+      }
+      return false;
+    }
+
     function synchronizeOfflineState(rawState) {
       const now = Date.now();
       const base = createInitialState();
@@ -1281,6 +1333,7 @@
         combat: null,
         dynamicNodes: rawState.dynamicNodes || {}
       };
+      syncRainwaterCollectorState(merged, now);
 
       // 1) 오프라인 경과 시간 기반 기력 자연 회복 (1분당 +1, 잔여 초 유지)
       const anchorTime = merged.lastEnergyRegenAt || merged.lastSavedAt || now;
@@ -1564,6 +1617,11 @@
       if (!state) return;
       const now = Date.now();
       let needRender = false;
+
+      // 0) 빗물받이 생수 생산 (10분당 +2, 최대 10개)
+      if (syncRainwaterCollectorState(state, now)) {
+        needRender = true;
+      }
 
       // 1) 기력 자연 회복 (60초당 +1)
       if (state.energy >= 100) {
@@ -1874,9 +1932,13 @@
       const info = ITEM_DB[inst.name] || { icon: '📦', rarity: 'COMMON' };
       const rMeta = RARITY_META[info.rarity];
       const qMeta = inst.quality ? QUALITY_META[inst.quality] : null;
+      const qMult = qMeta ? qMeta.mult : 1;
       const countStr = (inst.count && inst.count > 1) ? `<span class="font-mono-num text-cyan-300 font-bold ml-1">x${inst.count}</span>` : '';
       const durStr = typeof inst.durability === 'number'
         ? `<span class="font-mono-num text-[9px] ${inst.durability <= 5 ? 'text-rose-400 font-bold' : 'text-slate-400'}">내구 ${inst.durability}/${inst.maxDurability}</span>`
+        : '';
+      const atkStr = info.atk
+        ? `<span class="font-mono-num text-[9px] text-rose-300 font-bold">⚔️${Math.round(info.atk[0] * qMult)}~${Math.round(info.atk[1] * qMult)}</span>`
         : '';
 
       return `
@@ -1887,8 +1949,9 @@
               <span class="text-[11px] font-bold ${rMeta.text} truncate">${inst.name}</span>
               ${countStr}
             </div>
-            <div class="flex items-center gap-1.5 mt-0.5">
+            <div class="flex items-center flex-wrap gap-1.5 mt-0.5">
               ${qMeta ? `<span class="text-[9px] font-bold ${qMeta.text}">[${qMeta.label}]</span>` : `<span class="text-[9px] text-slate-500">${rMeta.label}</span>`}
+              ${atkStr}
               ${durStr}
             </div>
           </div>
@@ -2423,40 +2486,103 @@
           </div>
         `;
       } else {
-        const perkCards = state.perks.length
-          ? state.perks.map(pid => {
-              const p = PERK_DB.find(x => x.id === pid);
-              if (!p) return '';
-              const rMeta = RARITY_META[p.rarity];
-              return `
-                <div class="p-3 rounded-xl border ${rMeta.border} ${rMeta.cardBg} flex items-center justify-between gap-2">
-                  <div>
-                    <div class="flex items-center gap-1.5">
-                      <span class="text-xs font-black ${rMeta.text}">${p.name}</span>
-                      <span class="text-[9px] px-1.5 py-0.2 rounded border ${rMeta.badge}">${rMeta.label}</span>
-                    </div>
-                    <p class="text-[11px] text-slate-300 mt-0.5">${p.desc}</p>
-                  </div>
+        syncRainwaterCollectorState(state, Date.now());
+        const rc = state.rainwaterCollector;
+        const ownedWater = getTotalOwnedMaterial('생수');
+        const canShower = ownedWater >= 4;
+
+        let collectorCardHtml = '';
+        if (!rc.built) {
+          let allFilled = true;
+          const matCardsHtml = Object.entries(RAINWATER_RECIPE).map(([mat, req]) => {
+            const filled = rc.deposited?.[mat] || 0;
+            const needMore = Math.max(0, req - filled);
+            if (needMore > 0) allFilled = false;
+            const owned = getTotalOwnedMaterial(mat);
+            const canDeposit = needMore > 0 && owned > 0;
+            const icon = ITEM_DB[mat]?.icon || '📦';
+            return `
+              <div class="p-2.5 rounded-xl bg-slate-900 border ${needMore === 0 ? 'border-emerald-500/40' : 'border-slate-800'} flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold ${needMore === 0 ? 'text-emerald-300' : 'text-slate-200'}">${icon} ${mat}</div>
+                  <div class="text-[10px] font-mono-num text-slate-400 mt-0.5">투입 완료: <span class="${needMore === 0 ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}">${filled} / ${req}</span> (보유 ${owned}개)</div>
                 </div>
-              `;
-            }).join('')
-          : '<div class="text-center text-slate-500 py-8 text-xs">레벨업을 달성하면 생존 특성을 선택하여 영구 능력을 강화할 수 있습니다.</div>';
+                ${needMore === 0
+                  ? `<span class="px-2 py-1 rounded-lg bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-[10px] font-black">✅ 완료</span>`
+                  : `<button onclick="depositRainwaterMaterial('${mat}')" ${!canDeposit ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg text-[10px] font-black ${
+                      canDeposit ? 'bg-cyan-500 hover:bg-cyan-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                    }">재료 투입</button>`
+                }
+              </div>
+            `;
+          }).join('');
+
+          collectorCardHtml = `
+            <div class="bg-slate-950 border border-cyan-500/40 rounded-xl p-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-black text-cyan-300">🌧️ 빗물받이 집수기 (미완성)</div>
+                  <div class="text-[10px] text-slate-400 mt-0.5">재료를 미리 투입해 완성하면 10분마다 생수 2개 자동 생성 (최대 10개)</div>
+                </div>
+              </div>
+              <div class="space-y-1.5">${matCardsHtml}</div>
+              <button onclick="completeRainwaterCollector()" ${!allFilled ? 'disabled' : ''} class="w-full py-2.5 rounded-xl text-xs ${
+                allFilled ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed font-bold'
+              }">${allFilled ? '🔨 빗물받이 조립 완성하기' : '필요 재료를 모두 투입하세요'}</button>
+            </div>
+          `;
+        } else {
+          const stored = rc.storedWater || 0;
+          let timerText = '집수통 가득 참 (10/10)';
+          if (stored < RAINWATER_MAX_WATER) {
+            const leftMs = Math.max(1000, RAINWATER_INTERVAL_MS - (Date.now() - (rc.lastTickAt || Date.now())));
+            const mm = String(Math.floor(leftMs / 60000)).padStart(2, '0');
+            const ss = String(Math.floor((leftMs % 60000) / 1000)).padStart(2, '0');
+            timerText = `다음 생수 +2개까지 ${mm}:${ss}`;
+          }
+
+          collectorCardHtml = `
+            <div class="bg-slate-950 border border-cyan-500/50 rounded-xl p-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-black text-cyan-300">🌧️ 빗물받이 집수기 가동 중</div>
+                  <div class="text-[10px] text-slate-400 mt-0.5">오프라인 중에도 10분마다 생수 2개 생성 · 최대 10개 보관</div>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300 font-mono-num text-[11px] font-bold">💧 ${stored} / ${RAINWATER_MAX_WATER}</span>
+              </div>
+              <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                <div class="h-full bg-cyan-400 transition-all duration-300" style="width: ${(stored / RAINWATER_MAX_WATER) * 100}%"></div>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-mono-num text-cyan-200/80">${timerText}</span>
+                <button onclick="collectRainwater()" ${stored <= 0 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-[11px] font-black ${
+                  stored > 0 ? 'bg-cyan-500 hover:bg-cyan-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                }">💧 생수 회수하기 (${stored}개)</button>
+              </div>
+            </div>
+          `;
+        }
 
         subContentHtml = `
-          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+          ${collectorCardHtml}
+
+          <!-- 샤워 부스 영역 -->
+          <div class="bg-slate-950 border border-emerald-500/40 rounded-xl p-3 space-y-2.5">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-black text-amber-300">🧬 습득한 생존 특성 (${state.perks.length}개)</span>
-              <span class="font-mono-num text-[10px] text-slate-400">Lv.${state.level}</span>
+              <div>
+                <div class="text-xs font-black text-emerald-300">🚿 간이 정화 샤워 부스</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">깨끗한 생수로 방사능 오염을 씻어내고 체력과 기력을 회복합니다.</div>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono-num text-[10px] text-cyan-300 font-bold">보유 생수 ${ownedWater}개</span>
             </div>
-            <div class="grid grid-cols-2 gap-1.5 bg-slate-900 border border-slate-800 rounded-lg p-2 font-mono-num text-[10px]">
-              <div>최대 체력: <span class="text-rose-400 font-bold">${getMaxHp()}</span></div>
-              <div>총기 보너스: <span class="text-amber-300 font-bold">+${getPerkBonus('gunDmgPct')}%</span></div>
-              <div>근접 보너스: <span class="text-amber-300 font-bold">+${getPerkBonus('meleeDmgPct')}%</span></div>
-              <div>전투 회피율: <span class="text-cyan-300 font-bold">${Math.round(getCombatDodgeChance() * 100)}%</span></div>
-              <div>비선공 도주율: <span class="text-emerald-300 font-bold">${Math.round(getEscapeChance() * 100)}%</span></div>
-              <div>상위 품질 확률: <span class="text-purple-300 font-bold">+${getPerkBonus('qualityPct')}%</span></div>
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-900 border border-slate-800 rounded-lg p-2 text-center font-mono-num text-[10px]">
+              <div><span class="text-slate-400">방사능</span><br><span class="text-lime-400 font-black">0% 완전 제거</span></div>
+              <div><span class="text-slate-400">체력 회복</span><br><span class="text-rose-400 font-black">+50 HP</span></div>
+              <div><span class="text-slate-400">기력 회복</span><br><span class="text-amber-400 font-black">+30 EN</span></div>
             </div>
-            <div class="space-y-1.5 pt-1">${perkCards}</div>
+            <button onclick="takeHideoutShower()" ${!canShower ? 'disabled' : ''} class="w-full py-2.5 rounded-xl text-xs ${
+              canShower ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed font-bold'
+            }">🚿 샤워하기 (생수 4개 소모)</button>
           </div>
         `;
       }
@@ -2467,7 +2593,7 @@
             <div>
               <div class="text-[10px] font-mono-num text-cyan-400 font-bold">SAFEHOUSE // 제9격리도시 개인 벙커</div>
               <h2 class="text-sm font-black text-slate-100">${state.nickname ? `${state.nickname}의 은신처` : '생존자 은신처'}</h2>
-              <p class="text-[10px] text-slate-400 mt-0.5">거점 귀환 시 체력 100% 완치 · 방사능 해독 완료</p>
+              <p class="text-[10px] text-slate-400 mt-0.5">거점 귀환 시 방사능 해독 · 체력은 샤워 또는 소모품으로 회복</p>
             </div>
             <button onclick="openCharacterSheetModal()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 font-black text-xs">
               🧍 장비 착용창
@@ -2481,14 +2607,125 @@
             <button onclick="state.hideoutSubTab='CRAFT'; renderAll()" class="py-2 rounded-lg text-[11px] font-black transition ${
               state.hideoutSubTab === 'CRAFT' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
             }">🔨 작업대</button>
-            <button onclick="state.hideoutSubTab='PERKS'; renderAll()" class="py-2 rounded-lg text-[11px] font-black transition ${
-              state.hideoutSubTab === 'PERKS' ? 'bg-purple-500 text-white' : 'text-slate-400 hover:text-slate-200'
-            }">🧬 보유 특성 (${state.perks.length})</button>
+            <button onclick="state.hideoutSubTab='SHOWER'; renderAll()" class="py-2 rounded-lg text-[11px] font-black transition ${
+              state.hideoutSubTab === 'SHOWER' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
+            }">🚿 샤워장</button>
           </div>
 
           ${subContentHtml}
         </div>
       `;
+    }
+
+    function depositRainwaterMaterial(matName) {
+      if (!state) return;
+      syncRainwaterCollectorState(state);
+      const rc = state.rainwaterCollector;
+      if (rc.built) return;
+      const req = RAINWATER_RECIPE[matName];
+      if (!req) return;
+      const current = rc.deposited[matName] || 0;
+      const need = req - current;
+      if (need <= 0) return;
+
+      const owned = getTotalOwnedMaterial(matName);
+      if (owned <= 0) {
+        addLog(`투입할 [${matName}] 재료가 부족합니다.`, 'warn');
+        return;
+      }
+
+      const toAdd = Math.min(need, owned);
+      let left = toAdd;
+      const inBag = countItemInContainer(state.backpack, matName);
+      const takeBag = Math.min(inBag, left);
+      if (takeBag > 0) {
+        consumeItemFromContainer(state.backpack, matName, takeBag);
+        left -= takeBag;
+      }
+      if (left > 0) consumeItemFromContainer(state.storage, matName, left);
+
+      rc.deposited[matName] = current + toAdd;
+      addLog(`🌧️ 빗물받이 제작 자재 [${matName}] ${toAdd}개를 투입했습니다. (${rc.deposited[matName]}/${req})`, 'info');
+      renderAll();
+    }
+
+    function completeRainwaterCollector() {
+      if (!state) return;
+      const rc = state.rainwaterCollector;
+      if (rc.built) return;
+      for (const [mat, req] of Object.entries(RAINWATER_RECIPE)) {
+        if ((rc.deposited[mat] || 0) < req) {
+          addLog('아직 모든 재료가 투입되지 않았습니다.', 'warn');
+          return;
+        }
+      }
+      rc.built = true;
+      rc.storedWater = 0;
+      rc.lastTickAt = Date.now();
+      addLog('🌧️ 빗물받이 집수기를 완성했습니다! 이제 10분마다 생수 2개가 자동 생성됩니다.', 'success');
+      flushSaveNow();
+      renderAll();
+    }
+
+    function collectRainwater() {
+      if (!state) return;
+      syncRainwaterCollectorState(state);
+      const rc = state.rainwaterCollector;
+      const available = rc.storedWater || 0;
+      if (available <= 0) {
+        addLog('회수할 생수가 아직 모이지 않았습니다.', 'warn');
+        return;
+      }
+
+      const maxBag = getMaxBackpackSlots();
+      const bagRes = addItemCountToContainer(state.backpack, maxBag, '생수', available);
+      let totalCollected = bagRes.added;
+      if (bagRes.overflow > 0) {
+        const stRes = addItemCountToContainer(state.storage, state.storageCapacity, '생수', bagRes.overflow);
+        totalCollected += stRes.added;
+      }
+
+      if (totalCollected <= 0) {
+        addLog('가방과 안전 창고 모두 여유 공간이 없어 생수를 회수할 수 없습니다!', 'warn');
+        return;
+      }
+
+      const wasFull = available >= RAINWATER_MAX_WATER;
+      rc.storedWater = available - totalCollected;
+      if (wasFull && rc.storedWater < RAINWATER_MAX_WATER) {
+        rc.lastTickAt = Date.now();
+      }
+      addLog(`💧 빗물받이에서 [생수] ${totalCollected}개를 회수했습니다!`, 'success');
+      flushSaveNow();
+      renderAll();
+    }
+
+    function takeHideoutShower() {
+      if (!state) return;
+      const ownedWater = getTotalOwnedMaterial('생수');
+      if (ownedWater < 4) {
+        addLog('샤워하려면 [생수] 4개가 필요합니다!', 'warn');
+        return;
+      }
+
+      let left = 4;
+      const inBag = countItemInContainer(state.backpack, '생수');
+      const takeBag = Math.min(inBag, left);
+      if (takeBag > 0) {
+        consumeItemFromContainer(state.backpack, '생수', takeBag);
+        left -= takeBag;
+      }
+      if (left > 0) consumeItemFromContainer(state.storage, '생수', left);
+
+      const maxHp = getMaxHp();
+      state.radiation = 0;
+      state.hp = Math.min(maxHp, state.hp + 50);
+      state.energy = Math.min(100, state.energy + 30);
+      if (state.energy >= 100) state.lastEnergyRegenAt = Date.now();
+
+      addLog('🚿 생수 4개로 깨끗이 샤워했습니다! 방사능 0% 제거 · 체력 +50 · 기력 +30 회복!', 'success');
+      flushSaveNow();
+      renderAll();
     }
 
     function upgradeStorageCapacity() {
@@ -2557,39 +2794,78 @@
         renderAll();
       };
 
-      const buttons = [];
-      if (count > 1) {
-        buttons.push({
-          label: '1개 이동',
-          style: 'bg-cyan-600 hover:bg-cyan-500 text-white font-black',
-          onClick: () => executeTransfer(1)
-        });
-        buttons.push({
-          label: `전체 이동 (${count}개)`,
-          style: 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black',
-          onClick: () => executeTransfer(count)
-        });
-      } else {
-        buttons.push({
-          label: isBagToStorage ? '창고에 보관' : '가방에 넣기',
-          style: 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black',
-          onClick: () => executeTransfer(1)
-        });
-      }
-      buttons.push({
-        label: '취소',
-        style: 'bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold',
-        onClick: () => closeModal('confirm-modal')
-      });
+      const statBadges = buildItemStatBadgesHtml(info, inst);
+      const badgeLine = statBadges.length > 0 ? `<div class="flex flex-wrap gap-1 pt-1">${statBadges.join('')}</div>` : '';
 
-      openConfirmModal(
-        isBagToStorage ? '📥 가방 → 안전 창고 이동' : '🎒 안전 창고 → 가방 이동',
-        `<div class="p-3 rounded-xl border ${rMeta.border} ${rMeta.cardBg} space-y-1">
-          <div class="text-sm font-black ${rMeta.text}">${info.icon} ${inst.name} ${count > 1 ? `x${count}` : ''}</div>
-          <p class="text-[11px] text-slate-300">${info.desc}</p>
-        </div>`,
-        buttons
-      );
+      if (count > 1) {
+        const defaultMove = Math.max(1, Math.ceil(count / 2));
+        openConfirmModal(
+          isBagToStorage ? '📥 가방 → 안전 창고 이동' : '🎒 안전 창고 → 가방 이동',
+          `<div class="space-y-3">
+            <div class="p-3 rounded-xl border ${rMeta.border} ${rMeta.cardBg} space-y-1">
+              <div class="text-sm font-black ${rMeta.text}">${info.icon} ${inst.name} (보유 ${count}개)</div>
+              ${badgeLine}
+              <p class="text-[11px] text-slate-300">${info.desc}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400 font-bold">이동 수량 드래그 조절</span>
+                <span class="font-mono-num text-sm font-black text-cyan-300"><span id="transfer-slider-val">${defaultMove}</span> / ${count}개</span>
+              </div>
+              <input id="transfer-qty-slider" type="range" min="1" max="${count}" value="${defaultMove}"
+                     oninput="document.getElementById('transfer-slider-val').textContent = this.value"
+                     class="w-full accent-cyan-400 cursor-pointer" />
+              <div class="flex justify-between text-[10px] font-mono-num text-slate-500">
+                <span>1개</span>
+                <span>${Math.ceil(count / 2)}개</span>
+                <span>${count}개 (전체)</span>
+              </div>
+            </div>
+          </div>`,
+          [
+            {
+              label: '선택 수량 이동',
+              style: 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black',
+              onClick: () => {
+                const slider = document.getElementById('transfer-qty-slider');
+                const val = slider ? Math.max(1, Math.min(count, parseInt(slider.value, 10) || 1)) : 1;
+                executeTransfer(val);
+              }
+            },
+            {
+              label: `전체 (${count}개)`,
+              style: 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black',
+              onClick: () => executeTransfer(count)
+            },
+            {
+              label: '취소',
+              style: 'bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold',
+              onClick: () => closeModal('confirm-modal')
+            }
+          ]
+        );
+      } else {
+        openConfirmModal(
+          isBagToStorage ? '📥 가방 → 안전 창고 이동' : '🎒 안전 창고 → 가방 이동',
+          `<div class="p-3 rounded-xl border ${rMeta.border} ${rMeta.cardBg} space-y-1">
+            <div class="text-sm font-black ${rMeta.text}">${info.icon} ${inst.name}</div>
+            ${badgeLine}
+            <p class="text-[11px] text-slate-300">${info.desc}</p>
+          </div>`,
+          [
+            {
+              label: isBagToStorage ? '창고에 보관' : '가방에 넣기',
+              style: 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black',
+              onClick: () => executeTransfer(1)
+            },
+            {
+              label: '취소',
+              style: 'bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold',
+              onClick: () => closeModal('confirm-modal')
+            }
+          ]
+        );
+      }
     }
 
     function confirmStoreAllBackpack() {
@@ -2947,7 +3223,7 @@
           <div class="bg-slate-950 border border-cyan-500/30 rounded-2xl p-4 space-y-2.5 text-xs">
             <div class="text-cyan-300 font-black">📡 제9격리도시 중앙 방송국 안내</div>
             <ul class="space-y-1.5 text-slate-300 list-disc pl-4 leading-relaxed">
-              <li>도시 귀환 시 상처가 완치되고 누적된 방사능 오염도가 자동으로 정화됩니다.</li>
+              <li>도시 귀환 시 방사능 오염은 정화되지만 체력은 자동 회복되지 않으며, 은신처 샤워장 또는 소모품을 통해 회복해야 합니다.</li>
               <li>기력은 실시간 <strong>1분당 +1</strong> 자연 회복되며, 식량과 음료를 섭취해 즉시 보충할 수 있습니다.</li>
               <li>무기와 방어구는 내구도가 0이 되면 <strong>영구 파괴</strong>되므로 등급에 맞는 수리 키트로 미리 정비하십시오.</li>
               <li>상단 <strong class="text-emerald-300">💾 자동저장됨</strong> 버튼을 누르면 언제든 진행 상황을 백업하거나 구글 클라우드 계정에 동기화할 수 있습니다.</li>
@@ -3523,12 +3799,11 @@
           state.travelProgress = 0;
 
           if (targetId === 'CITY_HUB') {
-            state.hp = getMaxHp();
             state.radiation = 0;
             state.bunkerUnlocked = false;
             state.activeNavTab = 'HIDEOUT';
             state.farmingSubView = 'MAP';
-            addLog('🏙️ 제9격리도시에 무사히 귀환했습니다! 체력이 100% 완치되고 방사능이 해독되었습니다.', 'success');
+            addLog('🏙️ 제9격리도시에 무사히 귀환했습니다! 방사능은 해독되었으나, 잃은 체력은 샤워 또는 소모품으로 회복해야 합니다.', 'success');
           } else {
             state.selectedNodeId = targetId;
             state.mapInspectOpen = true;
@@ -3746,7 +4021,7 @@
       const obtained = [];
 
       for (let i = 0; i < dropCount; i++) {
-        const pick = pool[Math.floor(Math.random() * pool.length)];
+        const pick = pickLootWithLuckPerk(pool);
         const info = ITEM_DB[pick];
         let qty = 1;
         if (info?.category === 'AMMO') qty = 8 + Math.floor(Math.random() * 8);
@@ -4100,8 +4375,34 @@
       }, 650);
     }
 
+    function getLuckRarityBonus(rarityKey) {
+      if (!state || !Array.isArray(state.perks)) return 0;
+      return state.perks.reduce((acc, pId) => {
+        const p = PERK_DB.find(x => x.id === pId);
+        return p && p.stat === 'luckDropPct' && p.targetRarity === rarityKey ? acc + p.val : acc;
+      }, 0);
+    }
+
+    function pickLootWithLuckPerk(pool) {
+      if (!Array.isArray(pool) || pool.length === 0) return '고철';
+      const weighted = pool.map(itemName => {
+        const r = ITEM_DB[itemName]?.rarity || 'COMMON';
+        const bonusPct = getLuckRarityBonus(r);
+        // 기본 가중치 100에 행운 특성 보너스(일반/고급/희귀 +1%p, 유물 +0.1%p) 반영
+        const weight = 100 * (1 + bonusPct / 100);
+        return { itemName, weight };
+      });
+      const totalW = weighted.reduce((s, x) => s + x.weight, 0);
+      let roll = Math.random() * totalW;
+      for (const entry of weighted) {
+        roll -= entry.weight;
+        if (roll <= 0) return entry.itemName;
+      }
+      return weighted[weighted.length - 1].itemName;
+    }
+
     function handleCombatVictory(enemy) {
-      const rewardItem = enemy.loot[Math.floor(Math.random() * enemy.loot.length)];
+      const rewardItem = pickLootWithLuckPerk(enemy.loot);
       const info = ITEM_DB[rewardItem];
       const qty = info?.category === 'AMMO' ? 8 : 1;
 
@@ -4528,8 +4829,21 @@
 
     const PATCH_NOTES = [
       {
-        version: '1.1 패치',
+        version: '1.2 패치',
         tag: 'LATEST',
+        changes: [
+          '은신처 보유특성 탭을 샤워장으로 변경 및 빗물받이 제작 추가 (소나무 판자 2, 두꺼운 천 3, 철 주괴 2 투입 / 완성 시 10분마다 생수 2개 자동 생산, 오프라인 포함 최대 10개 누적)',
+          '샤워장 기능 추가: 생수 4개 소모 시 방사능 0% 완전 제거, 체력 +50 및 기력 +30 회복',
+          '도시 귀환 시 체력 풀 회복 제거 (소모품 또는 샤워장으로만 체력 회복 가능)',
+          '초반 지급 물품 중 생수 수량을 10개로 상향',
+          '신규 특성 [행운] 추가 (특성 등급별 전리품 드랍 확률 +1%, 유물 등급 +0.1% 증가)',
+          '안전 창고에서 무기 슬롯 및 이동 팝업에 공격력 수치 표시 추가',
+          '안전 창고·가방 간 스택 아이템 이동 시 드래그 슬라이더로 원하는 수량을 지정해 이동 가능하도록 개선'
+        ]
+      },
+      {
+        version: '1.1 패치',
+        tag: 'PREVIOUS',
         changes: [
           '무기 파괴 시 무기 파괴 팝업 추가',
           '전투 종료 시 획득 전리품 팝업 추가',
