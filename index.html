@@ -81,7 +81,7 @@
     <!-- 0. 타이틀 로비 화면 오버레이 -->
     <div id="lobby-screen" class="absolute inset-0 bg-slate-950 z-[90] flex flex-col justify-between p-5 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.14),transparent_55%)]">
       <div class="flex items-center justify-between text-[10px] font-mono-num text-slate-400">
-        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.9 // LOCAL-SAVE</span>
+        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 2.0 // LOCAL-SAVE</span>
         <button onclick="openPatchNoteModal()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 font-sans font-black text-[10px] transition">
           📋 패치노트
         </button>
@@ -195,6 +195,7 @@
     </header>
 
     <!-- 2. 중앙 메인 뷰 영역 -->
+    <div id="tutorial-banner" class="hidden bg-gradient-to-r from-cyan-950 via-slate-900 to-amber-950 border-b border-cyan-500/60 px-3 py-2 shrink-0 z-25"></div>
     <main id="main-view" class="flex-1 min-h-0 overflow-y-auto flex flex-col relative bg-slate-900"></main>
 
     <!-- 3. 컴팩트 전술 통신 로그 -->
@@ -439,6 +440,8 @@
       '전자회로 기판': { icon: '📟', rarity: 'RARE', category: 'MATERIAL', sellPrice: 48, desc: '전술 장비와 정밀 화기 제어에 필수적인 회로 기판입니다.' },
       '티타늄 합금':   { icon: '💠', rarity: 'RELIC', category: 'MATERIAL', sellPrice: 110, desc: '군수 벙커 심층부에서 발견되는 초경량·초고강도 특수 합금입니다.' },
       '벙커 보안 키카드': { icon: '💳', rarity: 'RARE', category: 'KEY', sellPrice: 250, desc: '제4 군사벙커의 봉인 격벽을 해제하는 암호화 출입 카드입니다. (상점 판매 불가 · 매입가 250 크레딧)' },
+      '보물지도': { icon: '🗺️', rarity: 'RARE', category: 'TREASURE_MAP', sellPrice: 80, desc: '황무지 은닉 무기 창고의 좌표가 표시된 낡은 지도입니다. 사용하면 전술 지도에 5분간 보물 상자 위치가 표시됩니다.' },
+      '감사의 증표': { icon: '🎖️', rarity: 'RELIC', category: 'TOKEN', sellPrice: 1000, desc: '위기에서 구출한 도시 방위군이 건넨 명예 증표입니다. 도시 암시장 상인 밀라에게 1,000 크레딧에 판매할 수 있습니다.' },
 
       // [소모품 & 식량]
       '생수':         { icon: '💧', rarity: 'COMMON', category: 'CONSUMABLE', sellPrice: 6, healHp: 5, healEn: 15, healRad: -4, desc: '정수 처리된 식수. 갈증을 해소해 기력을 15 회복하고 방사능을 소폭 씻어냅니다.' },
@@ -904,32 +907,55 @@
       }
     ];
 
+    function hasCrowbarInBagOrEquipped() {
+      if (state?.equippedWeapon && state.equippedWeapon.name === '쇠지렛대' && state.equippedWeapon.durability > 0) return true;
+      return Array.isArray(state?.backpack) && state.backpack.some(it => it && it.name === '쇠지렛대' && (it.durability === undefined || it.durability > 0));
+    }
+
     const TEXT_EVENTS = [
       {
+        id: 'locked_ammo_box',
         title: '잠긴 군용 탄약 보관함',
-        desc: '무너진 콘크리트 벽 틈에 묵직한 철제 탄약 상자가 끼어 있습니다. 자물쇠가 녹슬어 있습니다.',
+        desc: '무너진 콘크리트 벽 틈에 묵직한 철제 탄약 상자가 끼어 있습니다. 특수 자물쇠가 굳게 잠겨 있어 쇠지렛대가 있어야 열 수 있습니다.',
         choices: [
           {
-            label: '지렛대/무기로 자물쇠를 강제 파손한다',
+            label: '[쇠지렛대]로 자물쇠를 비틀어 연다',
+            customCheck: () => hasCrowbarInBagOrEquipped(),
             action: () => {
-              const items = ['9mm 실탄', '12게이지 산탄', '고철'];
-              const pick = items[Math.floor(Math.random() * items.length)];
-              const qty = pick.includes('실탄') || pick.includes('산탄') ? 10 : 2;
-              addLootToBagWithLog(pick, qty);
-              gainExp(15);
-              return `자물쇠를 부수고 [${pick}] x${qty}을(를) 확보했습니다!`;
+              const curZone = getAllWorldNodes()[state.location];
+              const danger = curZone?.danger || 1;
+              if (danger >= 3) {
+                const highPool = ['5.56mm NATO탄', '7.62mm 철갑탄', '티타늄 합금'];
+                const pick = highPool[Math.floor(Math.random() * highPool.length)];
+                const qty = pick === '티타늄 합금' ? 1 : 10;
+                addLootToBagWithLog(pick, qty);
+                gainExp(60);
+                return `쇠지렛대로 보관함을 열어 [${pick}] x${qty}과(와) 경험치 +60을 획득했습니다!`;
+              } else {
+                const items = ['9mm 실탄', '12게이지 산탄', '고철'];
+                const pick = items[Math.floor(Math.random() * items.length)];
+                const qty = pick.includes('실탄') || pick.includes('산탄') ? 10 : 2;
+                addLootToBagWithLog(pick, qty);
+                gainExp(15);
+                return `쇠지렛대로 자물쇠를 열고 [${pick}] x${qty}을(를) 확보했습니다!`;
+              }
             }
           },
           {
-            label: '함정일 수 있으니 조용히 지나친다',
+            label: '그냥 지나친다',
             action: () => {
-              gainExp(8);
-              return '위험을 감수하지 않고 주변을 살피며 지나쳤습니다.';
+              const curZone = getAllWorldNodes()[state.location];
+              const danger = curZone?.danger || 1;
+              const expGain = danger >= 3 ? 30 : 8;
+              gainExp(expGain);
+              return `보관함을 뒤로하고 조용히 지나쳤습니다. (경험치 +${expGain})`;
             }
           }
         ]
       },
       {
+        id: 'lost_scout',
+        maxDanger: 3,
         title: '길 잃은 황무지 정찰병',
         desc: '방독면 필터가 다 된 부상당한 생존자가 벽에 기대어 도움을 청하고 있습니다.',
         choices: [
@@ -940,7 +966,12 @@
               consumeItemFromContainer(state.backpack, '생수', 1);
               state.credits += 45;
               gainExp(25);
-              return '정찰병이 감사의 표시로 비밀 좌표 암호와 45 크레딧을 건네주었습니다!';
+              let mapMsg = '';
+              if (Math.random() < 0.10) {
+                addLootToBagWithLog('보물지도', 1);
+                mapMsg = ' 추가로 정찰병이 숨겨둔 [보물지도] 1장을 건네주었습니다!';
+              }
+              return `정찰병이 감사의 표시로 비밀 좌표 암호와 45 크레딧을 건네주었습니다!${mapMsg}`;
             }
           },
           {
@@ -953,6 +984,7 @@
         ]
       },
       {
+        id: 'rad_puddle_bag',
         title: '방사능 웅덩이 너머의 보급 가방',
         desc: '형광빛 오염수가 고인 웅덩이 중앙 바위 위에 누군가 남긴 방수 배낭이 보입니다.',
         choices: [
@@ -972,6 +1004,44 @@
             action: () => {
               gainExp(8);
               return '오염 구역을 피해 안전한 지대로 이동했습니다.';
+            }
+          }
+        ]
+      },
+      {
+        id: 'endangered_guard',
+        minDanger: 3,
+        title: '위기에 빠진 방위군',
+        desc: '제9격리도시의 방위군으로 보이는 무장 병사가 부상을 입고 쓰러진 채 감염체 무리에게 둘러싸여 있습니다!',
+        choices: [
+          {
+            label: '⚔️ 구출한다 (추적자 뮤턴트 2마리와 전투)',
+            startSpecialCombat: () => {
+              const baseMutant = ENEMY_DB.stalker_mutant;
+              const twinMutant = {
+                ...baseMutant,
+                id: 'stalker_mutant',
+                name: '추적자 뮤턴트 (2마리 무리)',
+                packCount: 2,
+                packDmgMult: 1.5,
+                maxHp: baseMutant.maxHp * 2,
+                exp: baseMutant.exp * 2,
+                questRewardType: 'GUARD_RESCUE'
+              };
+              closeModal('scavenge-modal');
+              startCombat(twinMutant, false, false);
+            }
+          },
+          {
+            label: '무시한다',
+            action: () => {
+              gainExp(20);
+              if (Math.random() < 0.30) {
+                const fine = Math.min(state.credits, 200);
+                state.credits -= fine;
+                return `방위군이 당신을 노려보며 "두고봄세."라고 중얼거렸습니다... 이후 도시 당국으로부터 직무 유기 벌금 ${fine} 크레딧이 강제 징수되었습니다! (경험치 +20)`;
+              }
+              return '방위군이 당신을 노려보며 "두고봄세."라고 중얼거렸습니다... 발걸음을 재촉해 현장을 벗어났습니다. (경험치 +20)';
             }
           }
         ]
@@ -1001,11 +1071,15 @@
       return 100 + getPerkBonus('maxHp');
     }
 
+    function isMotorcycleRepaired() {
+      return Boolean(state?.garage?.repaired);
+    }
+
     function getMaxBackpackSlots() {
       const base = 10;
-      if (!state || !state.equippedBackpack) return base;
-      const info = ITEM_DB[state.equippedBackpack.name];
-      return base + (info?.bagSlots || 0);
+      const bagBonus = (state && state.equippedBackpack) ? (ITEM_DB[state.equippedBackpack.name]?.bagSlots || 0) : 0;
+      const motoBonus = isMotorcycleRepaired() ? 3 : 0;
+      return base + bagBonus + motoBonus;
     }
 
     function getExpToNextLevel(lvl) {
@@ -1208,6 +1282,7 @@
     }
 
     function calcEnergyCostWithRadiation(baseCost) {
+      if (baseCost <= 0) return 0;
       const debuff = getRadiationTierDebuff();
       return Math.max(1, Math.round(baseCost * debuff.energyCostMult));
     }
@@ -1383,6 +1458,21 @@
             '전자회로 기판': 0
           },
           repairKitUsed: false
+        },
+        garage: {
+          repaired: false,
+          deposited: {
+            '고무 부품': 0,
+            '강철판': 0,
+            '전자회로 기판': 0,
+            '표준 공구 수리 키트': 0
+          }
+        },
+        treasureNode: null,
+        tutorial: {
+          active: false,
+          step: 0,
+          completed: true
         },
         lastSeenPatchVersion: '',
         isTraveling: false,
@@ -1792,7 +1882,11 @@
     // 10. 실시간 타이머 (기력 1분당 +1 & 특별 신호 스케줄러)
     // ==========================================
     function getAllWorldNodes() {
-      return { ...WORLD_NODES, ...(state?.dynamicNodes || {}) };
+      const base = { ...WORLD_NODES, ...(state?.dynamicNodes || {}) };
+      if (state?.treasureNode && (state.treasureNode.expiresAt || 0) > Date.now()) {
+        base[state.treasureNode.id] = state.treasureNode;
+      }
+      return base;
     }
 
     function gameTick() {
@@ -1829,6 +1923,18 @@
             needRender = true;
           }
         }
+      }
+
+      // 2-1) 만료된 보물 상자 좌표 정리
+      if (state.treasureNode && (state.treasureNode.expiresAt || 0) <= now) {
+        const tId = state.treasureNode.id;
+        state.treasureNode = null;
+        if (state.selectedNodeId === tId) {
+          state.selectedNodeId = 'forest_outskirts';
+          state.mapInspectOpen = false;
+        }
+        addLog('🗺️ 보물지도에 표시된 은닉 좌표의 유효 시간이 만료되어 사라졌습니다.', 'warn');
+        needRender = true;
       }
 
       // 3) 무작위 특별 신호 파밍지 스폰 (기존 파밍지 핀·라벨과 겹치지 않는 좌표 탐색, 최대 1개 유지, 15분 지속)
@@ -1898,14 +2004,25 @@
       if (needRender) {
         scheduleAutoSave();
         renderAll();
-      } else if (state.activeNavTab === 'FARMING' && state.farmingSubView === 'MAP' && activeSignals > 0) {
-        const badgeEl = document.getElementById('signal-countdown-badge');
-        if (badgeEl) {
-          const firstSig = Object.values(state.dynamicNodes)[0];
-          const leftSec = Math.max(0, Math.floor((firstSig.expiresAt - now) / 1000));
-          const mm = String(Math.floor(leftSec / 60)).padStart(2, '0');
-          const ss = String(leftSec % 60).padStart(2, '0');
-          badgeEl.textContent = `${mm}:${ss}`;
+      } else if (state.activeNavTab === 'FARMING' && state.farmingSubView === 'MAP') {
+        if (activeSignals > 0) {
+          const badgeEl = document.getElementById('signal-countdown-badge');
+          if (badgeEl) {
+            const firstSig = Object.values(state.dynamicNodes)[0];
+            const leftSec = Math.max(0, Math.floor((firstSig.expiresAt - now) / 1000));
+            const mm = String(Math.floor(leftSec / 60)).padStart(2, '0');
+            const ss = String(leftSec % 60).padStart(2, '0');
+            badgeEl.textContent = `${mm}:${ss}`;
+          }
+        }
+        if (state.treasureNode) {
+          const tBadge = document.getElementById('treasure-countdown-badge');
+          if (tBadge) {
+            const leftSec = Math.max(0, Math.floor((state.treasureNode.expiresAt - now) / 1000));
+            const mm = String(Math.floor(leftSec / 60)).padStart(2, '0');
+            const ss = String(leftSec % 60).padStart(2, '0');
+            tBadge.textContent = `${mm}:${ss}`;
+          }
         }
       }
     }
@@ -2216,6 +2333,8 @@
         const subButtons = [];
         if (info.category === 'CONSUMABLE') {
           subButtons.push(`<button onclick="useConsumableFromStorageDirect(${indexOrSlot}); closeModal('item-detail-modal')" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">💊 사용</button>`);
+        } else if (info.category === 'TREASURE_MAP') {
+          subButtons.push(`<button onclick="useTreasureMapFromContainer('STORAGE', ${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">🗺️ 지도 사용</button>`);
         } else if (info.category === 'WEAPON' || isArmorCategory(info.category) || info.category === 'BACKPACK') {
           subButtons.push(`<button onclick="equipItemFromStorageDirect(${indexOrSlot}); closeModal('item-detail-modal')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">⚔️ 착용</button>`);
         }
@@ -2278,6 +2397,8 @@
         const subButtons = [];
         if (info.category === 'CONSUMABLE') {
           subButtons.push(`<button onclick="useConsumableFromBag(${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">💊 사용</button>`);
+        } else if (info.category === 'TREASURE_MAP') {
+          subButtons.push(`<button onclick="useTreasureMapFromContainer('BACKPACK', ${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">🗺️ 지도 사용</button>`);
         } else if (info.category === 'WEAPON' || isArmorCategory(info.category) || info.category === 'BACKPACK') {
           subButtons.push(`<button onclick="equipItemFromBag(${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">⚔️ 착용</button>`);
         }
@@ -2806,11 +2927,20 @@
           { key: 'REPAIR_KIT', label: '수리키트' }
         ];
 
-        const list = RECIPES.filter(r => {
+        const catOrderMap = { MATERIAL: 1, WEAPON: 2, ARMOR: 3, BACKPACK: 4, CONSUMABLE: 5, AMMO: 5, REPAIR_KIT: 6 };
+        const filteredList = RECIPES.filter(r => {
           if (state.craftFilter === 'ALL') return true;
           if (state.craftFilter === 'CONSUMABLE') return r.cat === 'CONSUMABLE' || r.cat === 'AMMO';
           return r.cat === state.craftFilter;
         });
+        const list = state.craftFilter === 'ALL'
+          ? [...filteredList].sort((a, b) => {
+              const aLocked = state.level < (a.unlockLv || 1) ? 1 : 0;
+              const bLocked = state.level < (b.unlockLv || 1) ? 1 : 0;
+              if (aLocked !== bLocked) return aLocked - bLocked;
+              return (catOrderMap[a.cat] || 99) - (catOrderMap[b.cat] || 99);
+            })
+          : filteredList;
 
         subContentHtml = `
           <div class="flex gap-1 overflow-x-auto pb-1">
@@ -2859,6 +2989,84 @@
             }).join('')}
           </div>
         `;
+      } else if (state.hideoutSubTab === 'GARAGE') {
+        if (!state.garage) {
+          state.garage = {
+            repaired: false,
+            deposited: { '고무 부품': 0, '강철판': 0, '전자회로 기판': 0, '표준 공구 수리 키트': 0 }
+          };
+        }
+        const g = state.garage;
+        const motoReqs = [
+          { name: '고무 부품', req: 20 },
+          { name: '강철판', req: 7 },
+          { name: '전자회로 기판', req: 3 },
+          { name: '표준 공구 수리 키트', req: 2 }
+        ];
+
+        if (!g.repaired) {
+          let allReady = true;
+          const reqCardsHtml = motoReqs.map(m => {
+            const filled = g.deposited?.[m.name] || 0;
+            const needMore = Math.max(0, m.req - filled);
+            if (needMore > 0) allReady = false;
+            const owned = getTotalOwnedMaterial(m.name);
+            const canDep = needMore > 0 && owned > 0;
+            const icon = ITEM_DB[m.name]?.icon || '📦';
+            return `
+              <div class="p-2.5 rounded-xl bg-slate-900 border ${needMore === 0 ? 'border-emerald-500/40' : 'border-slate-800'} flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold ${needMore === 0 ? 'text-emerald-300' : 'text-slate-200'}">${icon} ${m.name}</div>
+                  <div class="text-[10px] font-mono-num text-slate-400 mt-0.5">제출 현황: <span class="${needMore === 0 ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}">${filled} / ${m.req}</span> (보유 ${owned}개)</div>
+                </div>
+                ${needMore === 0
+                  ? `<span class="px-2 py-1 rounded-lg bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-[10px] font-black">✅ 완료</span>`
+                  : `<button onclick="depositGarageMaterial('${m.name}', ${m.req})" ${!canDep ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg text-[10px] font-black ${
+                      canDep ? 'bg-orange-500 hover:bg-orange-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                    }">자재 제출</button>`
+                }
+              </div>
+            `;
+          }).join('');
+
+          subContentHtml = `
+            <div class="bg-slate-950 border border-orange-500/40 rounded-xl p-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-2xl">🏍️</span>
+                  <div>
+                    <div class="text-xs font-black text-orange-300">고장난 오토바이 (미복구)</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">부품과 수리키트를 제출해 복구하면 파밍지 이동 기력 소모 0 & 가방칸 +3칸!</div>
+                  </div>
+                </div>
+              </div>
+              <div class="space-y-1.5">${reqCardsHtml}</div>
+              <button onclick="completeMotorcycleRepair()" ${!allReady ? 'disabled' : ''} class="w-full py-2.5 rounded-xl text-xs ${
+                allReady ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed font-bold'
+              }">${allReady ? '🔧 수리된 오토바이 활성화하기' : '필요 자재와 수리키트를 모두 제출하세요'}</button>
+            </div>
+          `;
+        } else {
+          subContentHtml = `
+            <div class="bg-slate-950 border border-emerald-500/50 rounded-xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-2xl">🏍️</span>
+                  <div>
+                    <div class="text-xs font-black text-emerald-300">수리된 오토바이 (가동 중)</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">정비가 완료된 황무지 정찰용 바이크입니다.</div>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-[10px] font-black">ACTIVE</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-center font-mono-num text-[10px]">
+                <div><span class="text-slate-400">파밍지 이동 기력</span><br><span class="text-cyan-300 font-black">⚡ 0 소모 (무료 이동)</span></div>
+                <div><span class="text-slate-400">휴대 배낭 확장</span><br><span class="text-amber-300 font-black">🎒 +3칸 영구 적용</span></div>
+              </div>
+              <p class="text-[10px] text-slate-400 leading-relaxed">※ 파밍지 내부 구역 수색 시 소모되는 기력은 기존과 동일하게 적용됩니다.</p>
+            </div>
+          `;
+        }
       } else {
         syncRainwaterCollectorState(state, Date.now());
         const rc = state.rainwaterCollector;
@@ -2974,21 +3182,74 @@
             </button>
           </div>
 
-          <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
-            <button onclick="state.hideoutSubTab='STORAGE'; renderAll()" class="py-2 rounded-lg text-[11px] font-black transition ${
+          <div class="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+            <button onclick="state.hideoutSubTab='STORAGE'; renderAll()" class="py-2 rounded-lg text-[10px] font-black transition ${
               state.hideoutSubTab === 'STORAGE' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
             }">🗄️ 안전 창고</button>
-            <button onclick="state.hideoutSubTab='CRAFT'; renderAll()" class="py-2 rounded-lg text-[11px] font-black transition ${
+            <button onclick="state.hideoutSubTab='CRAFT'; renderAll()" class="py-2 rounded-lg text-[10px] font-black transition ${
               state.hideoutSubTab === 'CRAFT' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
             }">🔨 작업대</button>
-            <button onclick="state.hideoutSubTab='SHOWER'; renderAll()" class="py-2 rounded-lg text-[11px] font-black transition ${
+            <button onclick="state.hideoutSubTab='SHOWER'; renderAll()" class="py-2 rounded-lg text-[10px] font-black transition ${
               state.hideoutSubTab === 'SHOWER' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
             }">🚿 샤워장</button>
+            <button onclick="state.hideoutSubTab='GARAGE'; renderAll()" class="py-2 rounded-lg text-[10px] font-black transition ${
+              state.hideoutSubTab === 'GARAGE' ? 'bg-orange-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
+            }">🏍️ 차고</button>
           </div>
 
           ${subContentHtml}
         </div>
       `;
+    }
+
+    function depositGarageMaterial(matName, req) {
+      if (!state) return;
+      if (!state.garage) {
+        state.garage = {
+          repaired: false,
+          deposited: { '고무 부품': 0, '강철판': 0, '전자회로 기판': 0, '표준 공구 수리 키트': 0 }
+        };
+      }
+      const g = state.garage;
+      if (g.repaired) return;
+      const cur = g.deposited[matName] || 0;
+      const need = Math.max(0, req - cur);
+      if (need <= 0) return;
+
+      const owned = getTotalOwnedMaterial(matName);
+      if (owned <= 0) {
+        addLog(`제출할 [${matName}] 아이템이 부족합니다.`, 'warn');
+        return;
+      }
+
+      const take = Math.min(need, owned);
+      let rem = take;
+      const inBag = countItemInContainer(state.backpack, matName);
+      const fromBag = Math.min(inBag, rem);
+      if (fromBag > 0) {
+        consumeItemFromContainer(state.backpack, matName, fromBag);
+        rem -= fromBag;
+      }
+      if (rem > 0) consumeItemFromContainer(state.storage, matName, rem);
+
+      g.deposited[matName] = cur + take;
+      addLog(`🏍️ 차고의 고장난 오토바이에 [${matName}] ${take}개를 제출했습니다. (${g.deposited[matName]}/${req})`, 'info');
+      renderAll();
+    }
+
+    function completeMotorcycleRepair() {
+      if (!state || !state.garage || state.garage.repaired) return;
+      const reqs = { '고무 부품': 20, '강철판': 7, '전자회로 기판': 3, '표준 공구 수리 키트': 2 };
+      for (const [m, req] of Object.entries(reqs)) {
+        if ((state.garage.deposited[m] || 0) < req) {
+          addLog('아직 모든 자재와 수리키트가 제출되지 않았습니다.', 'warn');
+          return;
+        }
+      }
+      state.garage.repaired = true;
+      addLog('🏍️ 수리된 오토바이 활성화 완료! 이제 파밍지 이동 시 기력이 소모되지 않으며 가방칸이 +3칸 늘어납니다!', 'event');
+      flushSaveNow();
+      renderAll();
     }
 
     function depositRainwaterMaterial(matName) {
@@ -3535,7 +3796,15 @@
         return r.cat === state.fieldCraftFilter;
       });
 
+      const fieldCatOrderMap = { CONSUMABLE: 1, AMMO: 1, MATERIAL: 2, WEAPON: 3, ARMOR: 4, BACKPACK: 5, REPAIR_KIT: 6 };
       const sorted = [...filtered].sort((a, b) => {
+        const aLocked = state.level < (a.unlockLv || 1) ? 1 : 0;
+        const bLocked = state.level < (b.unlockLv || 1) ? 1 : 0;
+        if (aLocked !== bLocked) return aLocked - bLocked;
+        if (state.fieldCraftFilter === 'ALL') {
+          const catDiff = (fieldCatOrderMap[a.cat] || 99) - (fieldCatOrderMap[b.cat] || 99);
+          if (catDiff !== 0) return catDiff;
+        }
         const aOk = Object.entries(a.materials).every(([m, req]) => countItemInBackpack(m) >= req) ? 0 : 1;
         const bOk = Object.entries(b.materials).every(([m, req]) => countItemInBackpack(m) >= req) ? 0 : 1;
         return aOk - bOk;
@@ -3913,10 +4182,113 @@
       // 파밍지 난이도(위험도)별로 거리 차등 적용 (Lv.1 < Lv.2 < Lv.3 < Lv.4)
       const tierMinDist = { 0: 0, 1: 190, 2: 265, 3: 345, 4: 425 };
       const dist = Math.max(rawDist, tierMinDist[tierRef] || rawDist);
-      const energyCost = Math.max(8, Math.round(dist / 24));
+      const energyCost = isMotorcycleRepaired() ? 0 : Math.max(8, Math.round(dist / 24));
       // 기존 이동 시간 대비 +1초 증가
       const travelSec = Math.max(3, Math.round(dist / 95)) + 1;
       return { dist, energyCost, travelSec };
+    }
+
+    function useTreasureMapFromContainer(source, idx) {
+      const container = source === 'STORAGE' ? state.storage : state.backpack;
+      const inst = container[idx];
+      if (!inst || inst.name !== '보물지도') return;
+
+      consumeItemFromContainer(container, '보물지도', 1);
+
+      const existingNodes = Object.values(getAllWorldNodes());
+      const isOverlapping = (cx, cy) => existingNodes.some(node => {
+        const dx = Math.abs(cx - node.x);
+        const dy = Math.abs(cy - node.y);
+        return Math.hypot(dx, dy) < 160 || (dx < 170 && dy < 105);
+      });
+
+      let tx = 480;
+      let ty = 340;
+      for (let attempt = 0; attempt < 80; attempt++) {
+        const candX = 160 + Math.floor(Math.random() * 730);
+        const candY = 120 + Math.floor(Math.random() * 580);
+        if (!isOverlapping(candX, candY)) {
+          tx = candX;
+          ty = candY;
+          break;
+        }
+      }
+
+      const now = Date.now();
+      const tId = `treasure_${now}`;
+      state.treasureNode = {
+        id: tId,
+        name: '💰 은닉된 보물 상자',
+        type: 'TREASURE',
+        danger: 0,
+        x: tx,
+        y: ty,
+        desc: '보물지도에서 해독한 비밀 좌표입니다. 제한 시간 5분 내에 이동해 보물 상자를 열면 모든 무기 중 1종을 획득할 수 있습니다.',
+        lootPreview: ['모든 무기 중 1종 무작위 획득'],
+        enemies: [],
+        expiresAt: now + 5 * 60 * 1000
+      };
+
+      closeModal('item-detail-modal');
+      if (!document.getElementById('quick-bag-modal').classList.contains('hidden')) closeModal('quick-bag-modal');
+
+      addLog('🗺️ [보물지도]를 해독했습니다! 전술 지도에 5분간 [💰 은닉된 보물 상자] 위치가 표시됩니다!', 'event');
+      state.activeNavTab = 'FARMING';
+      state.farmingSubView = 'MAP';
+      state.selectedNodeId = tId;
+      state.mapInspectOpen = true;
+      state.mapNeedsCenter = true;
+      flushSaveNow();
+      renderAll();
+    }
+
+    function openTreasureBoxAtNode() {
+      if (!state?.treasureNode || state.location !== state.treasureNode.id) return;
+      if ((state.treasureNode.expiresAt || 0) <= Date.now()) {
+        state.treasureNode = null;
+        addLog('🗺️ 보물 상자의 유효 시간이 만료되었습니다.', 'warn');
+        renderAll();
+        return;
+      }
+
+      const allWeapons = Object.keys(ITEM_DB).filter(k => ITEM_DB[k]?.category === 'WEAPON');
+      const pickedWeapon = allWeapons[Math.floor(Math.random() * allWeapons.length)] || '나무 창';
+      const wInfo = ITEM_DB[pickedWeapon];
+      const rMeta = RARITY_META[wInfo.rarity];
+
+      const maxBag = getMaxBackpackSlots();
+      const bagRes = addItemCountToContainer(state.backpack, maxBag, pickedWeapon, 1);
+      let destNote = '휴대 배낭에 보관되었습니다.';
+      if (bagRes.added <= 0) {
+        addItemCountToContainer(state.storage, state.storageCapacity, pickedWeapon, 1);
+        destNote = '가방이 가득 차 은신처 안전 창고로 직송되었습니다.';
+      }
+
+      state.treasureNode = null;
+      state.selectedNodeId = 'CITY_HUB';
+      state.mapInspectOpen = false;
+      addLog(`💰 보물 상자를 열어 [${pickedWeapon}]을(를) 획득했습니다! (${destNote})`, 'event');
+      flushSaveNow();
+      renderAll();
+
+      openConfirmModal(
+        '💰 보물 상자 개봉 완료!',
+        `<div class="space-y-2.5">
+          <div class="p-3.5 rounded-xl border-2 ${rMeta.border} ${rMeta.cardBg} space-y-1.5">
+            <div class="text-xs text-slate-400 font-bold">보물 상자에서 무기를 발견했습니다!</div>
+            <div class="text-base font-black ${rMeta.text}">${wInfo.icon} ${pickedWeapon} (${rMeta.label})</div>
+            <p class="text-[11px] text-slate-300">${wInfo.desc}</p>
+            <div class="text-[10px] text-cyan-300 font-bold pt-1">📦 ${destNote}</div>
+          </div>
+        </div>`,
+        [
+          {
+            label: '확인',
+            style: 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black',
+            onClick: () => closeModal('confirm-modal')
+          }
+        ]
+      );
     }
 
     function openWorldMap() {
@@ -4261,6 +4633,9 @@
         } else if (n.type === 'SIGNAL') {
           pinBg = 'bg-rose-950 border-rose-400 text-rose-200';
           icon = '📡';
+        } else if (n.type === 'TREASURE') {
+          pinBg = 'bg-yellow-950 border-yellow-400 text-yellow-200';
+          icon = '💰';
         } else if (n.danger === 2) {
           pinBg = 'bg-slate-900 border-amber-400 text-amber-300';
           icon = '🛣️';
@@ -4271,6 +4646,12 @@
 
         const isExpiredSignal = Boolean(n.type === 'SIGNAL' && (n.expired || (n.expiresAt && n.expiresAt <= Date.now())));
         let countdownTag = '';
+        if (n.type === 'TREASURE' && n.expiresAt) {
+          const leftSec = Math.max(0, Math.floor((n.expiresAt - Date.now()) / 1000));
+          const mm = String(Math.floor(leftSec / 60)).padStart(2, '0');
+          const ss = String(leftSec % 60).padStart(2, '0');
+          countdownTag = `<span id="treasure-countdown-badge" class="px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 font-mono-num text-[10px] font-black ml-1">${mm}:${ss}</span>`;
+        }
         if (n.type === 'SIGNAL' && n.expiresAt) {
           if (isExpiredSignal) {
             pinBg = 'bg-slate-900 border-slate-600 text-slate-400 opacity-75';
@@ -4337,6 +4718,8 @@
             actionBtnHtml = `<button onclick="switchMainTab('HIDEOUT')" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">🏠 은신처로 들어가기</button>`;
           } else if (selNode.type === 'WATCHTOWER') {
             actionBtnHtml = `<button onclick="openWatchtowerRepairModal()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">${state.watchtowerRepair?.repaired ? '✅ 감시탑 복구 완료됨' : '🗼 감시탑 복구 진행'}</button>`;
+          } else if (selNode.type === 'TREASURE') {
+            actionBtnHtml = `<button onclick="openTreasureBoxAtNode()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">💰 보물 상자 열기 (무기 1종 획득)</button>`;
           } else if (isSelExpiredSignal) {
             actionBtnHtml = `<button disabled class="w-full py-2.5 rounded-xl bg-slate-800 text-slate-500 font-black text-xs cursor-not-allowed">📡 신호가 종료되어 파밍할 수 없습니다</button>`;
           } else {
@@ -4760,7 +5143,14 @@
       }
 
       if (roll < mobChance + eventChance) {
-        const ev = TEXT_EVENTS[Math.floor(Math.random() * TEXT_EVENTS.length)];
+        const curDanger = zone.danger || 1;
+        const eligibleEvents = TEXT_EVENTS.filter(e => {
+          if (e.maxDanger && curDanger > e.maxDanger) return false;
+          if (e.minDanger && curDanger < e.minDanger) return false;
+          return true;
+        });
+        const poolEv = eligibleEvents.length > 0 ? eligibleEvents : TEXT_EVENTS;
+        const ev = poolEv[Math.floor(Math.random() * poolEv.length)];
         showTextEventPopup(ev);
         return;
       }
@@ -4932,7 +5322,7 @@
       document.getElementById('scavenge-modal-header').textContent = '📜 황무지 돌발 상황';
       document.getElementById('scavenge-modal-tag').textContent = 'EVENT';
       const choicesHtml = ev.choices.map((c, idx) => {
-        const disabled = c.reqItem && countItemInBackpack(c.reqItem) <= 0;
+        const disabled = (c.reqItem && countItemInBackpack(c.reqItem) <= 0) || (typeof c.customCheck === 'function' && !c.customCheck());
         return `
           <button id="ev-choice-btn-${idx}" ${disabled ? 'disabled' : ''} class="w-full p-2.5 rounded-xl text-left text-xs font-bold transition ${
             disabled
@@ -4954,6 +5344,10 @@
         const btn = document.getElementById(`ev-choice-btn-${idx}`);
         if (btn) {
           btn.onclick = () => {
+            if (typeof c.startSpecialCombat === 'function') {
+              c.startSpecialCombat();
+              return;
+            }
             const resultMsg = c.action();
             addLog(`📜 ${resultMsg}`, 'event');
             document.getElementById('scavenge-modal-body').innerHTML = `
@@ -5343,13 +5737,24 @@
       state.credits += creditReward;
       addLog(`💳 [${enemy.name}] 처치 보상으로 ${creditReward} 크레딧을 획득했습니다!`, 'success');
 
+      const isGuardRescue = enemy.questRewardType === 'GUARD_RESCUE';
+      if (isGuardRescue) {
+        const tokRes = addLootToBagWithLog('감사의 증표', 1);
+        const tokQty = Math.max(0, tokRes?.added || 0);
+        if (tokQty > 0) {
+          rewardsList.push({ name: '감사의 증표', qty: tokQty });
+        }
+        addLog('🎖️ 구출된 방위군: "고맙네 이건 보답일세." [감사의 증표] 1개 & 추가 경험치 +100 획득!', 'event');
+      }
+
+      const totalExpAward = enemy.exp + (isGuardRescue ? 100 : 0);
       state.pendingEncounterEnemy = null;
       state.combat = null;
       state.farmingSubView = 'ZONE';
-      gainExp(enemy.exp, true);
+      gainExp(totalExpAward, true);
       flushSaveNow();
       renderAll();
-      openCombatLootPopup(enemy.name, enemy.exp, rewardsList, creditReward);
+      openCombatLootPopup(enemy.name, totalExpAward, rewardsList, creditReward);
     }
 
     function deliverReliefItem(itemName, qty) {
@@ -5830,10 +6235,110 @@
       renderLobbyScreen();
 
       if (!renameFlag) {
+        state.tutorial = { active: true, step: 0, completed: false };
+        flushSaveNow();
         enterGameFromLobby();
       } else {
         renderAll();
       }
+    }
+
+    function skipTutorial() {
+      if (!state) return;
+      state.tutorial = { active: false, step: 0, completed: true };
+      const banner = document.getElementById('tutorial-banner');
+      if (banner) banner.classList.add('hidden');
+      addLog('📘 생존 튜토리얼을 건너뛰었습니다.', 'info');
+      flushSaveNow();
+      renderAll();
+    }
+
+    function advanceTutorialStep(nextStep) {
+      if (!state || !state.tutorial) return;
+      state.tutorial.step = nextStep;
+      if (nextStep === 1) {
+        state.activeNavTab = 'CITY';
+      } else if (nextStep === 2) {
+        state.activeNavTab = 'FARMING';
+        state.farmingSubView = 'MAP';
+        state.mapNeedsCenter = true;
+      } else if (nextStep === 3) {
+        state.activeNavTab = 'HIDEOUT';
+        state.hideoutSubTab = 'STORAGE';
+      }
+      flushSaveNow();
+      renderAll();
+    }
+
+    function updateTutorialGuide() {
+      const banner = document.getElementById('tutorial-banner');
+      if (!banner || !state) return;
+      const tut = state.tutorial;
+      if (!tut || !tut.active || tut.completed) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      // Auto-advance step 3 -> 4 when bandage, canned food in bag AND wooden spear equipped
+      const hasBandage = countItemInBackpack('붕대') > 0;
+      const hasCan = countItemInBackpack('통조림') > 0;
+      const hasSpearEquipped = state.equippedWeapon && state.equippedWeapon.name === '나무 창';
+      if (tut.step === 3 && hasBandage && hasCan && hasSpearEquipped) {
+        tut.step = 4;
+      }
+
+      // Auto-complete tutorial once player arrives at Lv.1 forest_outskirts
+      if (tut.step >= 3 && state.location === 'forest_outskirts') {
+        tut.active = false;
+        tut.completed = true;
+        banner.classList.add('hidden');
+        addLog('🎉 기초 생존 튜토리얼을 완료했습니다! 이제 구역을 수색하며 살아남으세요.', 'success');
+        flushSaveNow();
+        return;
+      }
+
+      const steps = [
+        {
+          badge: 'TUTORIAL 1/5 · 은신처',
+          text: '🏠 이곳은 [은신처]입니다. 안전 창고에 보급품을 보관하고, 작업대·샤워장·차고를 이용할 수 있습니다.',
+          btn: `<button onclick="advanceTutorialStep(1)" class="px-2.5 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-[10px]">다음: 도시 보기 ▶</button>`
+        },
+        {
+          badge: 'TUTORIAL 2/5 · 도시',
+          text: '🏙️ 이곳은 [도시]입니다. 상인 밀라에게 물자를 사고팔 수 있으며, 여관에서 체력·기력을 회복할 수 있습니다.',
+          btn: `<button onclick="advanceTutorialStep(2)" class="px-2.5 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-[10px]">다음: 파밍지 지도 ▶</button>`
+        },
+        {
+          badge: 'TUTORIAL 3/5 · 파밍지',
+          text: '🗺️ 이곳은 [파밍지 전술 지도]입니다. 구역 핀을 눌러 이동한 뒤 수색하여 자원과 전리품을 확보합니다.',
+          btn: `<button onclick="advanceTutorialStep(3)" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[10px]">다음: 출정 준비 ▶</button>`
+        },
+        {
+          badge: 'TUTORIAL 4/5 · 장비 & 보급품 챙기기',
+          text: `🎒 안전 창고에서 [붕대]${hasBandage ? '✅' : ''}, [통조림]${hasCan ? '✅' : ''}을 가방에 넣고, [나무 창]${hasSpearEquipped ? '✅' : ''}을 착용하세요!`,
+          btn: ''
+        },
+        {
+          badge: 'TUTORIAL 5/5 · 1레벨 파밍지 이동',
+          text: '🌲 준비 완료! 하단 [파밍지] 탭을 눌러 [소나무 외곽 숲 (Lv.1)] 핀을 선택하고 이동을 시작하세요.',
+          btn: `<button onclick="switchMainTab('FARMING')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[10px]">지도로 이동 ▶</button>`
+        }
+      ];
+
+      const cur = steps[Math.min(tut.step || 0, steps.length - 1)];
+      banner.classList.remove('hidden');
+      banner.innerHTML = `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-mono-num text-[9px] font-black">${cur.badge}</span>
+            <button onclick="skipTutorial()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-[9px]">스킵 ✕</button>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-[11px] text-slate-100 leading-snug">${cur.text}</p>
+            ${cur.btn ? `<div class="shrink-0">${cur.btn}</div>` : ''}
+          </div>
+        </div>
+      `;
     }
 
     function renderAll() {
@@ -5842,6 +6347,7 @@
       renderHUD();
       renderBottomNavBar();
       updateLogUI();
+      updateTutorialGuide();
       scheduleAutoSave();
 
       const main = document.getElementById('main-view');
@@ -5871,8 +6377,18 @@
 
     const PATCH_NOTES = [
       {
-        version: '1.9 패치',
+        version: '2.0 패치',
         tag: 'LATEST',
+        changes: [
+          '은신처 차고 및 오토바이 수리 추가',
+          '신규 생존자 튜토리얼 추가',
+          '신규 황무지 돌발 이벤트 추가 및 기존 이벤트 수정',
+          '제작 및 현장 제작 전체 탭 해금·종류별 정렬 개선'
+        ]
+      },
+      {
+        version: '1.9 패치',
+        tag: 'PREVIOUS',
         changes: [
           '특별 신호 만료 처리: 신호 종료 후에도 해당 위치에 남아 있으며 파밍만 불가하도록 수정',
           '도시 귀환 방사능 초기화 제거: 제9격리도시 귀환 시 방사능 수치 자동 초기화 삭제',
