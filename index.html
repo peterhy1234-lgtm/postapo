@@ -2197,12 +2197,83 @@
 
       let actionsHtml = '';
 
-      if (source === 'BACKPACK' || (source === 'STORAGE' && info.category === 'REPAIR_KIT' && state.location === 'CITY_HUB')) {
-        if (source === 'BACKPACK' && info.category === 'CONSUMABLE') {
-          actionsHtml += `<button onclick="useConsumableFromBag(${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">💊 사용하기</button>`;
-        } else if (source === 'BACKPACK' && (info.category === 'WEAPON' || isArmorCategory(info.category) || info.category === 'BACKPACK')) {
-          actionsHtml += `<button onclick="equipItemFromBag(${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">⚔️ 장착하기</button>`;
-        } else if (info.category === 'REPAIR_KIT') {
+      if (source === 'STORAGE') {
+        const subButtons = [];
+        if (info.category === 'CONSUMABLE') {
+          subButtons.push(`<button onclick="useConsumableFromStorageDirect(${indexOrSlot}); closeModal('item-detail-modal')" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">💊 사용</button>`);
+        } else if (info.category === 'WEAPON' || isArmorCategory(info.category) || info.category === 'BACKPACK') {
+          subButtons.push(`<button onclick="equipItemFromStorageDirect(${indexOrSlot}); closeModal('item-detail-modal')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">⚔️ 착용</button>`);
+        }
+        subButtons.push(`<button onclick="closeModal('item-detail-modal'); openTransferConfirmModal('STORAGE_TO_BAG', ${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">🎒 가방으로</button>`);
+
+        actionsHtml += `<div class="grid grid-cols-${subButtons.length} gap-2">${subButtons.join('')}</div>`;
+
+        if (info.category === 'REPAIR_KIT' && state.location === 'CITY_HUB') {
+          const targets = [];
+          const pushTarget = (loc, refKey, slotCode, label) => {
+            const it = refKey ? state[refKey] : null;
+            if (!it) return;
+            targets.push({ loc, refKey, slotCode, label, item: it });
+          };
+          pushTarget('EQUIPPED', 'equippedWeapon', 'WEAPON', '장착·주무기');
+          pushTarget('EQUIPPED', 'equippedHead', 'ARMOR_HEAD', '장착·머리');
+          pushTarget('EQUIPPED', 'equippedChest', 'ARMOR_CHEST', '장착·가슴');
+          pushTarget('EQUIPPED', 'equippedLegs', 'ARMOR_LEGS', '장착·다리');
+
+          const scanList = (arr, locName) => {
+            if (!Array.isArray(arr)) return;
+            arr.forEach((it, idx) => {
+              if (!it || typeof it.durability !== 'number') return;
+              const tInfo = ITEM_DB[it.name];
+              if (!tInfo) return;
+              if (tInfo.category === 'WEAPON' || isArmorCategory(tInfo.category)) {
+                targets.push({ loc: locName, arrIdx: idx, slotCode: locName, label: locName === 'STORAGE' ? '창고' : '가방', item: it });
+              }
+            });
+          };
+          scanList(state.storage, 'STORAGE');
+          scanList(state.backpack, 'BACKPACK');
+
+          if (targets.length === 0) {
+            actionsHtml += `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center text-slate-400">수리할 수 있는 보유 장비가 없습니다.</div>`;
+          } else {
+            actionsHtml += `<div class="space-y-1.5 pt-1"><div class="text-[11px] font-bold text-amber-300">수리할 보유 장비 선택 (${rMeta.label} 등급 전용)</div>`;
+            targets.forEach((t) => {
+              const tInfo = ITEM_DB[t.item.name];
+              const sameRarity = tInfo && tInfo.rarity === info.rarity;
+              const needRepair = t.item.durability < t.item.maxDurability;
+              const disabled = !sameRarity || !needRepair;
+              const reason = !sameRarity ? `등급 불일치 (${RARITY_META[tInfo.rarity].label})` : (!needRepair ? '내구도 최대' : `+${info.repairAmount} 수리`);
+              const argLoc = t.loc === 'EQUIPPED' ? t.slotCode : `${t.loc}:${t.arrIdx}`;
+              actionsHtml += `
+                <button onclick="applyRepairKit(${indexOrSlot}, '${argLoc}', 'STORAGE')" ${disabled ? 'disabled' : ''} class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between ${
+                  disabled
+                    ? 'bg-slate-950 border-slate-800 text-slate-500 cursor-not-allowed'
+                    : 'bg-emerald-950/50 border-emerald-500/60 hover:bg-emerald-900/60 text-emerald-200'
+                }">
+                  <span class="font-bold">[${t.label}] ${tInfo.icon} ${t.item.name} (${t.item.durability}/${t.item.maxDurability})</span>
+                  <span class="text-[10px] font-black">${reason}</span>
+                </button>
+              `;
+            });
+            actionsHtml += `</div>`;
+          }
+        }
+      } else if (source === 'BACKPACK') {
+        const subButtons = [];
+        if (info.category === 'CONSUMABLE') {
+          subButtons.push(`<button onclick="useConsumableFromBag(${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">💊 사용</button>`);
+        } else if (info.category === 'WEAPON' || isArmorCategory(info.category) || info.category === 'BACKPACK') {
+          subButtons.push(`<button onclick="equipItemFromBag(${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">⚔️ 착용</button>`);
+        }
+        if (state.location === 'CITY_HUB') {
+          subButtons.push(`<button onclick="closeModal('item-detail-modal'); openTransferConfirmModal('BAG_TO_STORAGE', ${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">📥 창고로</button>`);
+        }
+        if (subButtons.length > 0) {
+          actionsHtml += `<div class="grid grid-cols-${subButtons.length} gap-2">${subButtons.join('')}</div>`;
+        }
+
+        if (info.category === 'REPAIR_KIT') {
           const targets = [];
           const pushTarget = (loc, refKey, slotCode, label) => {
             const it = refKey ? state[refKey] : null;
@@ -2227,14 +2298,13 @@
               });
             };
             scanList(state.storage, 'STORAGE');
-            if (source === 'STORAGE') scanList(state.backpack, 'BACKPACK');
           }
 
           if (targets.length === 0) {
             actionsHtml += `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center text-slate-400">수리할 수 있는 보유 장비가 없습니다.</div>`;
           } else {
-            actionsHtml += `<div class="space-y-1.5"><div class="text-[11px] font-bold text-amber-300">수리할 보유 장비 선택 (${rMeta.label} 등급 전용)</div>`;
-            targets.forEach((t, tIdx) => {
+            actionsHtml += `<div class="space-y-1.5 pt-1"><div class="text-[11px] font-bold text-amber-300">수리할 보유 장비 선택 (${rMeta.label} 등급 전용)</div>`;
+            targets.forEach((t) => {
               const tInfo = ITEM_DB[t.item.name];
               const sameRarity = tInfo && tInfo.rarity === info.rarity;
               const needRepair = t.item.durability < t.item.maxDurability;
@@ -2242,7 +2312,7 @@
               const reason = !sameRarity ? `등급 불일치 (${RARITY_META[tInfo.rarity].label})` : (!needRepair ? '내구도 최대' : `+${info.repairAmount} 수리`);
               const argLoc = t.loc === 'EQUIPPED' ? t.slotCode : `${t.loc}:${t.arrIdx}`;
               actionsHtml += `
-                <button onclick="applyRepairKit(${indexOrSlot}, '${argLoc}', '${source}')" ${disabled ? 'disabled' : ''} class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between ${
+                <button onclick="applyRepairKit(${indexOrSlot}, '${argLoc}', 'BACKPACK')" ${disabled ? 'disabled' : ''} class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between ${
                   disabled
                     ? 'bg-slate-950 border-slate-800 text-slate-500 cursor-not-allowed'
                     : 'bg-emerald-950/50 border-emerald-500/60 hover:bg-emerald-900/60 text-emerald-200'
@@ -2256,7 +2326,7 @@
           }
         }
       } else if (source === 'EQUIPPED') {
-        actionsHtml += `<button onclick="unequipToBag('${indexOrSlot}')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">🎒 장착 해제 (가방으로 이동)</button>`;
+        actionsHtml += `<button onclick="unequipToBag('${indexOrSlot}')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">🎒 가방으로</button>`;
       }
 
       document.getElementById('item-detail-body').innerHTML = `
@@ -3203,9 +3273,76 @@
     // ==========================================
     // 15. 제작 설계도 상세 팝업 & 제작 실행 (은신처 + 현장 제작)
     // ==========================================
+    let craftModalState = { recipeId: null, sourceMode: 'HIDEOUT', qty: 1 };
+
+    function getMaxCraftableBatches(recipe, isField) {
+      if (!recipe || !recipe.materials) return 0;
+      let maxByMat = Infinity;
+      for (const [mat, req] of Object.entries(recipe.materials)) {
+        if (!req || req <= 0) continue;
+        const owned = isField ? countItemInBackpack(mat) : getTotalOwnedMaterial(mat);
+        maxByMat = Math.min(maxByMat, Math.floor(owned / req));
+      }
+      if (!Number.isFinite(maxByMat) || maxByMat <= 0) return 0;
+
+      const maxBag = getMaxBackpackSlots();
+      let fitCount = 0;
+      for (let b = 1; b <= Math.min(maxByMat, 99); b++) {
+        const totalOut = (recipe.count || 1) * b;
+        const testBag = JSON.parse(JSON.stringify(state.backpack));
+        const bagCheck = addItemCountToContainer(testBag, maxBag, recipe.result, totalOut);
+        if (isField) {
+          if (bagCheck.overflow > 0) break;
+        } else if (bagCheck.overflow > 0) {
+          const testStorage = JSON.parse(JSON.stringify(state.storage));
+          const stCheck = addItemCountToContainer(testStorage, state.storageCapacity, recipe.result, bagCheck.overflow);
+          if (stCheck.overflow > 0) break;
+        }
+        fitCount = b;
+      }
+      return fitCount;
+    }
+
     function openRecipeDetailModal(recipeId, sourceMode = 'HIDEOUT') {
       const recipe = RECIPES.find(r => r.id === recipeId);
       if (!recipe) return;
+      const isField = sourceMode === 'FIELD';
+      const maxBatches = getMaxCraftableBatches(recipe, isField);
+      craftModalState = {
+        recipeId,
+        sourceMode,
+        qty: maxBatches > 0 ? 1 : 1
+      };
+      renderRecipeDetailModalBody();
+      openModal('recipe-detail-modal');
+    }
+
+    function adjustCraftBatchQty(delta) {
+      const recipe = RECIPES.find(r => r.id === craftModalState.recipeId);
+      if (!recipe) return;
+      const isField = craftModalState.sourceMode === 'FIELD';
+      const maxBatches = Math.max(1, getMaxCraftableBatches(recipe, isField));
+      if (delta === 'MAX') {
+        craftModalState.qty = maxBatches;
+      } else {
+        craftModalState.qty = Math.max(1, Math.min(maxBatches, (craftModalState.qty || 1) + delta));
+      }
+      renderRecipeDetailModalBody();
+    }
+
+    function onCraftBatchSliderInput(val) {
+      const recipe = RECIPES.find(r => r.id === craftModalState.recipeId);
+      if (!recipe) return;
+      const isField = craftModalState.sourceMode === 'FIELD';
+      const maxBatches = Math.max(1, getMaxCraftableBatches(recipe, isField));
+      craftModalState.qty = Math.max(1, Math.min(maxBatches, parseInt(val, 10) || 1));
+      renderRecipeDetailModalBody();
+    }
+
+    function renderRecipeDetailModalBody() {
+      const recipe = RECIPES.find(r => r.id === craftModalState.recipeId);
+      if (!recipe) return;
+      const sourceMode = craftModalState.sourceMode || 'HIDEOUT';
       const resInfo = ITEM_DB[recipe.result];
       if (!resInfo) return;
 
@@ -3215,27 +3352,55 @@
 
       const reqLv = recipe.unlockLv || 1;
       const unlocked = state.level >= reqLv;
-      let hasAllMats = true;
-      const matRows = Object.entries(recipe.materials).map(([mat, req]) => {
+      const maxBatches = getMaxCraftableBatches(recipe, isField);
+      const batchQty = maxBatches > 0 ? Math.max(1, Math.min(maxBatches, craftModalState.qty || 1)) : 1;
+      const totalResultCount = (recipe.count || 1) * batchQty;
+      const totalExpGain = 12 * batchQty;
+
+      let hasAllMats = maxBatches > 0;
+      const matRows = Object.entries(recipe.materials).map(([mat, reqPerBatch]) => {
+        const reqTotal = reqPerBatch * batchQty;
         const owned = isField ? countItemInBackpack(mat) : getTotalOwnedMaterial(mat);
-        const ok = owned >= req;
+        const ok = owned >= reqTotal;
         if (!ok) hasAllMats = false;
         const mIcon = ITEM_DB[mat]?.icon || '📦';
         return `
           <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-950 border ${ok ? 'border-slate-800' : 'border-rose-500/40'}">
             <span class="text-slate-200 font-semibold">${mIcon} ${mat}</span>
-            <span class="font-mono-num font-bold ${ok ? 'text-emerald-400' : 'text-rose-400'}">${owned} / ${req}</span>
+            <span class="font-mono-num font-bold ${ok ? 'text-emerald-400' : 'text-rose-400'}">${owned} / ${reqTotal}</span>
           </div>
         `;
       }).join('');
       const canCraft = unlocked && hasAllMats;
+
+      const qtySelectorHtml = unlocked ? `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-slate-300 font-bold">제작 횟수 (총 ${totalResultCount}개 획득)</span>
+              <div class="text-[10px] font-mono-num text-amber-300/90">+${totalExpGain} EXP · 최대 ${maxBatches}회 가능</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="adjustCraftBatchQty(-1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 font-black text-sm">−</button>
+              <span class="w-10 text-center font-mono-num font-black text-sm text-cyan-300">${batchQty}</span>
+              <button type="button" onclick="adjustCraftBatchQty(1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 font-black text-sm">+</button>
+              <button type="button" onclick="adjustCraftBatchQty('MAX')" ${maxBatches <= 0 ? 'disabled' : ''} class="px-2 h-7 rounded-lg bg-amber-500/20 border border-amber-500/50 text-amber-300 font-bold text-[10px] disabled:opacity-40">최대</button>
+            </div>
+          </div>
+          ${maxBatches > 1 ? `
+            <input type="range" min="1" max="${maxBatches}" value="${batchQty}"
+                   oninput="onCraftBatchSliderInput(this.value)"
+                   class="w-full accent-amber-400 cursor-pointer" />
+          ` : ''}
+        </div>
+      ` : '';
 
       document.getElementById('recipe-detail-body').innerHTML = `
         <div class="p-3.5 rounded-xl border-2 ${rMeta.border} ${rMeta.cardBg} space-y-2">
           <div class="flex items-center gap-2">
             <span class="text-2xl">${resInfo.icon}</span>
             <div>
-              <div class="text-sm font-black ${rMeta.text}">${recipe.result} ${recipe.count > 1 ? `x${recipe.count}` : ''}</div>
+              <div class="text-sm font-black ${rMeta.text}">${recipe.result} ${totalResultCount > 1 ? `x${totalResultCount}` : ''}</div>
               <div class="flex items-center gap-1.5 mt-0.5">
                 <span class="text-[10px] px-1.5 py-0.2 rounded border ${rMeta.badge}">${rMeta.label} 등급</span>
                 <span class="text-[10px] font-mono-num px-1.5 py-0.2 rounded ${unlocked ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/40' : 'bg-rose-950 text-rose-300 border border-rose-500/40'} font-bold">해금 Lv.${reqLv} (현재 Lv.${state.level})</span>
@@ -3246,23 +3411,23 @@
           <p class="text-[11px] text-slate-300 leading-relaxed pt-1 border-t border-slate-800/80">${resInfo.desc}</p>
         </div>
 
+        ${qtySelectorHtml}
+
         <div class="space-y-1.5">
           <div class="text-[11px] font-bold text-amber-300">${isField ? '필요 재료 (현재 가방 보유량 기준)' : '필요 재료 (가방 + 창고 합산)'}</div>
           ${matRows}
         </div>
 
         <div class="grid grid-cols-2 gap-2">
-          <button onclick="craftRecipe('${recipe.id}', '${sourceMode}')" ${!canCraft ? 'disabled' : ''} class="py-2.5 rounded-xl ${
+          <button onclick="craftRecipe('${recipe.id}', '${sourceMode}', ${batchQty})" ${!canCraft ? 'disabled' : ''} class="py-2.5 rounded-xl ${
             canCraft ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed font-bold'
-          } text-xs">${!unlocked ? `🔒 Lv.${reqLv} 해금 필요` : '🔨 제작 실행'}</button>
+          } text-xs">${!unlocked ? `🔒 Lv.${reqLv} 해금 필요` : `🔨 ${batchQty > 1 ? `${batchQty}회 ` : ''}제작 실행`}</button>
           <button onclick="closeModal('recipe-detail-modal')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs">취소</button>
         </div>
       `;
-
-      openModal('recipe-detail-modal');
     }
 
-    function craftRecipe(recipeId, sourceMode = 'HIDEOUT') {
+    function craftRecipe(recipeId, sourceMode = 'HIDEOUT', batchCount = 1) {
       const recipe = RECIPES.find(r => r.id === recipeId);
       if (!recipe) return;
       const reqLv = recipe.unlockLv || 1;
@@ -3270,19 +3435,22 @@
         addLog(`🔒 [${recipe.result}] 제작식은 생존자 레벨 ${reqLv} 달성 시 해금됩니다.`, 'warn');
         return;
       }
+      const batches = Math.max(1, parseInt(batchCount, 10) || 1);
+      const totalResult = (recipe.count || 1) * batches;
       const isField = sourceMode === 'FIELD';
 
-      for (const [mat, req] of Object.entries(recipe.materials)) {
+      for (const [mat, reqPerBatch] of Object.entries(recipe.materials)) {
+        const reqTotal = reqPerBatch * batches;
         const owned = isField ? countItemInBackpack(mat) : getTotalOwnedMaterial(mat);
-        if (owned < req) {
-          addLog(`제작 자재 [${mat}]가 부족합니다.`, 'warn');
+        if (owned < reqTotal) {
+          addLog(`제작 자재 [${mat}]가 부족합니다. (필요: ${reqTotal}개)`, 'warn');
           return;
         }
       }
 
       const maxBag = getMaxBackpackSlots();
       const testBag = JSON.parse(JSON.stringify(state.backpack));
-      const bagCheck = addItemCountToContainer(testBag, maxBag, recipe.result, recipe.count);
+      const bagCheck = addItemCountToContainer(testBag, maxBag, recipe.result, totalResult);
 
       if (isField) {
         if (bagCheck.overflow > 0) {
@@ -3298,11 +3466,12 @@
         }
       }
 
-      for (const [mat, req] of Object.entries(recipe.materials)) {
+      for (const [mat, reqPerBatch] of Object.entries(recipe.materials)) {
+        const reqTotal = reqPerBatch * batches;
         if (isField) {
-          consumeItemFromContainer(state.backpack, mat, req);
+          consumeItemFromContainer(state.backpack, mat, reqTotal);
         } else {
-          let left = req;
+          let left = reqTotal;
           const inBag = countItemInContainer(state.backpack, mat);
           const takeBag = Math.min(inBag, left);
           if (takeBag > 0) {
@@ -3313,14 +3482,14 @@
         }
       }
 
-      const resBag = addItemCountToContainer(state.backpack, maxBag, recipe.result, recipe.count);
+      const resBag = addItemCountToContainer(state.backpack, maxBag, recipe.result, totalResult);
       if (!isField && resBag.overflow > 0) {
         addItemCountToContainer(state.storage, state.storageCapacity, recipe.result, resBag.overflow);
       }
 
       closeModal('recipe-detail-modal');
-      gainExp(12);
-      addLog(`🔨 ${isField ? '현장에서' : '작업대에서'} [${recipe.result}] x${recipe.count} 제작을 완료했습니다!`, 'success');
+      gainExp(12 * batches);
+      addLog(`🔨 ${isField ? '현장에서' : '작업대에서'} [${recipe.result}] x${totalResult} (${batches}회) 제작을 완료했습니다!`, 'success');
       if (isField && !document.getElementById('field-craft-modal').classList.contains('hidden')) {
         renderFieldCraftModalBody();
       }
