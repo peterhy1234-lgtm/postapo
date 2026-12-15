@@ -512,10 +512,10 @@
       '방사능 해독제': { icon: '🧪', rarity: 'RARE', category: 'CONSUMABLE', sellPrice: 30, healHp: 10, healEn: 10, healRad: -45, desc: '체내 방사성 동위원소를 배출하는 특수 혈청. 오염도를 45% 제거합니다.' },
 
       // [등급별 수리 키트]
-      '간이 수리 키트':      { icon: '🔧', rarity: 'COMMON', category: 'REPAIR_KIT', sellPrice: 18, repairAmount: 15, maxUses: 1, desc: '[일반] 등급 수리 도구 (최대 1회 사용). 장비 등급과 무관하게 내구도를 15 복구합니다.' },
+      '간이 수리 키트':      { icon: '🔧', rarity: 'COMMON', category: 'REPAIR_KIT', sellPrice: 18, repairAmount: 10, maxUses: 1, desc: '[일반] 등급 수리 도구 (최대 1회 사용). 장비 등급과 무관하게 내구도를 10 복구합니다.' },
       '표준 공구 수리 키트': { icon: '🛠️', rarity: 'UNCOMMON', category: 'REPAIR_KIT', sellPrice: 40, repairAmount: 15, maxUses: 2, desc: '[고급] 등급 정밀 공구함 (최대 2회 사용). 장비 등급과 무관하게 1회당 내구도를 15 복구합니다.' },
-      '군용 정밀 수리 키트': { icon: '⚙️', rarity: 'RARE', category: 'REPAIR_KIT', sellPrice: 85, repairAmount: 15, maxUses: 3, desc: '[희귀] 등급 군용 정비 키트 (최대 3회 사용). 장비 등급과 무관하게 1회당 내구도를 15 복구합니다.' },
-      '나노 합금 복원 키트': { icon: '💎', rarity: 'RELIC', category: 'REPAIR_KIT', sellPrice: 180, repairAmount: 15, maxUses: 4, desc: '[전설] 등급 나노 복원 장치 (최대 4회 사용). 장비 등급과 무관하게 1회당 내구도를 15 복구합니다.' },
+      '군용 정밀 수리 키트': { icon: '⚙️', rarity: 'RARE', category: 'REPAIR_KIT', sellPrice: 85, repairAmount: 20, maxUses: 3, desc: '[희귀] 등급 군용 정비 키트 (최대 3회 사용). 장비 등급과 무관하게 1회당 내구도를 20 복구합니다.' },
+      '나노 합금 복원 키트': { icon: '💎', rarity: 'RELIC', category: 'REPAIR_KIT', sellPrice: 180, repairAmount: 25, maxUses: 4, desc: '[전설] 등급 나노 복원 장치 (최대 4회 사용). 장비 등급과 무관하게 1회당 내구도를 25 복구합니다.' },
 
       // [탄약]
       '9mm 실탄':       { icon: '🔸', rarity: 'COMMON', category: 'AMMO', sellPrice: 4, desc: '사제 권총 및 글록 17에 사용되는 9mm 표준 권총탄입니다.' },
@@ -1164,6 +1164,7 @@
     function getMaxStackSize(itemName) {
       const info = ITEM_DB[itemName];
       if (!info) return 10;
+      if (info.category === 'REPAIR_KIT') return 1;
       if (info.category === 'AMMO') return 50;
       if (['CONSUMABLE', 'MATERIAL', 'KEY'].includes(info.category)) return 10;
       return 1;
@@ -1762,10 +1763,17 @@
         merged.lastEnergyRegenAt = now;
       }
 
-      // 2) 만료된 특별 신호 구역 상태 동기화 (좌표 유지, 파밍 불가)
+      // 2) 만료된 특별 신호 구역 상태 동기화 (유저가 해당 구역에 없으면 제거 후 1시간 타이머 설정)
       for (const id of Object.keys(merged.dynamicNodes)) {
         if ((merged.dynamicNodes[id].expiresAt || 0) <= now) {
-          merged.dynamicNodes[id].expired = true;
+          if (merged.location === id) {
+            merged.dynamicNodes[id].expired = true;
+          } else {
+            delete merged.dynamicNodes[id];
+            if (!merged.nextSignalSpawnAt || merged.nextSignalSpawnAt <= now) {
+              merged.nextSignalSpawnAt = now + 60 * 60 * 1000;
+            }
+          }
         }
       }
 
@@ -2056,13 +2064,26 @@
         }
       }
 
-      // 2) 만료된 특별 신호 구역 처리: 위치는 유지하되 파밍(진입/수색) 불가 상태로 전환
+      // 2) 만료된 특별 신호 구역 처리:
+      // - 유저가 해당 위치에 머물러 있으면 파밍만 불가한 상태로 유지
+      // - 만료된 상태로 유저가 해당 파밍지를 떠나면(또는 이미 다른 곳에 있으면) 지도에서 제거 후 1시간 뒤 새 신호 등장
       if (state.dynamicNodes) {
         for (const id of Object.keys(state.dynamicNodes)) {
           const sigNode = state.dynamicNodes[id];
           if (!sigNode.expired && sigNode.expiresAt <= now) {
             sigNode.expired = true;
-            addLog(`📡 특별 신호 [${sigNode.name}]의 신호가 종료되었습니다. (해당 위치에서 파밍 불가)`, 'warn');
+            addLog(`📡 특별 신호 [${sigNode.name}]의 신호가 종료되었습니다. (구역 이탈 시 지도에서 소멸)`, 'warn');
+            needRender = true;
+          }
+          if (sigNode.expired && state.location !== id && state.travelTo !== id) {
+            const removedName = sigNode.name;
+            delete state.dynamicNodes[id];
+            if (state.selectedNodeId === id) {
+              state.selectedNodeId = 'forest_outskirts';
+              state.mapInspectOpen = false;
+            }
+            state.nextSignalSpawnAt = now + 60 * 60 * 1000; // 1시간 후 새 특별 신호 등장
+            addLog(`📡 종료된 특별 신호 [${removedName}]이(가) 지도에서 사라졌습니다. (1시간 후 새 신호 탐지 예정)`, 'info');
             needRender = true;
           }
         }
@@ -2486,11 +2507,15 @@
         } else if (info.category === 'WEAPON' || isArmorCategory(info.category) || info.category === 'BACKPACK') {
           subButtons.push(`<button onclick="equipItemFromStorageDirect(${indexOrSlot}); closeModal('item-detail-modal')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">⚔️ 착용</button>`);
         }
+        if ((info.category === 'WEAPON' || isArmorCategory(info.category)) && typeof inst.durability === 'number' && inst.durability < inst.maxDurability) {
+          const hasKit = getAllOwnedRepairKits().some(k => k.usesLeft >= 1);
+          subButtons.push(`<button onclick="closeModal('item-detail-modal'); openRepairEquipmentWithKitModal('STORAGE:${indexOrSlot}')" ${!hasKit ? 'disabled' : ''} class="w-full py-2.5 rounded-xl ${hasKit ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed font-bold'} text-xs">🔧 수리</button>`);
+        }
         subButtons.push(`<button onclick="closeModal('item-detail-modal'); openTransferConfirmModal('STORAGE_TO_BAG', ${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">🎒 가방으로</button>`);
 
         actionsHtml += `<div class="grid grid-cols-${subButtons.length} gap-2">${subButtons.join('')}</div>`;
 
-        if (info.category === 'REPAIR_KIT' && state.location === 'CITY_HUB') {
+        if (info.category === 'REPAIR_KIT') {
           const targets = [];
           const pushTarget = (loc, refKey, slotCode, label) => {
             const it = refKey ? state[refKey] : null;
@@ -2519,12 +2544,12 @@
           if (targets.length === 0) {
             actionsHtml += `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center text-slate-400">수리할 수 있는 보유 장비가 없습니다.</div>`;
           } else {
-            actionsHtml += `<div class="space-y-1.5 pt-1"><div class="text-[11px] font-bold text-amber-300">수리할 보유 장비 선택 (등급 무관 · 1회당 내구도 +15)</div>`;
+            actionsHtml += `<div class="space-y-1.5 pt-1"><div class="text-[11px] font-bold text-amber-300">수리할 보유 장비 선택 (등급 무관 · 1회당 내구도 +${info.repairAmount})</div>`;
             targets.forEach((t) => {
               const tInfo = ITEM_DB[t.item.name];
               const needRepair = t.item.durability < t.item.maxDurability;
               const disabled = !needRepair;
-              const reason = !needRepair ? '내구도 최대' : '+15 수리 (1회 차감)';
+              const reason = !needRepair ? '내구도 최대' : `+${info.repairAmount} 수리 (1회 차감)`;
               const argLoc = t.loc === 'EQUIPPED' ? t.slotCode : `${t.loc}:${t.arrIdx}`;
               actionsHtml += `
                 <button onclick="applyRepairKit(${indexOrSlot}, '${argLoc}', 'STORAGE')" ${disabled ? 'disabled' : ''} class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between ${
@@ -2548,6 +2573,10 @@
           subButtons.push(`<button onclick="useTreasureMapFromContainer('BACKPACK', ${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">🗺️ 지도 사용</button>`);
         } else if (info.category === 'WEAPON' || isArmorCategory(info.category) || info.category === 'BACKPACK') {
           subButtons.push(`<button onclick="equipItemFromBag(${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">⚔️ 착용</button>`);
+        }
+        if ((info.category === 'WEAPON' || isArmorCategory(info.category)) && typeof inst.durability === 'number' && inst.durability < inst.maxDurability) {
+          const hasKit = getAllOwnedRepairKits().some(k => k.usesLeft >= 1);
+          subButtons.push(`<button onclick="closeModal('item-detail-modal'); openRepairEquipmentWithKitModal('BACKPACK:${indexOrSlot}')" ${!hasKit ? 'disabled' : ''} class="w-full py-2.5 rounded-xl ${hasKit ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed font-bold'} text-xs">🔧 수리</button>`);
         }
         if (state.location === 'CITY_HUB') {
           subButtons.push(`<button onclick="closeModal('item-detail-modal'); openTransferConfirmModal('BAG_TO_STORAGE', ${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">📥 창고로</button>`);
@@ -2586,12 +2615,12 @@
           if (targets.length === 0) {
             actionsHtml += `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center text-slate-400">수리할 수 있는 보유 장비가 없습니다.</div>`;
           } else {
-            actionsHtml += `<div class="space-y-1.5 pt-1"><div class="text-[11px] font-bold text-amber-300">수리할 보유 장비 선택 (등급 무관 · 1회당 내구도 +15)</div>`;
+            actionsHtml += `<div class="space-y-1.5 pt-1"><div class="text-[11px] font-bold text-amber-300">수리할 보유 장비 선택 (등급 무관 · 1회당 내구도 +${info.repairAmount})</div>`;
             targets.forEach((t) => {
               const tInfo = ITEM_DB[t.item.name];
               const needRepair = t.item.durability < t.item.maxDurability;
               const disabled = !needRepair;
-              const reason = !needRepair ? '내구도 최대' : '+15 수리 (1회 차감)';
+              const reason = !needRepair ? '내구도 최대' : `+${info.repairAmount} 수리 (1회 차감)`;
               const argLoc = t.loc === 'EQUIPPED' ? t.slotCode : `${t.loc}:${t.arrIdx}`;
               actionsHtml += `
                 <button onclick="applyRepairKit(${indexOrSlot}, '${argLoc}', 'BACKPACK')" ${disabled ? 'disabled' : ''} class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between ${
@@ -2608,7 +2637,13 @@
           }
         }
       } else if (source === 'EQUIPPED') {
-        actionsHtml += `<button onclick="unequipToBag('${indexOrSlot}')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">🎒 가방으로</button>`;
+        const eqButtons = [];
+        if (typeof inst.durability === 'number' && inst.durability < inst.maxDurability) {
+          const hasKit = getAllOwnedRepairKits().some(k => k.usesLeft >= 1);
+          eqButtons.push(`<button onclick="closeModal('item-detail-modal'); openRepairEquipmentWithKitModal('${indexOrSlot}')" ${!hasKit ? 'disabled' : ''} class="w-full py-2.5 rounded-xl ${hasKit ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed font-bold'} text-xs">🔧 수리</button>`);
+        }
+        eqButtons.push(`<button onclick="unequipToBag('${indexOrSlot}')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">🎒 가방으로</button>`);
+        actionsHtml += `<div class="grid grid-cols-${eqButtons.length} gap-2">${eqButtons.join('')}</div>`;
       }
 
       document.getElementById('item-detail-body').innerHTML = `
@@ -2895,6 +2930,71 @@
       });
     }
 
+    function openRepairEquipmentWithKitModal(targetSpec) {
+      let target = null;
+      const repairSlotMap = {
+        WEAPON: state.equippedWeapon,
+        ARMOR_HEAD: state.equippedHead,
+        ARMOR_CHEST: state.equippedChest,
+        ARMOR_LEGS: state.equippedLegs
+      };
+      if (targetSpec in repairSlotMap) {
+        target = repairSlotMap[targetSpec];
+      } else if (typeof targetSpec === 'string' && targetSpec.includes(':')) {
+        const [loc, idxStr] = targetSpec.split(':');
+        const idx = parseInt(idxStr, 10);
+        if (loc === 'STORAGE') target = state.storage[idx];
+        else if (loc === 'BACKPACK') target = state.backpack[idx];
+      }
+      if (!target) return;
+
+      const kits = getAllOwnedRepairKits();
+      if (kits.length === 0) {
+        addLog('보유한 수리 키트가 없습니다!', 'warn');
+        return;
+      }
+
+      const rows = kits.map((k, i) => {
+        const rMeta = RARITY_META[k.info.rarity];
+        const repAmt = k.info.repairAmount || 10;
+        const locLabel = k.loc === 'STORAGE' ? '창고' : '가방';
+        return `
+          <button id="equip-rep-kit-${i}" class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between ${rMeta.border} ${rMeta.cardBg} hover:brightness-110">
+            <div>
+              <div class="text-xs font-black ${rMeta.text}">${k.info.icon} ${k.item.name} <span class="text-[10px] text-slate-400">(${locLabel})</span></div>
+              <div class="text-[10px] font-mono-num text-emerald-300 mt-0.5">내구도 +${repAmt} 회복 · 잔여 ${k.usesLeft}/${k.maxUses}회</div>
+            </div>
+            <span class="px-2 py-1 rounded-lg text-[10px] font-black bg-emerald-500 text-slate-950">수리 적용</span>
+          </button>
+        `;
+      }).join('');
+
+      openConfirmModal(
+        `🔧 [${target.name}] 장비 수리 (${target.durability}/${target.maxDurability})`,
+        `<div class="space-y-2">
+          <p class="text-[11px] text-slate-300 leading-relaxed">수리에 사용할 키트를 선택하세요.</p>
+          <div class="space-y-1.5 max-h-60 overflow-y-auto">${rows}</div>
+        </div>`,
+        [
+          {
+            label: '취소',
+            style: 'bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold',
+            onClick: () => closeModal('confirm-modal')
+          }
+        ]
+      );
+
+      kits.forEach((k, i) => {
+        const btn = document.getElementById(`equip-rep-kit-${i}`);
+        if (btn) {
+          btn.onclick = () => {
+            closeModal('confirm-modal');
+            applyRepairKit(k.idx, targetSpec, k.loc);
+          };
+        }
+      });
+    }
+
     function applyRepairKit(kitIdx, targetSpec, kitSource = 'BACKPACK') {
       const kitContainer = kitSource === 'STORAGE' ? state.storage : state.backpack;
       const kit = kitContainer[kitIdx];
@@ -2924,11 +3024,12 @@
       const maxU = typeof kit.maxUses === 'number' ? kit.maxUses : getRepairKitMaxUses(kitName);
       const prevU = typeof kit.usesLeft === 'number' ? kit.usesLeft : maxU;
 
+      const repAmt = kitInfo.repairAmount || 10;
       if (!consumeRepairKitUses(kitContainer, kitIdx, 1)) return;
-      target.durability = Math.min(target.maxDurability, target.durability + 15);
+      target.durability = Math.min(target.maxDurability, target.durability + repAmt);
       const leftU = Math.max(0, prevU - 1);
 
-      addLog(`🔧 [${kitName}]로 [${target.name}] 내구도를 +15 복구했습니다. (${before} → ${target.durability}/${target.maxDurability} · 키트 잔여 ${leftU}/${maxU}회)`, 'success');
+      addLog(`🔧 [${kitName}]로 [${target.name}] 내구도를 +${repAmt} 복구했습니다. (${before} → ${target.durability}/${target.maxDurability} · 키트 잔여 ${leftU}/${maxU}회)`, 'success');
       closeModal('item-detail-modal');
       if (!document.getElementById('quick-bag-modal').classList.contains('hidden')) renderQuickBagModalBody();
       if (!document.getElementById('character-sheet-modal').classList.contains('hidden')) renderCharacterSheetBody();
@@ -5382,6 +5483,17 @@
         }
       }
 
+      const departingId = state.location;
+      if (state.dynamicNodes && state.dynamicNodes[departingId]) {
+        const depSig = state.dynamicNodes[departingId];
+        if (depSig.expired || (depSig.expiresAt && depSig.expiresAt <= Date.now())) {
+          const depName = depSig.name;
+          delete state.dynamicNodes[departingId];
+          state.nextSignalSpawnAt = Date.now() + 60 * 60 * 1000;
+          addLog(`📡 종료된 특별 신호 [${depName}] 구역을 벗어나 지도에서 소멸했습니다. (1시간 후 새 신호 탐지 예정)`, 'info');
+        }
+      }
+
       state.energy -= metrics.energyCost;
       state.isTraveling = true;
       state.mapInspectOpen = false;
@@ -6915,8 +7027,9 @@
           '최대 기력 상한 120 상향 및 도시 내 기력 자연 회복 속도 2배 적용 (30초당 +1)',
           '파밍지 의료 상자 에너지 드링크 출현 추가 및 15% 추가 드랍 확률 적용',
           '전 파밍 구역 공용 돌발 이벤트 [버려진 자판기] 추가',
-          '수리 키트 개편: 등급 무관 장비 내구도 +15 복구, 등급별 사용 횟수(일반 1~전설 4회) 도입 및 차고·감시탑 수리 시 키트 선택 횟수 차감 방식 적용',
-          '도시 여관 내 주사위 도박(홀짝 2배 · 숫자 맞추기 5배, 100~1,000 크레딧 배팅) 추가'
+          '수리 키트 개편: 등급별 내구도 회복량 차등 적용(일반 10·고급 15·희귀 20·전설 25), 비스택(1개당 1칸) 적용, 은신처 즉시 사용 및 손상 장비 클릭 시 [수리] 버튼 추가',
+          '도시 여관 내 주사위 도박(홀짝 2배 · 숫자 맞추기 5배, 100~1,000 크레딧 배팅) 추가',
+          '종료된 특별 신호 구역 이탈 시 지도에서 소멸 및 1시간 후 신규 특별 신호 재등장 수정'
         ]
       },
       {
