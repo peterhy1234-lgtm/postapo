@@ -70,6 +70,12 @@
     }
     .animate-float-dmg { animation: floatUpDmg 0.85s ease-out forwards; }
 
+    @keyframes monsterBreathe {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-2.5px) scale(1.025); }
+    }
+    .monster-idle-anim { animation: monsterBreathe 2.4s ease-in-out infinite; transform-origin: 50% 85%; }
+
     @keyframes diceTumble {
       0%   { transform: translate(-75px, -28px) rotate(-260deg) scale(0.82); }
       22%  { transform: translate(-34px, 14px) rotate(-135deg) scale(1.06); }
@@ -129,7 +135,7 @@
     <!-- 0. 타이틀 로비 화면 오버레이 -->
     <div id="lobby-screen" class="absolute inset-0 bg-slate-950 z-[90] flex flex-col justify-between p-5 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.14),transparent_55%)]">
       <div class="flex items-center justify-between text-[10px] font-mono-num text-slate-400">
-        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 2.2 // LOCAL-SAVE</span>
+        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 2.3 // LOCAL-SAVE</span>
         <button onclick="openPatchNoteModal()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 font-sans font-black text-[10px] transition">
           📋 패치노트
         </button>
@@ -240,6 +246,9 @@
 
       <!-- 3행: 장착 요약 + [🧍 장비창] + [🎒 가방] 퀵 버튼 -->
       <div id="equip-summary-bar" class="flex items-center justify-between bg-slate-900/95 border border-slate-800 rounded-lg px-2 py-1 text-[10px] gap-1.5"></div>
+
+      <!-- 4행: 실시간 버프 / 디버프 상태 바 -->
+      <div id="hud-buff-debuff-bar" class="flex items-center gap-1 overflow-x-auto bg-slate-900/80 border border-slate-800/90 rounded-lg px-2 py-1 text-[9px] min-h-[24px]"></div>
     </header>
 
     <!-- 2. 중앙 메인 뷰 영역 -->
@@ -700,7 +709,6 @@
       { id: 'qual_c', name: '꼼꼼한 손재주', rarity: 'COMMON', stat: 'qualityPct', val: 3, desc: '장비 제작/획득 시 상위 품질 등장 확률이 +3% 증가합니다.' },
       { id: 'qual_r', name: '마이스터 장인의 손길', rarity: 'RARE', stat: 'qualityPct', val: 7, desc: '장비 제작/획득 시 상위 품질 등장 확률이 +7% 증가합니다.' },
 
-      { id: 'luck_c', name: '행운: 소소한 횡재', rarity: 'COMMON', stat: 'luckDropPct', val: 1, targetRarity: 'COMMON', desc: '[일반] 등급 전리품 확보 감각이 +1% 강화됩니다.' },
       { id: 'luck_u', name: '행운: 보급품 감각', rarity: 'UNCOMMON', stat: 'luckDropPct', val: 1, targetRarity: 'UNCOMMON', desc: '[일반] 등급 드랍 확률의 1%를 [고급] 등급 드랍 확률로 전환합니다.' },
       { id: 'luck_r', name: '행운: 황무지 보물사냥꾼', rarity: 'RARE', stat: 'luckDropPct', val: 1, targetRarity: 'RARE', desc: '[일반] 등급 드랍 확률의 1%를 [희귀] 등급 드랍 확률로 전환합니다.' },
       { id: 'luck_l', name: '행운: 기적의 전설 감식안', rarity: 'RELIC', stat: 'luckDropPct', val: 0.1, targetRarity: 'RELIC', desc: '[일반] 등급 드랍 확률의 0.1%를 [전설] 등급 드랍 확률로 전환합니다.' }
@@ -711,102 +719,289 @@
     // ==========================================
     const ENEMY_ARTWORKS = {
       wandering_infected: `
-        <svg viewBox="0 0 120 84" class="w-28 h-20">
-          <ellipse cx="60" cy="76" rx="26" ry="5" fill="#000" opacity="0.5"/>
-          <path d="M44 74 L47 46 L73 46 L76 74 Z" fill="#334155"/>
-          <path d="M41 48 L32 63 M79 48 L88 61" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="60" cy="28" r="14" fill="#65a30d"/>
-          <circle cx="55" cy="26" r="2.5" fill="#fef08a"/>
-          <circle cx="65" cy="27" r="2" fill="#fef08a"/>
-          <path d="M54 35 Q60 32 66 36" stroke="#1e293b" stroke-width="2.5" fill="none"/>
+        <svg viewBox="0 0 140 96" class="w-32 h-22 monster-idle-anim drop-shadow-[0_6px_8px_rgba(0,0,0,0.75)]">
+          <defs>
+            <radialGradient id="wi_skin" cx="45%" cy="35%" r="60%">
+              <stop offset="0%" stop-color="#a3e635"/>
+              <stop offset="60%" stop-color="#4d7c0f"/>
+              <stop offset="100%" stop-color="#1a2e05"/>
+            </radialGradient>
+            <linearGradient id="wi_coat" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#475569"/>
+              <stop offset="100%" stop-color="#1e293b"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="70" cy="88" rx="30" ry="6" fill="#000" opacity="0.6"/>
+          <!-- 다리 & 찢어진 바지 -->
+          <path d="M55 62 L51 86 L61 86 L65 65 L75 65 L79 86 L89 86 L85 62 Z" fill="#0f172a"/>
+          <!-- 구부정한 몸통 & 찢어진 외투 -->
+          <path d="M47 66 L50 38 Q70 33 90 38 L93 66 L83 62 L76 68 L69 61 L61 67 Z" fill="url(#wi_coat)" stroke="#0f172a" stroke-width="1.5"/>
+          <path d="M62 42 L70 56 L78 42" fill="#365314"/>
+          <!-- 축 늘어진 팔 & 손톱 -->
+          <path d="M49 41 Q35 52 33 68" stroke="url(#wi_skin)" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+          <path d="M91 41 Q105 50 107 66" stroke="url(#wi_skin)" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+          <path d="M31 68 L28 73 M34 69 L33 74 M106 66 L106 72 M109 66 L112 71" stroke="#d9f99d" stroke-width="1.5" stroke-linecap="round"/>
+          <!-- 머리 & 발광하는 눈 & 흉터 -->
+          <ellipse cx="70" cy="24" rx="14" ry="15" fill="url(#wi_skin)" stroke="#1a2e05" stroke-width="1.5"/>
+          <path d="M61 14 Q70 10 79 15" stroke="#1e293b" stroke-width="2" fill="none"/>
+          <circle cx="64" cy="23" r="2.8" fill="#fef08a"/>
+          <circle cx="76" cy="24" r="2.2" fill="#fde047"/>
+          <circle cx="64" cy="23" r="1" fill="#dc2626"/>
+          <path d="M63 32 Q70 29 77 33" stroke="#1a2e05" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          <path d="M66 32 L66 35 M74 32 L74 35" stroke="#fef9c3" stroke-width="1.4"/>
         </svg>`,
       rabid_hound: `
-        <svg viewBox="0 0 120 84" class="w-28 h-20">
-          <ellipse cx="60" cy="76" rx="34" ry="5" fill="#000" opacity="0.5"/>
-          <path d="M32 54 Q58 40 84 52 L88 72 L80 72 L77 58 L44 58 L40 72 L32 72 Z" fill="#7f1d1d"/>
-          <polygon points="80,48 98,42 94,56 78,56" fill="#991b1b"/>
-          <polygon points="82,46 85,36 89,45" fill="#450a0a"/>
-          <circle cx="91" cy="47" r="2" fill="#facc15"/>
+        <svg viewBox="0 0 140 96" class="w-32 h-22 monster-idle-anim drop-shadow-[0_6px_8px_rgba(0,0,0,0.75)]">
+          <defs>
+            <linearGradient id="rh_fur" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#991b1b"/>
+              <stop offset="55%" stop-color="#450a0a"/>
+              <stop offset="100%" stop-color="#1c0404"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="70" cy="88" rx="40" ry="6" fill="#000" opacity="0.6"/>
+          <!-- 꼬리 -->
+          <path d="M32 52 Q18 42 15 32" stroke="#450a0a" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <!-- 뒷다리 -->
+          <path d="M38 60 L30 74 L34 86 L42 86 L40 74 L48 64" fill="#2d0606"/>
+          <!-- 근육질 몸통 & 노출된 갈비뼈 -->
+          <path d="M32 54 Q56 36 88 46 L94 64 Q64 68 35 63 Z" fill="url(#rh_fur)" stroke="#1c0404" stroke-width="1.5"/>
+          <path d="M52 50 Q56 56 52 61 M59 49 Q63 55 59 61 M66 49 Q70 55 66 61" stroke="#fecaca" stroke-width="1.8" stroke-linecap="round" opacity="0.75" fill="none"/>
+          <!-- 앞다리 -->
+          <path d="M78 60 L75 86 L83 86 L86 62 M88 59 L95 86 L102 86 L94 58" fill="#7f1d1d"/>
+          <!-- 맹수 머리 & 뾰족한 귀 & 송곳니 -->
+          <polygon points="84,42 108,34 118,45 104,55 86,54" fill="url(#rh_fur)" stroke="#1c0404" stroke-width="1.5"/>
+          <polygon points="86,41 88,26 96,38" fill="#7f1d1d"/>
+          <polygon points="94,39 98,25 103,36" fill="#450a0a"/>
+          <polygon points="103,50 116,52 102,57" fill="#450a0a"/>
+          <path d="M106 49 L108 54 M112 48 L113 53" stroke="#fff" stroke-width="1.6"/>
+          <circle cx="101" cy="42" r="2.6" fill="#facc15"/>
+          <circle cx="101.5" cy="42" r="1" fill="#000"/>
         </svg>`,
       rad_mole: `
-        <svg viewBox="0 0 120 84" class="w-28 h-20">
-          <ellipse cx="60" cy="76" rx="32" ry="5" fill="#000" opacity="0.5"/>
-          <ellipse cx="60" cy="54" rx="28" ry="18" fill="#57534e"/>
-          <circle cx="48" cy="48" r="3" fill="#a3e635"/>
-          <circle cx="72" cy="48" r="3" fill="#a3e635"/>
-          <path d="M36 64 L26 70 M42 68 L32 74 M84 64 L94 70 M78 68 L88 74" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+        <svg viewBox="0 0 140 96" class="w-32 h-22 monster-idle-anim drop-shadow-[0_6px_8px_rgba(0,0,0,0.75)]">
+          <defs>
+            <radialGradient id="rm_body" cx="50%" cy="35%" r="60%">
+              <stop offset="0%" stop-color="#78716c"/>
+              <stop offset="65%" stop-color="#44403c"/>
+              <stop offset="100%" stop-color="#1c1917"/>
+            </radialGradient>
+          </defs>
+          <ellipse cx="70" cy="88" rx="38" ry="6" fill="#000" opacity="0.6"/>
+          <!-- 두툼한 몸통 & 등 위 방사능 결정 -->
+          <path d="M32 76 Q32 34 70 34 Q108 34 108 76 Z" fill="url(#rm_body)" stroke="#1c1917" stroke-width="1.8"/>
+          <polygon points="56,36 61,22 67,35" fill="#a3e635" stroke="#365314" stroke-width="1"/>
+          <polygon points="69,34 75,18 81,35" fill="#bef264" stroke="#365314" stroke-width="1"/>
+          <polygon points="82,38 89,25 92,40" fill="#84cc16" stroke="#365314" stroke-width="1"/>
+          <!-- 주둥이 & 수염 -->
+          <ellipse cx="70" cy="63" rx="14" ry="9" fill="#fda4af"/>
+          <circle cx="65" cy="62" r="2" fill="#4c0519"/>
+          <circle cx="75" cy="62" r="2" fill="#4c0519"/>
+          <!-- 방사능 빛나는 눈 -->
+          <circle cx="53" cy="51" r="3.5" fill="#bef264"/>
+          <circle cx="87" cy="51" r="3.5" fill="#bef264"/>
+          <!-- 거대 앞발 발톱 -->
+          <path d="M40 72 L24 81 M45 75 L29 85 M51 77 L37 87" stroke="#f1f5f9" stroke-width="3" stroke-linecap="round"/>
+          <path d="M100 72 L116 81 M95 75 L111 85 M89 77 L103 87" stroke="#f1f5f9" stroke-width="3" stroke-linecap="round"/>
         </svg>`,
       acid_spitter: `
-        <svg viewBox="0 0 120 84" class="w-28 h-20">
-          <ellipse cx="60" cy="76" rx="28" ry="5" fill="#000" opacity="0.5"/>
-          <path d="M40 74 L44 42 L76 42 L80 74 Z" fill="#14532d"/>
-          <circle cx="60" cy="27" r="15" fill="#4d7c0f"/>
-          <circle cx="60" cy="33" r="6" fill="#bef264"/>
-          <circle cx="53" cy="23" r="2.5" fill="#f43f5e"/>
-          <circle cx="67" cy="23" r="2.5" fill="#f43f5e"/>
+        <svg viewBox="0 0 140 96" class="w-32 h-22 monster-idle-anim drop-shadow-[0_6px_10px_rgba(132,204,22,0.35)]">
+          <defs>
+            <radialGradient id="as_sac" cx="50%" cy="40%" r="55%">
+              <stop offset="0%" stop-color="#d9f99d"/>
+              <stop offset="55%" stop-color="#65a30d"/>
+              <stop offset="100%" stop-color="#1a2e05"/>
+            </radialGradient>
+          </defs>
+          <ellipse cx="70" cy="88" rx="32" ry="6" fill="#000" opacity="0.6"/>
+          <!-- 부풀어 오른 산성 주머니 몸통 -->
+          <path d="M44 85 L48 44 Q70 36 92 44 L96 85 Z" fill="#14532d" stroke="#052e16" stroke-width="1.5"/>
+          <ellipse cx="70" cy="56" rx="17" ry="14" fill="url(#as_sac)"/>
+          <path d="M60 52 Q70 62 80 52" stroke="#365314" stroke-width="1.5" fill="none"/>
+          <!-- 팔 -->
+          <path d="M46 47 L32 66 M94 47 L108 66" stroke="#3f6212" stroke-width="6" stroke-linecap="round"/>
+          <!-- 기형 머리 & 산성 침방울 -->
+          <circle cx="70" cy="26" r="15" fill="#4d7c0f" stroke="#1a2e05" stroke-width="1.5"/>
+          <circle cx="62" cy="22" r="2.8" fill="#fb7185"/>
+          <circle cx="78" cy="22" r="2.8" fill="#fb7185"/>
+          <ellipse cx="70" cy="33" rx="7" ry="5" fill="#bef264"/>
+          <path d="M66 37 Q64 46 66 50 M74 37 Q77 44 75 48" stroke="#a3e635" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+          <circle cx="66" cy="52" r="2" fill="#bef264"/>
         </svg>`,
       stalker_mutant: `
-        <svg viewBox="0 0 120 84" class="w-28 h-20">
-          <ellipse cx="60" cy="76" rx="30" ry="5" fill="#000" opacity="0.6"/>
-          <path d="M38 74 L45 36 L75 36 L82 74 Z" fill="#4c1d95"/>
-          <path d="M45 38 L24 58 L18 70 M75 38 L96 58 L102 70" stroke="#7c3aed" stroke-width="5" stroke-linecap="round"/>
-          <polygon points="60,12 73,32 47,32" fill="#6d28d9"/>
-          <circle cx="55" cy="25" r="2.5" fill="#fb7185"/>
-          <circle cx="65" cy="25" r="2.5" fill="#fb7185"/>
+        <svg viewBox="0 0 140 96" class="w-32 h-22 monster-idle-anim drop-shadow-[0_6px_12px_rgba(124,58,237,0.45)]">
+          <defs>
+            <linearGradient id="sm_body" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#6d28d9"/>
+              <stop offset="60%" stop-color="#3b0764"/>
+              <stop offset="100%" stop-color="#1e1b4b"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="70" cy="88" rx="34" ry="6" fill="#000" opacity="0.65"/>
+          <!-- 웅크린 역관절 다리 & 몸통 -->
+          <path d="M46 85 L52 38 L88 38 L94 85 L82 85 L77 62 L63 62 L58 85 Z" fill="url(#sm_body)" stroke="#1e1b4b" stroke-width="1.5"/>
+          <!-- 등 돌기 -->
+          <polygon points="54,38 48,24 60,35" fill="#a855f7"/>
+          <polygon points="86,38 92,24 80,35" fill="#a855f7"/>
+          <!-- 긴 낫 모양 앞발 -->
+          <path d="M51 42 L26 56 L16 74 L24 76 L34 61 L51 50" fill="#7c3aed"/>
+          <path d="M89 42 L114 56 L124 74 L116 76 L106 61 L89 50" fill="#7c3aed"/>
+          <!-- 역삼각 포식자 머리 & 다중 안구 -->
+          <polygon points="70,10 86,33 54,33" fill="#5b21b6" stroke="#c084fc" stroke-width="1.2"/>
+          <circle cx="64" cy="24" r="2.6" fill="#f43f5e"/>
+          <circle cx="76" cy="24" r="2.6" fill="#f43f5e"/>
+          <circle cx="70" cy="19" r="1.8" fill="#fb7185"/>
         </svg>`,
       bunker_guard: `
-        <svg viewBox="0 0 120 84" class="w-28 h-20">
-          <ellipse cx="60" cy="76" rx="30" ry="5" fill="#000" opacity="0.6"/>
-          <rect x="40" y="36" width="40" height="38" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
-          <rect x="46" y="14" width="28" height="22" rx="8" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-          <rect x="50" y="21" width="20" height="5" rx="2" fill="#ef4444"/>
-          <rect x="28" y="46" width="54" height="7" rx="2" fill="#0f172a"/>
+        <svg viewBox="0 0 140 96" class="w-32 h-22 monster-idle-anim drop-shadow-[0_6px_10px_rgba(0,0,0,0.8)]">
+          <defs>
+            <linearGradient id="bg_armor" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#475569"/>
+              <stop offset="50%" stop-color="#1e293b"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="70" cy="88" rx="34" ry="6" fill="#000" opacity="0.65"/>
+          <!-- 중장갑 다리 -->
+          <rect x="50" y="64" width="15" height="22" rx="3" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+          <rect x="75" y="64" width="15" height="22" rx="3" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+          <!-- 방탄 세라믹 흉갑 & 견갑 -->
+          <rect x="44" y="34" width="52" height="34" rx="7" fill="url(#bg_armor)" stroke="#94a3b8" stroke-width="1.8"/>
+          <rect x="37" y="35" width="12" height="18" rx="4" fill="#334155" stroke="#64748b" stroke-width="1.5"/>
+          <rect x="91" y="35" width="12" height="18" rx="4" fill="#334155" stroke="#64748b" stroke-width="1.5"/>
+          <line x1="52" y1="45" x2="88" y2="45" stroke="#64748b" stroke-width="1.5"/>
+          <!-- 방탄 헬멧 & 적외선 바이저 -->
+          <rect x="53" y="10" width="34" height="24" rx="9" fill="#334155" stroke="#cbd5e1" stroke-width="1.8"/>
+          <rect x="58" y="18" width="24" height="6" rx="2" fill="#ef4444"/>
+          <line x1="60" y1="21" x2="80" y2="21" stroke="#fecaca" stroke-width="1.2"/>
+          <!-- 돌격소총 -->
+          <rect x="26" y="49" width="76" height="8" rx="2" fill="#020617" stroke="#64748b" stroke-width="1.2"/>
+          <rect x="64" y="56" width="8" height="11" rx="1" fill="#1e293b"/>
+          <circle cx="99" cy="53" r="2" fill="#f97316"/>
         </svg>`,
       juggernaut_boss: `
-        <svg viewBox="0 0 120 84" class="w-32 h-22">
-          <ellipse cx="60" cy="77" rx="40" ry="6" fill="#000" opacity="0.7"/>
-          <path d="M26 75 L34 28 L86 28 L94 75 Z" fill="#7f1d1d" stroke="#f59e0b" stroke-width="2.5"/>
-          <rect x="42" y="10" width="36" height="22" rx="6" fill="#450a0a" stroke="#fbbf24" stroke-width="2"/>
-          <rect x="48" y="18" width="24" height="5" fill="#facc15"/>
-          <circle cx="36" cy="44" r="7" fill="#b45309"/>
-          <circle cx="84" cy="44" r="7" fill="#b45309"/>
+        <svg viewBox="0 0 140 96" class="w-36 h-24 monster-idle-anim drop-shadow-[0_8px_14px_rgba(245,158,11,0.45)]">
+          <defs>
+            <linearGradient id="jb_plate" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#b91c1c"/>
+              <stop offset="50%" stop-color="#7f1d1d"/>
+              <stop offset="100%" stop-color="#450a0a"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="70" cy="89" rx="46" ry="7" fill="#000" opacity="0.75"/>
+          <!-- 거대 파워 아머 하체 -->
+          <rect x="44" y="64" width="20" height="23" rx="4" fill="#27272a" stroke="#f59e0b" stroke-width="1.5"/>
+          <rect x="76" y="64" width="20" height="23" rx="4" fill="#27272a" stroke="#f59e0b" stroke-width="1.5"/>
+          <!-- 초중량 흉갑 & 리액터 코어 -->
+          <path d="M30 68 L38 24 L102 24 L110 68 Z" fill="url(#jb_plate)" stroke="#fbbf24" stroke-width="2.2"/>
+          <circle cx="70" cy="46" r="9" fill="#18181b" stroke="#facc15" stroke-width="2"/>
+          <circle cx="70" cy="46" r="4.5" fill="#fef08a"/>
+          <!-- 거대 견갑 & 유압 팔 -->
+          <circle cx="34" cy="34" r="11" fill="#991b1b" stroke="#f59e0b" stroke-width="2"/>
+          <circle cx="106" cy="34" r="11" fill="#991b1b" stroke="#f59e0b" stroke-width="2"/>
+          <rect x="20" y="42" width="14" height="26" rx="5" fill="#450a0a" stroke="#d97706" stroke-width="1.5"/>
+          <rect x="106" y="42" width="14" height="26" rx="5" fill="#450a0a" stroke="#d97706" stroke-width="1.5"/>
+          <!-- 중장갑 투구 -->
+          <rect x="48" y="6" width="44" height="22" rx="7" fill="#450a0a" stroke="#fde047" stroke-width="2"/>
+          <rect x="55" y="14" width="30" height="6" rx="2" fill="#facc15"/>
         </svg>`,
       patient_infected: `
-        <svg viewBox="0 0 120 84" class="w-28 h-20">
-          <ellipse cx="60" cy="76" rx="26" ry="5" fill="#000" opacity="0.5"/>
-          <path d="M43 74 L47 45 L73 45 L77 74 Z" fill="#bae6fd" stroke="#38bdf8" stroke-width="1.5"/>
-          <path d="M41 48 L32 63 M79 48 L88 61" stroke="#7dd3fc" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="60" cy="27" r="14" fill="#84cc16"/>
-          <circle cx="55" cy="25" r="2.5" fill="#fef08a"/>
-          <circle cx="65" cy="26" r="2" fill="#fef08a"/>
-          <path d="M54 34 Q60 39 66 34" stroke="#65a30d" stroke-width="3" fill="none"/>
+        <svg viewBox="0 0 140 96" class="w-32 h-22 monster-idle-anim drop-shadow-[0_6px_8px_rgba(0,0,0,0.75)]">
+          <defs>
+            <radialGradient id="pi_skin" cx="45%" cy="35%" r="60%">
+              <stop offset="0%" stop-color="#bef264"/>
+              <stop offset="65%" stop-color="#65a30d"/>
+              <stop offset="100%" stop-color="#1a2e05"/>
+            </radialGradient>
+          </defs>
+          <ellipse cx="70" cy="88" rx="30" ry="6" fill="#000" opacity="0.55"/>
+          <!-- 환자복 바지 -->
+          <path d="M55 64 L52 86 L62 86 L66 66 L74 66 L78 86 L88 86 L85 64 Z" fill="#7dd3fc"/>
+          <!-- 링거 스탠드/튜브 흔적 & 얼룩진 환자복 상의 -->
+          <path d="M47 66 L51 38 Q70 34 89 38 L93 66 Z" fill="#bae6fd" stroke="#0284c7" stroke-width="1.5"/>
+          <circle cx="62" cy="52" r="4" fill="#84cc16" opacity="0.65"/>
+          <circle cx="79" cy="57" r="3" fill="#be123c" opacity="0.55"/>
+          <!-- 팔 & 수액 줄 -->
+          <path d="M49 41 Q35 53 33 68 M91 41 Q105 53 107 68" stroke="url(#pi_skin)" stroke-width="6" stroke-linecap="round" fill="none"/>
+          <path d="M104 54 Q112 64 106 76" stroke="#e0f2fe" stroke-width="1.5" fill="none"/>
+          <!-- 머리 & 오염 구토 흔적 -->
+          <circle cx="70" cy="23" r="14" fill="url(#pi_skin)" stroke="#365314" stroke-width="1.5"/>
+          <circle cx="64" cy="21" r="2.6" fill="#fef08a"/>
+          <circle cx="76" cy="22" r="2.2" fill="#fef08a"/>
+          <path d="M63 31 Q70 36 77 31" stroke="#365314" stroke-width="2.5" fill="none"/>
+          <path d="M68 33 L67 42 M72 33 L74 40" stroke="#a3e635" stroke-width="2" stroke-linecap="round"/>
         </svg>`,
       infected_nurse: `
-        <svg viewBox="0 0 120 84" class="w-28 h-20">
-          <ellipse cx="60" cy="76" rx="28" ry="5" fill="#000" opacity="0.55"/>
-          <path d="M40 74 L46 38 L74 38 L80 74 Z" fill="#f8fafc"/>
-          <rect x="52" y="11" width="16" height="8" rx="2" fill="#f8fafc" stroke="#e11d48" stroke-width="1.5"/>
-          <path d="M60 13 V17 M58 15 H62" stroke="#e11d48" stroke-width="1.5"/>
-          <circle cx="60" cy="27" r="11" fill="#a3e635"/>
-          <path d="M76 52 L98 42" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
-          <line x1="98" y1="42" x2="108" y2="38" stroke="#e2e8f0" stroke-width="2"/>
+        <svg viewBox="0 0 140 96" class="w-32 h-22 monster-idle-anim drop-shadow-[0_6px_10px_rgba(244,63,94,0.35)]">
+          <ellipse cx="70" cy="88" rx="30" ry="6" fill="#000" opacity="0.6"/>
+          <!-- 다리 -->
+          <path d="M57 68 L55 86 L63 86 L65 68 M75 68 L77 86 L85 86 L83 68" fill="#84cc16"/>
+          <!-- 피 얼룩 간호사복 -->
+          <path d="M48 70 L53 36 L87 36 L92 70 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <path d="M58 46 L65 58 L72 48" stroke="#e11d48" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          <!-- 간호사 캡 & 적십자 -->
+          <rect x="60" y="7" width="20" height="9" rx="2" fill="#f8fafc" stroke="#e11d48" stroke-width="1.5"/>
+          <path d="M70 9 V14 M67.5 11.5 H72.5" stroke="#e11d48" stroke-width="1.8"/>
+          <!-- 머리 -->
+          <circle cx="70" cy="24" r="11.5" fill="#a3e635" stroke="#365314" stroke-width="1.5"/>
+          <circle cx="65" cy="23" r="2.3" fill="#f43f5e"/>
+          <circle cx="75" cy="23" r="2.3" fill="#f43f5e"/>
+          <!-- 왼팔 & 오른손 거대 주사기 무기 -->
+          <path d="M51 40 L39 58" stroke="#84cc16" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M88 42 L100 50" stroke="#84cc16" stroke-width="5.5" stroke-linecap="round"/>
+          <g transform="rotate(-24 104 46)">
+            <rect x="94" y="42" width="20" height="8" rx="1.5" fill="#bae6fd" stroke="#0284c7" stroke-width="1.2"/>
+            <rect x="97" y="43.5" width="11" height="5" fill="#bef264"/>
+            <line x1="114" y1="46" x2="128" y2="46" stroke="#f1f5f9" stroke-width="2"/>
+            <line x1="89" y1="46" x2="94" y2="46" stroke="#94a3b8" stroke-width="2.5"/>
+          </g>
         </svg>`,
       bloody_doctor: `
-        <svg viewBox="0 0 120 84" class="w-28 h-20">
-          <ellipse cx="60" cy="76" rx="30" ry="5" fill="#000" opacity="0.6"/>
-          <path d="M38 74 L44 38 L76 38 L82 74 Z" fill="#e2e8f0"/>
-          <path d="M46 46 L54 62 M70 50 L62 68" stroke="#be123c" stroke-width="4" stroke-linecap="round"/>
-          <circle cx="60" cy="25" r="12" fill="#94a3b8"/>
-          <rect x="51" y="22" width="18" height="4" rx="1" fill="#22d3ee"/>
+        <svg viewBox="0 0 140 96" class="w-32 h-22 monster-idle-anim drop-shadow-[0_6px_10px_rgba(225,29,72,0.35)]">
+          <ellipse cx="70" cy="88" rx="32" ry="6" fill="#000" opacity="0.6"/>
+          <!-- 하의 -->
+          <path d="M55 68 L53 86 L63 86 L66 68 M74 68 L77 86 L87 86 L85 68" fill="#1e293b"/>
+          <!-- 피투성이 의사 가운 -->
+          <path d="M44 72 L50 35 L90 35 L96 72 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+          <path d="M64 35 L70 52 L76 35" fill="#334155"/>
+          <path d="M52 46 Q60 56 54 66 M84 48 Q76 58 82 68 M66 56 L73 65" stroke="#be123c" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+          <!-- 청진기 -->
+          <path d="M61 36 Q61 48 70 48 Q79 48 79 36" stroke="#475569" stroke-width="2" fill="none"/>
+          <circle cx="70" cy="51" r="2.5" fill="#94a3b8"/>
+          <!-- 머리 & 의료용 고글/마스크 -->
+          <circle cx="70" cy="22" r="12" fill="#94a3b8" stroke="#334155" stroke-width="1.5"/>
+          <rect x="60" y="18" width="20" height="5" rx="1.5" fill="#22d3ee"/>
+          <rect x="63" y="25" width="14" height="6" rx="1.5" fill="#e2e8f0"/>
+          <!-- 팔 & 수술용 톱 -->
+          <path d="M48 39 L34 58 M92 39 L106 56" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <path d="M104 56 L124 48 L126 53 L106 61 Z" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>
         </svg>`,
       hospital_director_boss: `
-        <svg viewBox="0 0 120 84" class="w-32 h-22">
-          <ellipse cx="60" cy="77" rx="40" ry="6" fill="#000" opacity="0.7"/>
-          <path d="M28 75 L36 30 L84 30 L92 75 Z" fill="#1e293b" stroke="#f43f5e" stroke-width="2.5"/>
-          <path d="M46 32 L60 54 L74 32" fill="#f8fafc"/>
-          <circle cx="60" cy="19" r="13" fill="#4d7c0f" stroke="#fbbf24" stroke-width="2"/>
-          <circle cx="55" cy="18" r="2.5" fill="#f43f5e"/>
-          <circle cx="65" cy="18" r="2.5" fill="#f43f5e"/>
+        <svg viewBox="0 0 140 96" class="w-36 h-24 monster-idle-anim drop-shadow-[0_8px_14px_rgba(244,63,94,0.45)]">
+          <defs>
+            <linearGradient id="hd_coat" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#334155"/>
+              <stop offset="60%" stop-color="#0f172a"/>
+              <stop offset="100%" stop-color="#020617"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="70" cy="89" rx="44" ry="7" fill="#000" opacity="0.75"/>
+          <!-- 중후한 롱코트 & 피 묻은 흰 셔츠 -->
+          <path d="M34 86 L42 28 L98 28 L106 86 Z" fill="url(#hd_coat)" stroke="#f43f5e" stroke-width="2"/>
+          <polygon points="56,28 70,56 84,28" fill="#f8fafc"/>
+          <polygon points="68,32 72,32 73,50 70,54 67,50" fill="#be123c"/>
+          <!-- 어깨 금장 & 변이 팔 -->
+          <rect x="37" y="27" width="14" height="5" rx="2" fill="#fbbf24"/>
+          <rect x="89" y="27" width="14" height="5" rx="2" fill="#fbbf24"/>
+          <path d="M38 34 L22 58 M102 34 L118 58" stroke="#4d7c0f" stroke-width="7.5" stroke-linecap="round"/>
+          <!-- 특대 주사기 & 오염 촉수 -->
+          <rect x="112" y="46" width="18" height="7" rx="1.5" transform="rotate(-35 112 46)" fill="#bef264" stroke="#facc15" stroke-width="1.2"/>
+          <!-- 병원장 머리 & 빛나는 붉은 안광 -->
+          <circle cx="70" cy="17" r="13" fill="#3f6212" stroke="#fbbf24" stroke-width="2"/>
+          <path d="M58 12 Q70 6 82 12" stroke="#cbd5e1" stroke-width="3" fill="none"/>
+          <circle cx="64.5" cy="17" r="2.8" fill="#f43f5e"/>
+          <circle cx="75.5" cy="17" r="2.8" fill="#f43f5e"/>
+          <path d="M64 24 Q70 21 76 24" stroke="#fef08a" stroke-width="1.8" fill="none"/>
         </svg>`
     };
 
@@ -1479,7 +1674,7 @@
     }
 
     function getCombatDodgeChance() {
-      return Math.min(0.90, 0.60 + getPerkBonus('dodgePct') / 100);
+      return Math.min(0.80, 0.55 + getPerkBonus('dodgePct') / 100);
     }
 
     function getEscapeChance() {
@@ -2446,12 +2641,9 @@
       const maxBag = getMaxBackpackSlots();
       const wName = state.equippedWeapon ? state.equippedWeapon.name : '맨손';
 
-      const statusFlags = [];
-      if (state.hospitalRadImmune) statusFlags.push('🛡️오염면역');
-      if (state.playerBleeding) statusFlags.push('🩸출혈');
-      const flagSuffix = statusFlags.length ? ` ${statusFlags.join(' ')}` : '';
-      document.getElementById('hud-rad-text').textContent = `${state.radiation}%${radDebuff.tier !== 'NONE' ? (radDebuff.tier === 'RAD_100' ? ' (100%+)' : ' (50%+)') : ''}${flagSuffix}`;
+      document.getElementById('hud-rad-text').textContent = `${state.radiation}%${radDebuff.tier !== 'NONE' ? (radDebuff.tier === 'RAD_100' ? ' (100%+)' : ' (50%+)') : ''}`;
       document.getElementById('hud-rad-bar').style.width = `${Math.max(0, Math.min(100, state.radiation))}%`;
+      renderBuffDebuffBar();
 
       document.getElementById('equip-summary-bar').innerHTML = `
         <div class="flex items-center gap-2 min-w-0 truncate font-mono-num">
@@ -2467,6 +2659,113 @@
             🎒 ${state.backpack.length}/${maxBag}
           </button>
         </div>
+      `;
+    }
+
+    function getActiveStatusEffects() {
+      if (!state) return [];
+      const effects = [];
+
+      // 버프 (BUFF)
+      if (state.hospitalRadImmune) {
+        effects.push({
+          kind: 'BUFF',
+          icon: '🛡️',
+          name: '오염 면역',
+          detail: '다음 전투 전까지 탐색 방사능 +0%'
+        });
+      }
+      if (state.location === 'CITY_HUB' && state.energy < 120) {
+        effects.push({
+          kind: 'BUFF',
+          icon: '⚡',
+          name: '도시 휴식 회복',
+          detail: '기력 자연 회복 2배 (30초당 +1)'
+        });
+      }
+      if (isMotorcycleRepaired()) {
+        effects.push({
+          kind: 'BUFF',
+          icon: '🏍️',
+          name: '오토바이 기동',
+          detail: '파밍지 이동 기력 0 · 가방 +3칸'
+        });
+      }
+      const radProt = calcPlayerRadiationProtection();
+      if (radProt > 0) {
+        effects.push({
+          kind: 'BUFF',
+          icon: '☣️',
+          name: `방사능 방호 +${radProt}`,
+          detail: `탐색 시 방사능 증가량 -${radProt}% 경감`
+        });
+      }
+
+      // 디버프 (DEBUFF)
+      if (state.playerBleeding) {
+        effects.push({
+          kind: 'DEBUFF',
+          icon: '🩸',
+          name: '출혈',
+          detail: '매 턴 HP -2 (붕대·구급상자로 해제)'
+        });
+      }
+      const radDebuff = getRadiationTierDebuff();
+      if (radDebuff.tier === 'RAD_100') {
+        effects.push({
+          kind: 'DEBUFF',
+          icon: '☢️',
+          name: '치명적 방사능 (100%+)',
+          detail: '피해·기력 1.5배 · 매턴 HP -5 · 1% 즉사'
+        });
+      } else if (radDebuff.tier === 'RAD_50') {
+        effects.push({
+          kind: 'DEBUFF',
+          icon: '☢️',
+          name: '고농도 방사능 (50%+)',
+          detail: '받는 피해 1.2배 · 기력 소모 1.2배'
+        });
+      }
+      if (state.combat && (state.combat.dodgeLockedTurns || 0) > 0) {
+        effects.push({
+          kind: 'DEBUFF',
+          icon: '🚫',
+          name: `지반 붕괴 (${state.combat.dodgeLockedTurns}턴)`,
+          detail: '전투 회피 기동 사용 불가'
+        });
+      }
+      if (state.combat && state.combat.enemy?.charged) {
+        effects.push({
+          kind: 'DEBUFF',
+          icon: '⚡',
+          name: '적 폭주 경계',
+          detail: '적 다음 공격 위력 1.5배'
+        });
+      }
+
+      return effects;
+    }
+
+    function buildStatusChipsHtml(effects) {
+      if (!effects || effects.length === 0) {
+        return `<span class="text-slate-500 font-medium">활성화된 버프 · 디버프 없음</span>`;
+      }
+      return effects.map(ef => {
+        const isBuff = ef.kind === 'BUFF';
+        const style = isBuff
+          ? 'bg-emerald-950/90 border-emerald-500/50 text-emerald-300'
+          : 'bg-rose-950/90 border-rose-500/60 text-rose-300';
+        return `<span title="${ef.detail}" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${style} font-bold whitespace-nowrap shrink-0">${ef.icon} ${ef.name} <span class="opacity-80 font-normal">(${ef.detail})</span></span>`;
+      }).join('');
+    }
+
+    function renderBuffDebuffBar() {
+      const bar = document.getElementById('hud-buff-debuff-bar');
+      if (!bar || !state) return;
+      const effects = getActiveStatusEffects();
+      bar.innerHTML = `
+        <span class="text-[9px] font-mono-num text-slate-400 font-bold shrink-0 mr-0.5">상태:</span>
+        ${buildStatusChipsHtml(effects)}
       `;
     }
 
@@ -3480,7 +3779,7 @@
               <span class="text-xs font-black text-cyan-300">🎒 휴대 배낭 (${state.backpack.length}/${maxBag}칸)</span>
               <button onclick="confirmStoreAllBackpack()" ${state.backpack.length === 0 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-[10px] font-black ${
                 state.backpack.length > 0 ? 'bg-cyan-500 hover:bg-cyan-400 text-slate-950' : 'bg-slate-800 text-slate-600 cursor-not-allowed'
-              }">📥 가방 전체 보관</button>
+              }">📥 창고 전체 보관</button>
             </div>
             <div class="grid grid-cols-2 gap-1.5">
               ${state.backpack.length
@@ -4746,12 +5045,13 @@
       } else {
         bodyHtml = `
           <div class="bg-slate-950 border border-cyan-500/30 rounded-2xl p-4 space-y-2.5 text-xs">
-            <div class="text-cyan-300 font-black">📡 제9격리도시 중앙 방송국 안내</div>
+            <div class="text-cyan-300 font-black">📡 제9격리도시 중앙 방송국 안내 & 생존 팁</div>
             <ul class="space-y-1.5 text-slate-300 list-disc pl-4 leading-relaxed">
-              <li>도시 귀환 시 방사능 오염은 정화되지만 체력은 자동 회복되지 않으며, 은신처 샤워장 또는 소모품을 통해 회복해야 합니다.</li>
-              <li>기력은 실시간 <strong>1분당 +1</strong> 자연 회복되며, 식량과 음료를 섭취해 즉시 보충할 수 있습니다.</li>
-              <li>무기와 방어구는 내구도가 0이 되면 <strong>영구 파괴</strong>되므로 등급에 맞는 수리 키트로 미리 정비하십시오.</li>
-              <li>상단 <strong class="text-emerald-300">💾 자동저장됨</strong> 버튼을 누르면 언제든 진행 상황을 백업하거나 구글 클라우드 계정에 동기화할 수 있습니다.</li>
+              <li>도시 내부에서는 기력이 2배 빠르게 회복되어 <strong>30초당 +1</strong> 자연 회복됩니다. (황무지 60초당 +1 · 최대 120)</li>
+              <li><strong>💡 파밍 팁:</strong> 1레벨 구역은 <em>소나무 외곽 숲</em>(목재·섬유)과 <em>버려진 광산</em>(광석·고철)으로 나뉘며, <em>폐병원</em>에서는 소독실(생수 3개)로 오염 제거 및 다음 전투 전까지 오염 면역을 얻을 수 있습니다.</li>
+              <li><strong>💡 전투 팁:</strong> 전투 회피 기본 확률은 <strong>55%</strong>이며 특성 투자로 <strong>최대 80%</strong>까지 상승합니다. 출혈 디버프는 <em>붕대</em>나 <em>구급상자</em>로만 지혈됩니다.</li>
+              <li><strong>💡 장비·보관 팁:</strong> 수리 키트는 1개당 1칸을 차지하며 등급별 회복량(10/15/20/25)과 횟수(1~4회)가 다릅니다. 은신처 창고·가방에서 불필요한 물건은 <em>버리기</em>로 공간을 확보하세요.</li>
+              <li>상단 <strong class="text-emerald-300">💾 자동저장됨</strong> 버튼으로 백업 코드를 내보내거나 복원할 수 있습니다.</li>
             </ul>
           </div>
         `;
@@ -5524,7 +5824,7 @@
               <div class="flex flex-col items-center">
                 <div class="w-24 h-16 rounded-2xl bg-slate-800/85 border border-slate-500/40 backdrop-blur-sm flex flex-col items-center justify-center text-slate-300 shadow-xl">
                   <span class="text-base leading-none">☁️</span>
-                  <span class="text-[9px] font-black text-slate-300 mt-1">미탐사 구름 (Lv.${n.danger})</span>
+                  <span class="text-[9px] font-black text-slate-300 mt-1">미탐사 지역 (Lv.${n.danger})</span>
                 </div>
               </div>
             </div>
@@ -5922,6 +6222,10 @@
               <h2 class="text-base font-black text-slate-100">${zone.name}</h2>
               <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">${zone.desc}</p>
             </div>
+            <div class="flex items-center gap-1 overflow-x-auto pt-1.5 border-t border-slate-800/80 text-[9px]">
+              <span class="text-slate-400 font-bold shrink-0">버프/디버프:</span>
+              ${buildStatusChipsHtml(getActiveStatusEffects())}
+            </div>
           </div>
 
           <div class="grid grid-cols-12 gap-1.5">
@@ -6225,7 +6529,13 @@
         if (zoneId === 'abandoned_mine') {
           pool = ['철광석', '철광석', '철광석', '철광석', '고철', '고철', '철 주괴', '소나무 통나무', '생수'];
         } else if (danger === 1) {
-          pool = ['소나무 통나무', '소나무 통나무', '소나무 통나무', '식물 섬유', '식물 섬유', '식물 섬유', '소나무 판자', '두꺼운 천', '철광석', '고철', '생수'];
+          // 1레벨 파밍지: 기본 재료(소나무 통나무·식물 섬유·철광석·고철·생수) 90% vs 제작된 재료(소나무 판자·두꺼운 천) 10%
+          pool = [
+            '소나무 통나무', '소나무 통나무', '소나무 통나무', '소나무 통나무',
+            '식물 섬유', '식물 섬유', '식물 섬유', '식물 섬유',
+            '철광석', '고철', '생수', '생수',
+            '소나무 판자', '두꺼운 천'
+          ];
         } else if (danger === 2) {
           pool = ['철광석', '철광석', '고철', '고철', '소나무 통나무', '식물 섬유', '고무 부품', '구리 배선', '철 주괴', '간이 수리 키트', '생수'];
         } else {
@@ -6244,8 +6554,20 @@
       const dropCount = chestType === 'MILITARY_CHEST' ? 2 : (Math.random() < 0.55 ? 2 : 1);
       const obtained = [];
 
+      const craftedLv1Mats = ['소나무 판자', '두꺼운 천'];
+      const rawLv1Mats = ['소나무 통나무', '식물 섬유', '철광석', '고철', '생수'];
+
       for (let i = 0; i < dropCount; i++) {
-        const pick = pickLootWithLuckPerk(pool);
+        let pick = pickLootWithLuckPerk(pool);
+        if (danger === 1 && chestType === 'MATERIAL_CHEST' && zoneId !== 'abandoned_mine') {
+          if (Math.random() < 0.90) {
+            const rawPool = pool.filter(x => rawLv1Mats.includes(x));
+            if (rawPool.length > 0) pick = rawPool[Math.floor(Math.random() * rawPool.length)];
+          } else {
+            const craftPool = pool.filter(x => craftedLv1Mats.includes(x));
+            if (craftPool.length > 0) pick = craftPool[Math.floor(Math.random() * craftPool.length)];
+          }
+        }
         const info = ITEM_DB[pick];
         let qty = 1;
         if (info?.category === 'AMMO') qty = 8 + Math.floor(Math.random() * 8);
@@ -7197,6 +7519,11 @@
                 ${intentValueHtml}
               </div>
             </div>
+
+            <div class="flex items-center gap-1 overflow-x-auto bg-slate-900/90 border border-slate-800 rounded-lg px-2 py-1 text-[9px]">
+              <span class="text-slate-400 font-bold shrink-0">버프/디버프:</span>
+              ${buildStatusChipsHtml(getActiveStatusEffects())}
+            </div>
           </div>
 
           <!-- 화면 중앙: 실시간 전투 로그 -->
@@ -7602,8 +7929,20 @@
 
     const PATCH_NOTES = [
       {
-        version: '2.2 패치',
+        version: '2.3 패치',
         tag: 'LATEST',
+        changes: [
+          '전술 지도 가림 문구 [미탐사 지역] 수정, 몬스터 일러스트 및 버프·디버프 상태 바 추가',
+          '은신처 가방 전체 보관 버튼 명칭을 [창고 전체 보관]으로 변경',
+          '1레벨 파밍지 드랍률 조정: 기본 재료 90%, 제작된 재료 10% 비율로 수정',
+          '일반 특성 [행운: 소소한 횡재] 삭제',
+          '전투 회피 기본 확률 55% 하향 및 최대 상한 80% 제한 적용',
+          '도시 공지란에 생존 팁 추가 및 도시 기력 회복(30초당 +1) 반영 수정'
+        ]
+      },
+      {
+        version: '2.2 패치',
+        tag: 'PREVIOUS',
         changes: [
           '아이템 버리기 기능 추가 (가방·안전 창고에서 원하는 수량 버리기 가능)',
           '제작·현장 제작 정렬 개선: 현재 재료를 보유해 즉시 제작 가능한 아이템이 최상단에 표시되도록 변경',
