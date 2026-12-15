@@ -69,6 +69,54 @@
       100% { opacity: 0; transform: translate(-50%, -46px) scale(0.95); }
     }
     .animate-float-dmg { animation: floatUpDmg 0.85s ease-out forwards; }
+
+    @keyframes diceTumble {
+      0%   { transform: translate(-75px, -28px) rotate(-260deg) scale(0.82); }
+      22%  { transform: translate(-34px, 14px) rotate(-135deg) scale(1.06); }
+      45%  { transform: translate(-8px, -18px) rotate(-40deg) scale(0.96); }
+      68%  { transform: translate(16px, 9px) rotate(32deg) scale(1.03); }
+      85%  { transform: translate(-4px, -5px) rotate(-10deg) scale(0.99); }
+      100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+    }
+    @keyframes diceShadowRoll {
+      0%   { transform: translate(-75px, 24px) scale(0.65); opacity: 0.25; }
+      22%  { transform: translate(-34px, 24px) scale(1.1); opacity: 0.55; }
+      45%  { transform: translate(-8px, 24px) scale(0.8); opacity: 0.35; }
+      68%  { transform: translate(16px, 24px) scale(1.05); opacity: 0.5; }
+      100% { transform: translate(0px, 24px) scale(1); opacity: 0.55; }
+    }
+    .animate-dice-roll { animation: diceTumble 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .animate-dice-shadow { animation: diceShadowRoll 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    .tavern-table-surface {
+      background-color: #3a2314;
+      background-image:
+        radial-gradient(ellipse at 50% 45%, rgba(217, 155, 82, 0.18), rgba(15, 8, 4, 0.78) 78%),
+        repeating-linear-gradient(
+          90deg,
+          rgba(28, 15, 7, 0.32) 0px,
+          rgba(28, 15, 7, 0.32) 2px,
+          transparent 2px,
+          transparent 34px
+        ),
+        repeating-linear-gradient(
+          0deg,
+          rgba(92, 53, 27, 0.22) 0px,
+          rgba(92, 53, 27, 0.22) 1px,
+          transparent 1px,
+          transparent 7px
+        );
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.75);
+    }
+
+    .ivory-die {
+      background: radial-gradient(circle at 30% 28%, #fbf5e6 0%, #eadbc0 58%, #cbb48e 100%);
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.8),
+        inset 0 -3px 5px rgba(112, 84, 48, 0.55),
+        0 6px 12px rgba(0, 0, 0, 0.65);
+      border: 1.5px solid #9c7e54;
+    }
   </style>
 </head>
 <body class="flex justify-center bg-black">
@@ -81,7 +129,7 @@
     <!-- 0. 타이틀 로비 화면 오버레이 -->
     <div id="lobby-screen" class="absolute inset-0 bg-slate-950 z-[90] flex flex-col justify-between p-5 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.14),transparent_55%)]">
       <div class="flex items-center justify-between text-[10px] font-mono-num text-slate-400">
-        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 2.0 // LOCAL-SAVE</span>
+        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 2.1 // LOCAL-SAVE</span>
         <button onclick="openPatchNoteModal()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 font-sans font-black text-[10px] transition">
           📋 패치노트
         </button>
@@ -329,6 +377,17 @@
     </div>
   </div>
 
+  <!-- 모달: 여관 주사위 도박 롤링 연출 & 결과 -->
+  <div id="dice-gamble-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4 z-[74]">
+    <div class="w-full max-w-sm bg-slate-900 border-2 border-amber-500/70 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-slate-950 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between">
+        <h3 class="text-sm font-black text-amber-300">🎲 여관 주점 탁자 // 주사위 승부</h3>
+        <span id="dice-modal-status-tag" class="text-[10px] font-mono-num text-amber-400 font-bold">ROLLING...</span>
+      </div>
+      <div id="dice-gamble-body" class="p-4 space-y-3 text-xs"></div>
+    </div>
+  </div>
+
   <!-- 모달: 패치노트 -->
   <div id="patch-note-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4 z-[96]">
     <div class="w-full max-w-md bg-slate-900 border-2 border-amber-500/60 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85dvh]">
@@ -453,10 +512,10 @@
       '방사능 해독제': { icon: '🧪', rarity: 'RARE', category: 'CONSUMABLE', sellPrice: 30, healHp: 10, healEn: 10, healRad: -45, desc: '체내 방사성 동위원소를 배출하는 특수 혈청. 오염도를 45% 제거합니다.' },
 
       // [등급별 수리 키트]
-      '간이 수리 키트':      { icon: '🔧', rarity: 'COMMON', category: 'REPAIR_KIT', sellPrice: 18, repairAmount: 25, desc: '[일반] 등급 무기·방어구 전용 수리 도구. 내구도를 25 복구합니다.' },
-      '표준 공구 수리 키트': { icon: '🛠️', rarity: 'UNCOMMON', category: 'REPAIR_KIT', sellPrice: 40, repairAmount: 40, desc: '[고급] 등급 무기·방어구 전용 정밀 공구함. 내구도를 40 복구합니다.' },
-      '군용 정밀 수리 키트': { icon: '⚙️', rarity: 'RARE', category: 'REPAIR_KIT', sellPrice: 85, repairAmount: 60, desc: '[희귀] 등급 무기·방어구 전용 군용 정비 키트. 내구도를 60 복구합니다.' },
-      '나노 합금 복원 키트': { icon: '💎', rarity: 'RELIC', category: 'REPAIR_KIT', sellPrice: 180, repairAmount: 90, desc: '[전설] 등급 무기·방어구 전용 나노 복원 장치. 내구도를 90 복구합니다.' },
+      '간이 수리 키트':      { icon: '🔧', rarity: 'COMMON', category: 'REPAIR_KIT', sellPrice: 18, repairAmount: 15, maxUses: 1, desc: '[일반] 등급 수리 도구 (최대 1회 사용). 장비 등급과 무관하게 내구도를 15 복구합니다.' },
+      '표준 공구 수리 키트': { icon: '🛠️', rarity: 'UNCOMMON', category: 'REPAIR_KIT', sellPrice: 40, repairAmount: 15, maxUses: 2, desc: '[고급] 등급 정밀 공구함 (최대 2회 사용). 장비 등급과 무관하게 1회당 내구도를 15 복구합니다.' },
+      '군용 정밀 수리 키트': { icon: '⚙️', rarity: 'RARE', category: 'REPAIR_KIT', sellPrice: 85, repairAmount: 15, maxUses: 3, desc: '[희귀] 등급 군용 정비 키트 (최대 3회 사용). 장비 등급과 무관하게 1회당 내구도를 15 복구합니다.' },
+      '나노 합금 복원 키트': { icon: '💎', rarity: 'RELIC', category: 'REPAIR_KIT', sellPrice: 180, repairAmount: 15, maxUses: 4, desc: '[전설] 등급 나노 복원 장치 (최대 4회 사용). 장비 등급과 무관하게 1회당 내구도를 15 복구합니다.' },
 
       // [탄약]
       '9mm 실탄':       { icon: '🔸', rarity: 'COMMON', category: 'AMMO', sellPrice: 4, desc: '사제 권총 및 글록 17에 사용되는 9mm 표준 권총탄입니다.' },
@@ -1045,17 +1104,68 @@
             }
           }
         ]
+      },
+      {
+        id: 'abandoned_vending_machine',
+        title: '버려진 자판기',
+        desc: '버려진 자판기를 발견 했다. 녹슨 배출구 안쪽에 음료 캔이 걸려 있는 것 같습니다.',
+        choices: [
+          {
+            label: '👊 때린다 (50% 성공: 에너지 드링크 / 실패: 체력 -15)',
+            action: () => {
+              if (Math.random() < 0.50) {
+                addLootToBagWithLog('에너지 드링크', 1);
+                gainExp(15);
+                return '자판기 측면을 강하게 내리치자 [에너지 드링크] 1개가 굴러떨어졌습니다!';
+              } else {
+                state.hp = Math.max(0, state.hp - 15);
+                if (state.hp <= 0) {
+                  setTimeout(() => handlePlayerCollapse('버려진 자판기를 내리치다 감전 및 파편 부상으로 쓰러졌습니다!'), 400);
+                }
+                return '자판기를 내리치다 녹슨 철판에 손을 베이고 감전되어 체력 -15 피해를 입었습니다!';
+              }
+            }
+          },
+          {
+            label: '🔧 분해한다 (수리키트 1회 사용 → 에너지 드링크 2개 확정)',
+            customCheck: () => getAllOwnedRepairKits().some(k => k.usesLeft >= 1),
+            openCustomFlow: () => {
+              openSelectRepairKitPopup(1, '🔧 자판기 분해 (수리키트 선택)', (kitName, remainAfter, maxU) => {
+                addLootToBagWithLog('에너지 드링크', 2);
+                gainExp(25);
+                const msg = `[${kitName}]를 1회 사용(잔여 ${remainAfter}/${maxU}회)해 자판기를 정밀 분해하고 [에너지 드링크] x2개를 확보했습니다!`;
+                addLog(`📜 ${msg}`, 'event');
+                document.getElementById('scavenge-modal-header').textContent = '📜 황무지 돌발 상황';
+                document.getElementById('scavenge-modal-tag').textContent = 'EVENT';
+                document.getElementById('scavenge-modal-body').innerHTML = `
+                  <div class="p-3.5 rounded-xl bg-slate-950 border border-emerald-500/40 text-xs text-emerald-200 leading-relaxed">${msg}</div>
+                  <button onclick="closeModal('scavenge-modal'); renderAll()" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">확인</button>
+                `;
+                openModal('scavenge-modal');
+                renderHUD();
+              });
+            }
+          }
+        ]
       }
     ];
 
     // ==========================================
     // 8. 핵심 유틸리티 & 아이템/스택/내구도 로직
     // ==========================================
+    function getRepairKitMaxUses(itemName) {
+      const info = ITEM_DB[itemName];
+      if (!info || info.category !== 'REPAIR_KIT') return 1;
+      if (typeof info.maxUses === 'number') return info.maxUses;
+      const byRarity = { COMMON: 1, UNCOMMON: 2, RARE: 3, RELIC: 4 };
+      return byRarity[info.rarity] || 1;
+    }
+
     function getMaxStackSize(itemName) {
       const info = ITEM_DB[itemName];
       if (!info) return 10;
       if (info.category === 'AMMO') return 50;
-      if (['CONSUMABLE', 'MATERIAL', 'REPAIR_KIT', 'KEY'].includes(info.category)) return 10;
+      if (['CONSUMABLE', 'MATERIAL', 'KEY'].includes(info.category)) return 10;
       return 1;
     }
 
@@ -1105,6 +1215,10 @@
     function createItemInstance(name, forcedQuality = null, count = 1) {
       const info = ITEM_DB[name];
       if (!info) return { name, count };
+      if (info.category === 'REPAIR_KIT') {
+        const maxU = getRepairKitMaxUses(name);
+        return { name, count: 1, usesLeft: maxU, maxUses: maxU };
+      }
       const isEquip = info.category === 'WEAPON' || isArmorCategory(info.category) || info.category === 'BACKPACK';
       if (!isEquip) {
         return { name, count: Math.max(1, count) };
@@ -1401,7 +1515,7 @@
         level: 1,
         exp: 0,
         hp: 100,
-        energy: 100,
+        energy: 120,
         lastEnergyRegenAt: now,
         lastSavedAt: now,
         radiation: 0,
@@ -1427,7 +1541,8 @@
           createItemInstance('나무 창'),
           createItemInstance('나무 창'),
           createItemInstance('나무 창'),
-          createItemInstance('간이 수리 키트', null, 2),
+          createItemInstance('간이 수리 키트'),
+          createItemInstance('간이 수리 키트'),
           createItemInstance('사제 파이프 권총'),
           createItemInstance('사제 파이프 권총'),
           createItemInstance('9mm 실탄', null, 30)
@@ -1607,14 +1722,41 @@
         delete merged.equippedArmor;
       }
 
+      // 수리 키트 사용 횟수 구조 마이그레이션 (기존 스택형 -> 개별 횟수형)
+      const normalizeRepairKitContainer = (arr) => {
+        if (!Array.isArray(arr)) return [];
+        const out = [];
+        for (const it of arr) {
+          if (!it) continue;
+          const info = ITEM_DB[it.name];
+          if (info && info.category === 'REPAIR_KIT') {
+            const maxU = getRepairKitMaxUses(it.name);
+            const qty = Math.max(1, it.count || 1);
+            for (let k = 0; k < qty; k++) {
+              out.push({
+                name: it.name,
+                count: 1,
+                usesLeft: typeof it.usesLeft === 'number' ? Math.min(maxU, Math.max(1, it.usesLeft)) : maxU,
+                maxUses: maxU
+              });
+            }
+          } else {
+            out.push(it);
+          }
+        }
+        return out;
+      };
+      merged.backpack = normalizeRepairKitContainer(merged.backpack);
+      merged.storage = normalizeRepairKitContainer(merged.storage);
+
       // 1) 오프라인 경과 시간 기반 기력 자연 회복 (1분당 +1, 잔여 초 유지)
       const anchorTime = merged.lastEnergyRegenAt || merged.lastSavedAt || now;
-      if (merged.energy < 100) {
+      if (merged.energy < 120) {
         const elapsedMs = Math.max(0, now - anchorTime);
         const gainedEnergy = Math.floor(elapsedMs / 60000);
         if (gainedEnergy > 0) {
-          merged.energy = Math.min(100, merged.energy + gainedEnergy);
-          merged.lastEnergyRegenAt = merged.energy >= 100 ? now : anchorTime + gainedEnergy * 60000;
+          merged.energy = Math.min(120, merged.energy + gainedEnergy);
+          merged.lastEnergyRegenAt = merged.energy >= 120 ? now : anchorTime + gainedEnergy * 30000;
         }
       } else {
         merged.lastEnergyRegenAt = now;
@@ -1899,16 +2041,17 @@
         needRender = true;
       }
 
-      // 1) 기력 자연 회복 (60초당 +1)
-      if (state.energy >= 100) {
+      // 1) 기력 자연 회복 (도시 30초당 +1 / 황무지 60초당 +1)
+      const regenIntervalMs = state.location === 'CITY_HUB' ? 30000 : 60000;
+      if (state.energy >= 120) {
         state.lastEnergyRegenAt = now;
       } else {
         const elapsed = now - (state.lastEnergyRegenAt || now);
-        if (elapsed >= 60000) {
-          const gained = Math.floor(elapsed / 60000);
-          state.energy = Math.min(100, state.energy + gained);
-          state.lastEnergyRegenAt += gained * 60000;
-          if (state.energy >= 100) state.lastEnergyRegenAt = now;
+        if (elapsed >= regenIntervalMs) {
+          const gained = Math.floor(elapsed / regenIntervalMs);
+          state.energy = Math.min(120, state.energy + gained);
+          state.lastEnergyRegenAt += gained * regenIntervalMs;
+          if (state.energy >= 120) state.lastEnergyRegenAt = now;
           needRender = true;
         }
       }
@@ -2031,11 +2174,12 @@
       if (!state) return;
       const el = document.getElementById('hud-en-regen-timer');
       if (!el) return;
-      if (state.energy >= 100) {
+      if (state.energy >= 120) {
         el.textContent = '기력 최대';
       } else {
-        const leftSec = Math.max(1, Math.ceil((60000 - (Date.now() - (state.lastEnergyRegenAt || Date.now()))) / 1000));
-        el.textContent = `+1 회복 (${leftSec}초)`;
+        const intervalMs = state.location === 'CITY_HUB' ? 30000 : 60000;
+        const leftSec = Math.max(1, Math.ceil((intervalMs - (Date.now() - (state.lastEnergyRegenAt || Date.now()))) / 1000));
+        el.textContent = `${state.location === 'CITY_HUB' ? '도시2배 ' : ''}+1 (${leftSec}초)`;
       }
     }
 
@@ -2146,8 +2290,8 @@
       document.getElementById('hud-hp-text').textContent = `${state.hp}/${maxHp}`;
       document.getElementById('hud-hp-bar').style.width = `${Math.max(0, Math.min(100, (state.hp / maxHp) * 100))}%`;
 
-      document.getElementById('hud-en-text').textContent = `${state.energy}/100`;
-      document.getElementById('hud-en-bar').style.width = `${Math.max(0, Math.min(100, state.energy))}%`;
+      document.getElementById('hud-en-text').textContent = `${state.energy}/120`;
+      document.getElementById('hud-en-bar').style.width = `${Math.max(0, Math.min(100, (state.energy / 120) * 100))}%`;
       updateEnergyTimerHUD();
 
       const radDebuff = getRadiationTierDebuff();
@@ -2259,7 +2403,9 @@
         badges.push(`<span class="px-2 py-0.5 rounded bg-lime-950 border border-lime-500/40 text-lime-300 font-mono-num text-[10px] font-bold">☢️ 오염 ${info.healRad}%</span>`);
       }
       if (info.repairAmount) {
-        badges.push(`<span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 text-emerald-300 font-mono-num text-[10px] font-bold">🔧 내구도 +${info.repairAmount} (${RARITY_META[info.rarity].label} 전용)</span>`);
+        const uLeft = typeof inst?.usesLeft === 'number' ? inst.usesLeft : getRepairKitMaxUses(inst?.name || '');
+        const uMax = typeof inst?.maxUses === 'number' ? inst.maxUses : getRepairKitMaxUses(inst?.name || '');
+        badges.push(`<span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 text-emerald-300 font-mono-num text-[10px] font-bold">🔧 내구도 +${info.repairAmount} · 잔여 ${uLeft}/${uMax}회</span>`);
       }
       return badges;
     }
@@ -2272,7 +2418,9 @@
       const countStr = (inst.count && inst.count > 1) ? `<span class="font-mono-num text-cyan-300 font-bold ml-1">x${inst.count}</span>` : '';
       const durStr = typeof inst.durability === 'number'
         ? `<span class="font-mono-num text-[9px] ${inst.durability <= 5 ? 'text-rose-400 font-bold' : 'text-slate-400'}">내구 ${inst.durability}/${inst.maxDurability}</span>`
-        : '';
+        : (typeof inst.usesLeft === 'number'
+            ? `<span class="font-mono-num text-[9px] text-emerald-300 font-bold">사용 ${inst.usesLeft}/${inst.maxUses}회</span>`
+            : '');
       const atkStr = info.atk
         ? `<span class="font-mono-num text-[9px] text-rose-300 font-bold">⚔️${Math.round(info.atk[0] * qMult)}~${Math.round(info.atk[1] * qMult)}</span>`
         : '';
@@ -2371,13 +2519,12 @@
           if (targets.length === 0) {
             actionsHtml += `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center text-slate-400">수리할 수 있는 보유 장비가 없습니다.</div>`;
           } else {
-            actionsHtml += `<div class="space-y-1.5 pt-1"><div class="text-[11px] font-bold text-amber-300">수리할 보유 장비 선택 (${rMeta.label} 등급 전용)</div>`;
+            actionsHtml += `<div class="space-y-1.5 pt-1"><div class="text-[11px] font-bold text-amber-300">수리할 보유 장비 선택 (등급 무관 · 1회당 내구도 +15)</div>`;
             targets.forEach((t) => {
               const tInfo = ITEM_DB[t.item.name];
-              const sameRarity = tInfo && tInfo.rarity === info.rarity;
               const needRepair = t.item.durability < t.item.maxDurability;
-              const disabled = !sameRarity || !needRepair;
-              const reason = !sameRarity ? `등급 불일치 (${RARITY_META[tInfo.rarity].label})` : (!needRepair ? '내구도 최대' : `+${info.repairAmount} 수리`);
+              const disabled = !needRepair;
+              const reason = !needRepair ? '내구도 최대' : '+15 수리 (1회 차감)';
               const argLoc = t.loc === 'EQUIPPED' ? t.slotCode : `${t.loc}:${t.arrIdx}`;
               actionsHtml += `
                 <button onclick="applyRepairKit(${indexOrSlot}, '${argLoc}', 'STORAGE')" ${disabled ? 'disabled' : ''} class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between ${
@@ -2439,13 +2586,12 @@
           if (targets.length === 0) {
             actionsHtml += `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center text-slate-400">수리할 수 있는 보유 장비가 없습니다.</div>`;
           } else {
-            actionsHtml += `<div class="space-y-1.5 pt-1"><div class="text-[11px] font-bold text-amber-300">수리할 보유 장비 선택 (${rMeta.label} 등급 전용)</div>`;
+            actionsHtml += `<div class="space-y-1.5 pt-1"><div class="text-[11px] font-bold text-amber-300">수리할 보유 장비 선택 (등급 무관 · 1회당 내구도 +15)</div>`;
             targets.forEach((t) => {
               const tInfo = ITEM_DB[t.item.name];
-              const sameRarity = tInfo && tInfo.rarity === info.rarity;
               const needRepair = t.item.durability < t.item.maxDurability;
-              const disabled = !sameRarity || !needRepair;
-              const reason = !sameRarity ? `등급 불일치 (${RARITY_META[tInfo.rarity].label})` : (!needRepair ? '내구도 최대' : `+${info.repairAmount} 수리`);
+              const disabled = !needRepair;
+              const reason = !needRepair ? '내구도 최대' : '+15 수리 (1회 차감)';
               const argLoc = t.loc === 'EQUIPPED' ? t.slotCode : `${t.loc}:${t.arrIdx}`;
               actionsHtml += `
                 <button onclick="applyRepairKit(${indexOrSlot}, '${argLoc}', 'BACKPACK')" ${disabled ? 'disabled' : ''} class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between ${
@@ -2580,7 +2726,7 @@
       const maxHp = getMaxHp();
       if (info.healHp) state.hp = Math.min(maxHp, state.hp + info.healHp);
       if (info.healEn) {
-        state.energy = Math.min(100, state.energy + info.healEn);
+        state.energy = Math.min(120, state.energy + info.healEn);
         if (state.energy >= 100) state.lastEnergyRegenAt = Date.now();
       }
       if (info.healRad) state.radiation = Math.max(0, Math.min(100, state.radiation + info.healRad));
@@ -2654,6 +2800,101 @@
       renderAll();
     }
 
+    function consumeRepairKitUses(container, idx, usesToConsume = 1) {
+      const kit = container[idx];
+      if (!kit) return false;
+      const maxU = typeof kit.maxUses === 'number' ? kit.maxUses : getRepairKitMaxUses(kit.name);
+      const curU = typeof kit.usesLeft === 'number' ? kit.usesLeft : maxU;
+      if (curU < usesToConsume) return false;
+      const nextU = curU - usesToConsume;
+      if (nextU <= 0) {
+        container.splice(idx, 1);
+      } else {
+        kit.usesLeft = nextU;
+        kit.maxUses = maxU;
+      }
+      return true;
+    }
+
+    function getAllOwnedRepairKits() {
+      const list = [];
+      const scan = (arr, loc) => {
+        if (!Array.isArray(arr)) return;
+        arr.forEach((it, idx) => {
+          if (!it) return;
+          const info = ITEM_DB[it.name];
+          if (info && info.category === 'REPAIR_KIT') {
+            const maxU = typeof it.maxUses === 'number' ? it.maxUses : getRepairKitMaxUses(it.name);
+            const curU = typeof it.usesLeft === 'number' ? it.usesLeft : maxU;
+            if (curU > 0) {
+              list.push({ loc, idx, item: it, info, usesLeft: curU, maxUses: maxU });
+            }
+          }
+        });
+      };
+      scan(state?.backpack, 'BACKPACK');
+      scan(state?.storage, 'STORAGE');
+      return list;
+    }
+
+    function openSelectRepairKitPopup(requiredUses, titleText, onConfirmKit) {
+      const kits = getAllOwnedRepairKits();
+      if (kits.length === 0) {
+        addLog('보유한 수리 키트가 없습니다!', 'warn');
+        return;
+      }
+      const rows = kits.map((k, i) => {
+        const rMeta = RARITY_META[k.info.rarity];
+        const enough = k.usesLeft >= requiredUses;
+        const locLabel = k.loc === 'STORAGE' ? '창고' : '가방';
+        return `
+          <button id="pick-kit-btn-${i}" ${!enough ? 'disabled' : ''} class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between ${
+            enough
+              ? `${rMeta.border} ${rMeta.cardBg} hover:brightness-110`
+              : 'bg-slate-950 border-slate-800 opacity-50 cursor-not-allowed'
+          }">
+            <div>
+              <div class="text-xs font-black ${rMeta.text}">${k.info.icon} ${k.item.name} <span class="text-[10px] text-slate-400">(${locLabel})</span></div>
+              <div class="text-[10px] font-mono-num text-emerald-300 mt-0.5">잔여 사용 횟수: ${k.usesLeft} / ${k.maxUses}회</div>
+            </div>
+            <span class="px-2 py-1 rounded-lg text-[10px] font-black ${
+              enough ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-500'
+            }">${enough ? `${requiredUses}회 차감 선택` : `횟수 부족 (${requiredUses}회 필요)`}</span>
+          </button>
+        `;
+      }).join('');
+
+      openConfirmModal(
+        titleText,
+        `<div class="space-y-2">
+          <p class="text-[11px] text-slate-300 leading-relaxed">사용할 수리 키트를 선택하세요. 선택한 키트의 잔여 횟수에서 <strong>${requiredUses}회</strong>가 차감됩니다.</p>
+          <div class="space-y-1.5 max-h-60 overflow-y-auto">${rows}</div>
+        </div>`,
+        [
+          {
+            label: '취소',
+            style: 'bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold',
+            onClick: () => closeModal('confirm-modal')
+          }
+        ]
+      );
+
+      kits.forEach((k, i) => {
+        const btn = document.getElementById(`pick-kit-btn-${i}`);
+        if (btn && k.usesLeft >= requiredUses) {
+          btn.onclick = () => {
+            const container = k.loc === 'STORAGE' ? state.storage : state.backpack;
+            const kitName = k.item.name;
+            const prevUses = k.usesLeft;
+            if (!consumeRepairKitUses(container, k.idx, requiredUses)) return;
+            const remainAfter = Math.max(0, prevUses - requiredUses);
+            closeModal('confirm-modal');
+            onConfirmKit(kitName, remainAfter, k.maxUses);
+          };
+        }
+      });
+    }
+
     function applyRepairKit(kitIdx, targetSpec, kitSource = 'BACKPACK') {
       const kitContainer = kitSource === 'STORAGE' ? state.storage : state.backpack;
       const kit = kitContainer[kitIdx];
@@ -2678,17 +2919,16 @@
       }
 
       if (!kitInfo || !target) return;
-      const targetInfo = ITEM_DB[target.name];
-      if (!targetInfo || kitInfo.rarity !== targetInfo.rarity) {
-        addLog(`등급이 일치하지 않아 수리할 수 없습니다! (${RARITY_META[kitInfo.rarity].label} 전용)`, 'warn');
-        return;
-      }
-
       const before = target.durability;
-      target.durability = Math.min(target.maxDurability, target.durability + kitInfo.repairAmount);
-      consumeItemFromContainer(kitContainer, kit.name, 1);
+      const kitName = kit.name;
+      const maxU = typeof kit.maxUses === 'number' ? kit.maxUses : getRepairKitMaxUses(kitName);
+      const prevU = typeof kit.usesLeft === 'number' ? kit.usesLeft : maxU;
 
-      addLog(`🔧 [${kit.name}]로 [${target.name}] 내구도를 복구했습니다. (${before} → ${target.durability}/${target.maxDurability})`, 'success');
+      if (!consumeRepairKitUses(kitContainer, kitIdx, 1)) return;
+      target.durability = Math.min(target.maxDurability, target.durability + 15);
+      const leftU = Math.max(0, prevU - 1);
+
+      addLog(`🔧 [${kitName}]로 [${target.name}] 내구도를 +15 복구했습니다. (${before} → ${target.durability}/${target.maxDurability} · 키트 잔여 ${leftU}/${maxU}회)`, 'success');
       closeModal('item-detail-modal');
       if (!document.getElementById('quick-bag-modal').classList.contains('hidden')) renderQuickBagModalBody();
       if (!document.getElementById('character-sheet-modal').classList.contains('hidden')) renderCharacterSheetBody();
@@ -2993,19 +3233,22 @@
         if (!state.garage) {
           state.garage = {
             repaired: false,
-            deposited: { '고무 부품': 0, '강철판': 0, '전자회로 기판': 0, '표준 공구 수리 키트': 0 }
+            deposited: { '고무 부품': 0, '강철판': 0, '전자회로 기판': 0 },
+            repairCountDone: 0
           };
         }
         const g = state.garage;
+        if (typeof g.repairCountDone !== 'number') {
+          g.repairCountDone = Math.min(2, g.deposited?.['표준 공구 수리 키트'] || 0);
+        }
         const motoReqs = [
           { name: '고무 부품', req: 20 },
           { name: '강철판', req: 7 },
-          { name: '전자회로 기판', req: 3 },
-          { name: '표준 공구 수리 키트', req: 2 }
+          { name: '전자회로 기판', req: 3 }
         ];
 
         if (!g.repaired) {
-          let allReady = true;
+          let allReady = g.repairCountDone >= 2;
           const reqCardsHtml = motoReqs.map(m => {
             const filled = g.deposited?.[m.name] || 0;
             const needMore = Math.max(0, m.req - filled);
@@ -3029,6 +3272,23 @@
             `;
           }).join('');
 
+          const repNeed = Math.max(0, 2 - g.repairCountDone);
+          const hasAnyKit = getAllOwnedRepairKits().some(k => k.usesLeft >= 1);
+          const repairRowHtml = `
+            <div class="p-2.5 rounded-xl bg-slate-900 border ${repNeed === 0 ? 'border-emerald-500/40' : 'border-slate-800'} flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold ${repNeed === 0 ? 'text-emerald-300' : 'text-amber-300'}">🔧 수리 (수리키트 횟수 차감)</div>
+                <div class="text-[10px] font-mono-num text-slate-400 mt-0.5">수리 진행: <span class="${repNeed === 0 ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}">${g.repairCountDone} / 2회</span></div>
+              </div>
+              ${repNeed === 0
+                ? `<span class="px-2 py-1 rounded-lg bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-[10px] font-black">✅ 완료</span>`
+                : `<button onclick="openGarageRepairKitModal()" ${!hasAnyKit ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-[10px] font-black ${
+                    hasAnyKit ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                  }">수리</button>`
+              }
+            </div>
+          `;
+
           subContentHtml = `
             <div class="bg-slate-950 border border-orange-500/40 rounded-xl p-3 space-y-2.5">
               <div class="flex items-center justify-between">
@@ -3036,14 +3296,14 @@
                   <span class="text-2xl">🏍️</span>
                   <div>
                     <div class="text-xs font-black text-orange-300">고장난 오토바이 (미복구)</div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">부품과 수리키트를 제출해 복구하면 파밍지 이동 기력 소모 0 & 가방칸 +3칸!</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">부품 제출과 수리(2회)를 완료하면 파밍지 이동 기력 소모 0 & 가방칸 +3칸!</div>
                   </div>
                 </div>
               </div>
-              <div class="space-y-1.5">${reqCardsHtml}</div>
+              <div class="space-y-1.5">${reqCardsHtml}${repairRowHtml}</div>
               <button onclick="completeMotorcycleRepair()" ${!allReady ? 'disabled' : ''} class="w-full py-2.5 rounded-xl text-xs ${
                 allReady ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed font-bold'
-              }">${allReady ? '🔧 수리된 오토바이 활성화하기' : '필요 자재와 수리키트를 모두 제출하세요'}</button>
+              }">${allReady ? '🔧 수리된 오토바이 활성화하기' : '필요 자재와 수리를 모두 완료하세요'}</button>
             </div>
           `;
         } else {
@@ -3202,12 +3462,26 @@
       `;
     }
 
+    function openGarageRepairKitModal() {
+      const g = state?.garage;
+      if (!g || g.repaired) return;
+      const need = Math.max(0, 2 - (g.repairCountDone || 0));
+      if (need <= 0) return;
+      openSelectRepairKitPopup(1, `🏍️ 오토바이 수리 (${g.repairCountDone || 0}/2회 완료)`, (kitName, remainAfter, maxU) => {
+        g.repairCountDone = (g.repairCountDone || 0) + 1;
+        addLog(`🔧 [${kitName}] 사용(잔여 ${remainAfter}/${maxU}회)으로 오토바이 수리를 진행했습니다. (${g.repairCountDone}/2회)`, 'info');
+        flushSaveNow();
+        renderAll();
+      });
+    }
+
     function depositGarageMaterial(matName, req) {
       if (!state) return;
       if (!state.garage) {
         state.garage = {
           repaired: false,
-          deposited: { '고무 부품': 0, '강철판': 0, '전자회로 기판': 0, '표준 공구 수리 키트': 0 }
+          deposited: { '고무 부품': 0, '강철판': 0, '전자회로 기판': 0 },
+          repairCountDone: 0
         };
       }
       const g = state.garage;
@@ -3239,12 +3513,16 @@
 
     function completeMotorcycleRepair() {
       if (!state || !state.garage || state.garage.repaired) return;
-      const reqs = { '고무 부품': 20, '강철판': 7, '전자회로 기판': 3, '표준 공구 수리 키트': 2 };
+      const reqs = { '고무 부품': 20, '강철판': 7, '전자회로 기판': 3 };
       for (const [m, req] of Object.entries(reqs)) {
         if ((state.garage.deposited[m] || 0) < req) {
-          addLog('아직 모든 자재와 수리키트가 제출되지 않았습니다.', 'warn');
+          addLog('아직 모든 자재가 제출되지 않았습니다.', 'warn');
           return;
         }
+      }
+      if ((state.garage.repairCountDone || 0) < 2) {
+        addLog('아직 오토바이 수리(2회)가 완료되지 않았습니다.', 'warn');
+        return;
       }
       state.garage.repaired = true;
       addLog('🏍️ 수리된 오토바이 활성화 완료! 이제 파밍지 이동 시 기력이 소모되지 않으며 가방칸이 +3칸 늘어납니다!', 'event');
@@ -3355,7 +3633,7 @@
       const maxHp = getMaxHp();
       state.radiation = 0;
       state.hp = Math.min(maxHp, state.hp + 50);
-      state.energy = Math.min(100, state.energy + 30);
+      state.energy = Math.min(120, state.energy + 30);
       if (state.energy >= 100) state.lastEnergyRegenAt = Date.now();
 
       addLog('🚿 생수 4개로 깨끗이 샤워했습니다! 방사능 0% 제거 · 체력 +50 · 기력 +30 회복!', 'success');
@@ -3402,7 +3680,7 @@
       const count = inst.count || 1;
 
       const executeTransfer = (moveCount) => {
-        if (typeof inst.durability === 'number') {
+        if (typeof inst.durability === 'number' || typeof inst.usesLeft === 'number') {
           if (dstContainer.length >= dstMax) {
             addLog(`${isBagToStorage ? '안전 창고' : '휴대 배낭'}에 여유 칸이 없습니다!`, 'warn');
             closeModal('confirm-modal');
@@ -3516,7 +3794,7 @@
               let movedSlots = 0;
               for (let i = state.backpack.length - 1; i >= 0; i--) {
                 const inst = state.backpack[i];
-                if (typeof inst.durability === 'number') {
+                if (typeof inst.durability === 'number' || typeof inst.usesLeft === 'number') {
                   if (state.storage.length < state.storageCapacity) {
                     state.storage.push(inst);
                     state.backpack.splice(i, 1);
@@ -3947,6 +4225,37 @@
       } else if (state.citySubTab === 'INN') {
         const innCost = 120;
         const canRest = state.credits >= innCost;
+        const dg = diceGambleState;
+        const betVal = Math.max(100, Math.min(1000, dg.bet || 100));
+        const canBet = state.credits >= betVal && betVal >= 100 && betVal <= 1000;
+
+        const choiceButtonsHtml = dg.mode === 'ODD_EVEN'
+          ? `
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="diceGambleState.pick='ODD'; renderAll()" class="py-2.5 rounded-xl border text-xs font-black transition ${
+                dg.pick === 'ODD'
+                  ? 'bg-amber-500 text-slate-950 border-amber-300 shadow'
+                  : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-amber-500/50'
+              }">🎲 홀수 (1 · 3 · 5)</button>
+              <button type="button" onclick="diceGambleState.pick='EVEN'; renderAll()" class="py-2.5 rounded-xl border text-xs font-black transition ${
+                dg.pick === 'EVEN'
+                  ? 'bg-amber-500 text-slate-950 border-amber-300 shadow'
+                  : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-amber-500/50'
+              }">🎲 짝수 (2 · 4 · 6)</button>
+            </div>
+          `
+          : `
+            <div class="grid grid-cols-6 gap-1.5">
+              ${[1, 2, 3, 4, 5, 6].map(num => `
+                <button type="button" onclick="diceGambleState.numberPick=${num}; renderAll()" class="py-2.5 rounded-xl border font-mono-num text-sm font-black transition ${
+                  dg.numberPick === num
+                    ? 'bg-amber-500 text-slate-950 border-amber-300 shadow'
+                    : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-amber-500/50'
+                }">${num}</button>
+              `).join('')}
+            </div>
+          `;
+
         bodyHtml = `
           <div class="bg-slate-950 border border-emerald-500/40 rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
@@ -3969,6 +4278,65 @@
             <button onclick="restAtCityInn()" ${!canRest ? 'disabled' : ''} class="w-full py-3 rounded-xl text-xs ${
               canRest ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed font-bold'
             }">${canRest ? `🛏️ 여관 휴식하기 (💳 ${innCost} · HP +50 / EN +50)` : `크레딧 부족 (필요: 💳 ${innCost})`}</button>
+          </div>
+
+          <!-- 여관 구석 주사위 도박 탁자 -->
+          <div class="bg-slate-950 border border-amber-500/40 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="text-2xl">🎲</span>
+                <div>
+                  <h3 class="text-sm font-black text-amber-300">여관 구석 주사위 도박</h3>
+                  <p class="text-[10px] text-slate-400 mt-0.5">낡은 주점 탁자 위에서 상아 주사위를 굴려 크레딧을 불립니다.</p>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-amber-950 border border-amber-500/40 text-amber-300 font-mono-num text-[10px] font-bold">
+                ${dg.mode === 'ODD_EVEN' ? '적중 2배' : '적중 5배'}
+              </span>
+            </div>
+
+            <!-- 방식 선택 -->
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button type="button" onclick="diceGambleState.mode='ODD_EVEN'; renderAll()" class="py-2 rounded-lg text-[11px] font-black transition ${
+                dg.mode === 'ODD_EVEN' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
+              }">⚖️ 홀짝 맞추기 (2배)</button>
+              <button type="button" onclick="diceGambleState.mode='NUMBER'; renderAll()" class="py-2 rounded-lg text-[11px] font-black transition ${
+                dg.mode === 'NUMBER' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
+              }">🎯 숫자 맞추기 (5배)</button>
+            </div>
+
+            <!-- 선택 대상 -->
+            ${choiceButtonsHtml}
+
+            <!-- 배팅 금액 (최소 100 ~ 최대 1,000 크레딧) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-slate-300">배팅 크레딧 (100 ~ 1,000)</span>
+                <span class="font-mono-num text-xs font-black text-yellow-300">💳 ${betVal}</span>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5">
+                ${[100, 300, 500, 1000].map(amt => `
+                  <button type="button" onclick="setDiceBetAmount(${amt})" class="py-1.5 rounded-lg font-mono-num text-[11px] font-black border ${
+                    betVal === amt
+                      ? 'bg-yellow-500 text-slate-950 border-yellow-300'
+                      : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-yellow-500/50'
+                  }">${amt}</button>
+                `).join('')}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="setDiceBetAmount(${betVal - 100})" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-black text-xs">-100</button>
+                <input type="range" min="100" max="1000" step="50" value="${betVal}"
+                       oninput="setDiceBetAmount(parseInt(this.value, 10))"
+                       class="flex-1 accent-amber-400 cursor-pointer" />
+                <button type="button" onclick="setDiceBetAmount(${betVal + 100})" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-black text-xs">+100</button>
+              </div>
+            </div>
+
+            <button type="button" onclick="playInnDiceGamble()" ${!canBet ? 'disabled' : ''} class="w-full py-3 rounded-xl text-xs ${
+              canBet
+                ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black shadow-lg'
+                : 'bg-slate-800 text-slate-500 cursor-not-allowed font-bold'
+            }">${canBet ? `🎲 주사위 굴리기 (배팅 💳 ${betVal} → 적중 시 💳 ${betVal * (dg.mode === 'ODD_EVEN' ? 2 : 5)})` : `크레딧 부족 (최소 💳 100 필요)`}</button>
           </div>
         `;
       } else if (state.citySubTab === 'EXCHANGE') {
@@ -4021,6 +4389,159 @@
       `;
     }
 
+    let diceGambleState = {
+      mode: 'ODD_EVEN', // 'ODD_EVEN' | 'NUMBER'
+      pick: 'ODD',      // 'ODD' | 'EVEN'
+      numberPick: 1,    // 1..6
+      bet: 100,
+      rolling: false
+    };
+
+    function setDiceBetAmount(amt) {
+      const clamped = Math.max(100, Math.min(1000, Number(amt) || 100));
+      diceGambleState.bet = clamped;
+      renderAll();
+    }
+
+    function renderIvoryDieFaceSvg(faceNum) {
+      const pipCoords = {
+        1: [[50, 50]],
+        2: [[28, 28], [72, 72]],
+        3: [[28, 28], [50, 50], [72, 72]],
+        4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+        5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]],
+        6: [[28, 25], [72, 25], [28, 50], [72, 50], [28, 75], [72, 75]]
+      };
+      const pips = pipCoords[faceNum] || pipCoords[1];
+      const pipsSvg = pips.map(([cx, cy]) => {
+        const isRedAce = faceNum === 1;
+        const fill = isRedAce ? '#9f1239' : '#291d12';
+        const r = isRedAce ? 10 : 7.5;
+        return `
+          <circle cx="${cx}" cy="${cy + 1.2}" r="${r}" fill="rgba(255,250,240,0.65)"/>
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>
+        `;
+      }).join('');
+
+      return `
+        <div class="w-20 h-20 rounded-2xl ivory-die flex items-center justify-center relative select-none">
+          <svg viewBox="0 0 100 100" class="w-full h-full">
+            <!-- 낡은 상아 균열 및 에이징 흔적 -->
+            <path d="M12 18 L24 26 M86 78 L75 71 M18 84 L26 76" stroke="#b5986c" stroke-width="1.4" stroke-linecap="round" opacity="0.65"/>
+            ${pipsSvg}
+          </svg>
+        </div>
+      `;
+    }
+
+    function playInnDiceGamble() {
+      if (!state || diceGambleState.rolling) return;
+      const bet = Math.max(100, Math.min(1000, diceGambleState.bet || 100));
+      if (state.credits < bet) {
+        addLog(`주사위 도박에 필요한 크레딧이 부족합니다. (필요: ${bet})`, 'warn');
+        return;
+      }
+
+      state.credits -= bet;
+      diceGambleState.rolling = true;
+      renderHUD();
+
+      const finalFace = 1 + Math.floor(Math.random() * 6);
+      const isOddEven = diceGambleState.mode === 'ODD_EVEN';
+      const userChoiceLabel = isOddEven
+        ? (diceGambleState.pick === 'ODD' ? '홀수 (1·3·5)' : '짝수 (2·4·6)')
+        : `숫자 [${diceGambleState.numberPick}]`;
+
+      const statusTag = document.getElementById('dice-modal-status-tag');
+      const bodyEl = document.getElementById('dice-gamble-body');
+      if (statusTag) statusTag.textContent = 'ROLLING...';
+
+      bodyEl.innerHTML = `
+        <div class="tavern-table-surface rounded-2xl border-2 border-amber-900/90 p-5 relative overflow-hidden flex flex-col items-center justify-center min-h-[185px]">
+          <!-- 낡은 주점 탁자 위 소품 장식 -->
+          <div class="absolute top-2.5 left-3 text-[10px] font-mono-num text-amber-200/50">OLD TAVERN TABLE</div>
+          <div class="absolute bottom-2 right-3 text-base opacity-35 select-none">🍺</div>
+          <div class="absolute top-2 right-3 text-xs opacity-30 select-none">🕯️</div>
+
+          <!-- 주사위 그림자 & 구르는 상아색 주사위 -->
+          <div class="relative flex items-center justify-center h-28 w-full">
+            <div class="w-16 h-3.5 rounded-full bg-black/70 blur-[2px] absolute animate-dice-shadow"></div>
+            <div id="rolling-ivory-die-wrap" class="animate-dice-roll z-10">
+              ${renderIvoryDieFaceSvg(1 + Math.floor(Math.random() * 6))}
+            </div>
+          </div>
+
+          <div class="text-[11px] font-bold text-amber-200/90 mt-2">낡은 상아 주사위가 주점 탁자 위를 구릅니다...</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-[11px]">
+          <span class="text-slate-400">내 배팅: <strong class="text-amber-300">${userChoiceLabel}</strong></span>
+          <span class="font-mono-num text-yellow-300 font-bold">💳 ${bet}</span>
+        </div>
+      `;
+      openModal('dice-gamble-modal');
+
+      let ticks = 0;
+      const tumbleTimer = setInterval(() => {
+        ticks++;
+        const wrap = document.getElementById('rolling-ivory-die-wrap');
+        if (wrap) {
+          const tempFace = ticks >= 10 ? finalFace : (1 + Math.floor(Math.random() * 6));
+          wrap.innerHTML = renderIvoryDieFaceSvg(tempFace);
+        }
+        if (ticks >= 10) {
+          clearInterval(tumbleTimer);
+        }
+      }, 105);
+
+      setTimeout(() => {
+        clearInterval(tumbleTimer);
+        diceGambleState.rolling = false;
+
+        const isOdd = finalFace % 2 === 1;
+        const won = isOddEven
+          ? ((diceGambleState.pick === 'ODD' && isOdd) || (diceGambleState.pick === 'EVEN' && !isOdd))
+          : (diceGambleState.numberPick === finalFace);
+
+        const mult = isOddEven ? 2 : 5;
+        const payout = won ? bet * mult : 0;
+        if (won) {
+          state.credits += payout;
+          addLog(`🎲 주사위 결과 [${finalFace}] (${isOdd ? '홀' : '짝'})! ${userChoiceLabel} 적중으로 ${payout} 크레딧(${mult}배)을 획득했습니다!`, 'success');
+        } else {
+          addLog(`🎲 주사위 결과 [${finalFace}] (${isOdd ? '홀' : '짝'})... ${userChoiceLabel} 빗나감으로 배팅한 ${bet} 크레딧을 잃었습니다.`, 'warn');
+        }
+
+        if (statusTag) statusTag.textContent = won ? `WIN x${mult}` : 'LOSE';
+
+        bodyEl.innerHTML = `
+          <div class="tavern-table-surface rounded-2xl border-2 ${won ? 'border-amber-400' : 'border-amber-900/90'} p-5 relative overflow-hidden flex flex-col items-center justify-center min-h-[185px]">
+            <div class="absolute top-2.5 left-3 text-[10px] font-mono-num text-amber-200/60">RESULT // EYE ${finalFace}</div>
+            <div class="relative flex items-center justify-center h-28 w-full">
+              <div class="w-16 h-3.5 rounded-full bg-black/70 blur-[2px] absolute translate-y-6 opacity-55"></div>
+              <div class="z-10">${renderIvoryDieFaceSvg(finalFace)}</div>
+            </div>
+            <div class="mt-2 px-3 py-1 rounded-full bg-black/60 border border-amber-500/40 text-xs font-black text-amber-200">
+              주사위 눈: ${finalFace} (${isOdd ? '홀수' : '짝수'})
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl border ${won ? 'bg-emerald-950/50 border-emerald-500/60' : 'bg-rose-950/40 border-rose-500/50'} text-center space-y-1">
+            <div class="text-sm font-black ${won ? 'text-emerald-300' : 'text-rose-300'}">
+              ${won ? `🎉 승부 적중! +${payout} 크레딧 획득 (${mult}배)` : `💸 아쉽게 빗나갔습니다 (-${bet} 크레딧)`}
+            </div>
+            <div class="text-[11px] font-mono-num text-slate-300">현재 보유 크레딧: 💳 ${state.credits}</div>
+          </div>
+
+          <button type="button" onclick="closeModal('dice-gamble-modal'); renderAll()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">
+            확인
+          </button>
+        `;
+
+        flushSaveNow();
+        renderAll();
+      }, 1250);
+    }
+
     function restAtCityInn() {
       if (!state) return;
       const innCost = 120;
@@ -4031,7 +4552,7 @@
       const maxHp = getMaxHp();
       state.credits -= innCost;
       state.hp = Math.min(maxHp, state.hp + 50);
-      state.energy = Math.min(100, state.energy + 50);
+      state.energy = Math.min(120, state.energy + 50);
       if (state.energy >= 100) state.lastEnergyRegenAt = Date.now();
       addLog(`🏨 여관에서 휴식하여 체력 +50, 기력 +50 회복했습니다! (비용: ${innCost} 크레딧)`, 'success');
       flushSaveNow();
@@ -4358,18 +4879,18 @@
         `;
       }).join('');
 
-      const hasKit = isAnyRepairKitAvailable();
+      const hasKit = getAllOwnedRepairKits().some(k => k.usesLeft >= 1);
       const kitRowHtml = `
         <div class="p-2 rounded-xl bg-slate-900 border ${wr.repairKitUsed ? 'border-emerald-500/40' : 'border-slate-800'} flex items-center justify-between gap-2">
           <div>
-            <div class="text-xs font-bold ${wr.repairKitUsed ? 'text-emerald-300' : 'text-amber-300'}">🔧 수리키트</div>
-            <div class="text-[10px] font-mono-num text-slate-400">투입: <span class="${wr.repairKitUsed ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}">${wr.repairKitUsed ? '1 / 1' : '0 / 1'}</span> (등급 무관 1개)</div>
+            <div class="text-xs font-bold ${wr.repairKitUsed ? 'text-emerald-300' : 'text-amber-300'}">🔧 수리 (수리키트 횟수 차감)</div>
+            <div class="text-[10px] font-mono-num text-slate-400">진행: <span class="${wr.repairKitUsed ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}">${wr.repairKitUsed ? '1 / 1회' : '0 / 1회'}</span></div>
           </div>
           ${wr.repairKitUsed
             ? `<span class="px-2 py-1 rounded-lg bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-[10px] font-black">✅ 완료</span>`
-            : `<button onclick="depositWatchtowerRepairKit()" ${!hasKit ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-[10px] font-black ${
+            : `<button onclick="depositWatchtowerRepairKit()" ${!hasKit ? 'disabled' : ''} class="px-3 py-1 rounded-lg text-[10px] font-black ${
                 hasKit ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
-              }">키트 투입</button>`
+              }">수리</button>`
           }
         </div>
       `;
@@ -4426,11 +4947,12 @@
     function depositWatchtowerRepairKit() {
       const wr = state.watchtowerRepair;
       if (!wr || wr.repaired || wr.repairKitUsed) return;
-      const usedName = consumeAnyRepairKitOne();
-      if (!usedName) return;
-      wr.repairKitUsed = true;
-      addLog(`🔧 감시탑 복구에 [${usedName}] 1개를 투입했습니다.`, 'info');
-      openWatchtowerRepairModal();
+      openSelectRepairKitPopup(1, '🗼 감시탑 수리 (수리키트 선택)', (kitName, remainAfter, maxU) => {
+        wr.repairKitUsed = true;
+        addLog(`🔧 [${kitName}] 사용(잔여 ${remainAfter}/${maxU}회)으로 감시탑 수리를 진행했습니다.`, 'info');
+        flushSaveNow();
+        openWatchtowerRepairModal();
+      });
     }
 
     function selectMapNode(nodeId) {
@@ -5217,7 +5739,7 @@
             : ['철광석', '고철', '철 주괴', '강철판', '전자회로 기판', '티타늄 합금', '벙커 보안 키카드'];
       } else if (chestType === 'MEDICAL_CHEST') {
         pool = danger <= 2
-          ? ['붕대', '생수', '생수', '통조림', '당근 스튜', '구급상자']
+          ? ['붕대', '생수', '생수', '통조림', '당근 스튜', '구급상자', '에너지 드링크']
           : ['구급상자', '방사능 해독제', '에너지 드링크', '생수', '표준 공구 수리 키트'];
       } else {
         pool = danger <= 2
@@ -5236,6 +5758,11 @@
         else if (info?.category === 'MATERIAL' && info.rarity === 'COMMON') qty = 2 + Math.floor(Math.random() * 2); // 기본 재료 드랍 시 최소 2스택 (2~3개)
         addLootToBagWithLog(pick, qty);
         obtained.push({ name: pick, qty });
+      }
+
+      if (chestType === 'MEDICAL_CHEST' && Math.random() < 0.15) {
+        addLootToBagWithLog('에너지 드링크', 1);
+        obtained.push({ name: '에너지 드링크', qty: 1 });
       }
 
       gainExp(14 + danger * 4);
@@ -5344,6 +5871,11 @@
         const btn = document.getElementById(`ev-choice-btn-${idx}`);
         if (btn) {
           btn.onclick = () => {
+            if (typeof c.openCustomFlow === 'function') {
+              closeModal('scavenge-modal');
+              c.openCustomFlow();
+              return;
+            }
             if (typeof c.startSpecialCombat === 'function') {
               c.startSpecialCombat();
               return;
@@ -6149,7 +6681,7 @@
           <div class="text-base font-black text-white">${state.nickname}</div>
           <div class="flex items-center justify-between text-[11px] font-mono-num text-slate-400 pt-1 border-t border-slate-800">
             <span>❤️ ${state.hp}/${getMaxHp()}</span>
-            <span>⚡ ${state.energy}/100</span>
+            <span>⚡ ${state.energy}/120</span>
             <span>💳 ${state.credits}</span>
           </div>
         `;
@@ -6377,8 +6909,19 @@
 
     const PATCH_NOTES = [
       {
-        version: '2.0 패치',
+        version: '2.1 패치',
         tag: 'LATEST',
+        changes: [
+          '최대 기력 상한 120 상향 및 도시 내 기력 자연 회복 속도 2배 적용 (30초당 +1)',
+          '파밍지 의료 상자 에너지 드링크 출현 추가 및 15% 추가 드랍 확률 적용',
+          '전 파밍 구역 공용 돌발 이벤트 [버려진 자판기] 추가',
+          '수리 키트 개편: 등급 무관 장비 내구도 +15 복구, 등급별 사용 횟수(일반 1~전설 4회) 도입 및 차고·감시탑 수리 시 키트 선택 횟수 차감 방식 적용',
+          '도시 여관 내 주사위 도박(홀짝 2배 · 숫자 맞추기 5배, 100~1,000 크레딧 배팅) 추가'
+        ]
+      },
+      {
+        version: '2.0 패치',
+        tag: 'PREVIOUS',
         changes: [
           '은신처 차고 및 오토바이 수리 추가',
           '신규 생존자 튜토리얼 추가',
