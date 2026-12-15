@@ -81,7 +81,7 @@
     <!-- 0. 타이틀 로비 화면 오버레이 -->
     <div id="lobby-screen" class="absolute inset-0 bg-slate-950 z-[90] flex flex-col justify-between p-5 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.14),transparent_55%)]">
       <div class="flex items-center justify-between text-[10px] font-mono-num text-slate-400">
-        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.8 // LOCAL-SAVE</span>
+        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 1.9 // LOCAL-SAVE</span>
         <button onclick="openPatchNoteModal()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 font-sans font-black text-[10px] transition">
           📋 패치노트
         </button>
@@ -406,7 +406,7 @@
         badge: 'bg-sky-950 text-sky-300 border-sky-500/50'
       },
       RELIC: {
-        label: '유물',
+        label: '전설',
         text: 'text-amber-300',
         border: 'border-amber-500/60',
         cardBg: 'bg-amber-950/25',
@@ -438,7 +438,7 @@
       '강철판':       { icon: '🛡️', rarity: 'RARE', category: 'MATERIAL', sellPrice: 42, desc: '고온 압연으로 단련한 고강도 합금 강철판입니다.' },
       '전자회로 기판': { icon: '📟', rarity: 'RARE', category: 'MATERIAL', sellPrice: 48, desc: '전술 장비와 정밀 화기 제어에 필수적인 회로 기판입니다.' },
       '티타늄 합금':   { icon: '💠', rarity: 'RELIC', category: 'MATERIAL', sellPrice: 110, desc: '군수 벙커 심층부에서 발견되는 초경량·초고강도 특수 합금입니다.' },
-      '벙커 보안 키카드': { icon: '💳', rarity: 'RARE', category: 'KEY', sellPrice: 95, desc: '제4 군사벙커의 봉인 격벽을 해제하는 암호화 출입 카드입니다.' },
+      '벙커 보안 키카드': { icon: '💳', rarity: 'RARE', category: 'KEY', sellPrice: 250, desc: '제4 군사벙커의 봉인 격벽을 해제하는 암호화 출입 카드입니다. (상점 판매 불가 · 매입가 250 크레딧)' },
 
       // [소모품 & 식량]
       '생수':         { icon: '💧', rarity: 'COMMON', category: 'CONSUMABLE', sellPrice: 6, healHp: 5, healEn: 15, healRad: -4, desc: '정수 처리된 식수. 갈증을 해소해 기력을 15 회복하고 방사능을 소폭 씻어냅니다.' },
@@ -453,7 +453,7 @@
       '간이 수리 키트':      { icon: '🔧', rarity: 'COMMON', category: 'REPAIR_KIT', sellPrice: 18, repairAmount: 25, desc: '[일반] 등급 무기·방어구 전용 수리 도구. 내구도를 25 복구합니다.' },
       '표준 공구 수리 키트': { icon: '🛠️', rarity: 'UNCOMMON', category: 'REPAIR_KIT', sellPrice: 40, repairAmount: 40, desc: '[고급] 등급 무기·방어구 전용 정밀 공구함. 내구도를 40 복구합니다.' },
       '군용 정밀 수리 키트': { icon: '⚙️', rarity: 'RARE', category: 'REPAIR_KIT', sellPrice: 85, repairAmount: 60, desc: '[희귀] 등급 무기·방어구 전용 군용 정비 키트. 내구도를 60 복구합니다.' },
-      '나노 합금 복원 키트': { icon: '💎', rarity: 'RELIC', category: 'REPAIR_KIT', sellPrice: 180, repairAmount: 90, desc: '[유물] 등급 무기·방어구 전용 나노 복원 장치. 내구도를 90 복구합니다.' },
+      '나노 합금 복원 키트': { icon: '💎', rarity: 'RELIC', category: 'REPAIR_KIT', sellPrice: 180, repairAmount: 90, desc: '[전설] 등급 무기·방어구 전용 나노 복원 장치. 내구도를 90 복구합니다.' },
 
       // [탄약]
       '9mm 실탄':       { icon: '🔸', rarity: 'COMMON', category: 'AMMO', sellPrice: 4, desc: '사제 권총 및 글록 17에 사용되는 9mm 표준 권총탄입니다.' },
@@ -635,7 +635,7 @@
       { id: 'luck_c', name: '행운: 소소한 횡재', rarity: 'COMMON', stat: 'luckDropPct', val: 1, targetRarity: 'COMMON', desc: '[일반] 등급 전리품 확보 감각이 +1% 강화됩니다.' },
       { id: 'luck_u', name: '행운: 보급품 감각', rarity: 'UNCOMMON', stat: 'luckDropPct', val: 1, targetRarity: 'UNCOMMON', desc: '[일반] 등급 드랍 확률의 1%를 [고급] 등급 드랍 확률로 전환합니다.' },
       { id: 'luck_r', name: '행운: 황무지 보물사냥꾼', rarity: 'RARE', stat: 'luckDropPct', val: 1, targetRarity: 'RARE', desc: '[일반] 등급 드랍 확률의 1%를 [희귀] 등급 드랍 확률로 전환합니다.' },
-      { id: 'luck_l', name: '행운: 기적의 유물 감식안', rarity: 'RELIC', stat: 'luckDropPct', val: 0.1, targetRarity: 'RELIC', desc: '[일반] 등급 드랍 확률의 0.1%를 [유물] 등급 드랍 확률로 전환합니다.' }
+      { id: 'luck_l', name: '행운: 기적의 전설 감식안', rarity: 'RELIC', stat: 'luckDropPct', val: 0.1, targetRarity: 'RELIC', desc: '[일반] 등급 드랍 확률의 0.1%를 [전설] 등급 드랍 확률로 전환합니다.' }
     ];
 
     // ==========================================
@@ -863,7 +863,7 @@
         radPerTurn: 13,
         requiresWatchtower: true,
         requiresKeycard: true,
-        desc: '도시 북동쪽 격리구역 심층부에 봉인된 지하 전략 벙커. 진입 시 [벙커 보안 키카드] 1장이 필요하며 최상급 유물 장비가 잠들어 있습니다.',
+        desc: '도시 북동쪽 격리구역 심층부에 봉인된 지하 전략 벙커. 진입 시 [벙커 보안 키카드] 1장이 필요하며 최상급 전설 장비가 잠들어 있습니다.',
         lootPreview: ['티타늄 합금', 'VSS 빈토레즈', 'SCAR-L', 'SWAT 특수기동대 방어구', '7.62mm 철갑탄'],
         enemies: ['stalker_mutant', 'bunker_guard', 'juggernaut_boss']
       }
@@ -1148,6 +1148,22 @@
         calcSingleArmorPieceDef(state.equippedHead) +
         calcSingleArmorPieceDef(state.equippedChest) +
         calcSingleArmorPieceDef(state.equippedLegs)
+      );
+    }
+
+    function calcArmorRadProtectionForPiece(inst) {
+      if (!inst || (typeof inst.durability === 'number' && inst.durability <= 0)) return 0;
+      const info = ITEM_DB[inst.name];
+      if (!info || !isArmorCategory(info.category)) return 0;
+      return ['RARE', 'RELIC'].includes(info.rarity) ? 1 : 0;
+    }
+
+    function calcPlayerRadiationProtection() {
+      if (!state) return 0;
+      return (
+        calcArmorRadProtectionForPiece(state.equippedHead) +
+        calcArmorRadProtectionForPiece(state.equippedChest) +
+        calcArmorRadProtectionForPiece(state.equippedLegs)
       );
     }
 
@@ -1514,10 +1530,10 @@
         merged.lastEnergyRegenAt = now;
       }
 
-      // 2) 만료된 특별 신호 구역 정리
+      // 2) 만료된 특별 신호 구역 상태 동기화 (좌표 유지, 파밍 불가)
       for (const id of Object.keys(merged.dynamicNodes)) {
         if ((merged.dynamicNodes[id].expiresAt || 0) <= now) {
-          delete merged.dynamicNodes[id];
+          merged.dynamicNodes[id].expired = true;
         }
       }
 
@@ -1803,17 +1819,13 @@
         }
       }
 
-      // 2) 만료된 특별 신호 구역 정리
+      // 2) 만료된 특별 신호 구역 처리: 위치는 유지하되 파밍(진입/수색) 불가 상태로 전환
       if (state.dynamicNodes) {
         for (const id of Object.keys(state.dynamicNodes)) {
-          if (state.dynamicNodes[id].expiresAt <= now) {
-            const expiredName = state.dynamicNodes[id].name;
-            delete state.dynamicNodes[id];
-            if (state.selectedNodeId === id) {
-              state.selectedNodeId = 'forest_outskirts';
-              state.mapInspectOpen = false;
-            }
-            addLog(`📡 특별 신호 [${expiredName}]의 신호가 소멸했습니다.`, 'warn');
+          const sigNode = state.dynamicNodes[id];
+          if (!sigNode.expired && sigNode.expiresAt <= now) {
+            sigNode.expired = true;
+            addLog(`📡 특별 신호 [${sigNode.name}]의 신호가 종료되었습니다. (해당 위치에서 파밍 불가)`, 'warn');
             needRender = true;
           }
         }
@@ -2113,6 +2125,9 @@
       if (info.def) {
         const d = Math.round(info.def * qMult);
         badges.push(`<span class="px-2 py-0.5 rounded bg-sky-950 border border-sky-500/40 text-sky-300 font-mono-num text-[10px] font-bold">🛡️ 방어력 +${d}</span>`);
+      }
+      if (isArmorCategory(info.category) && ['RARE', 'RELIC'].includes(info.rarity)) {
+        badges.push(`<span class="px-2 py-0.5 rounded bg-lime-950 border border-lime-500/40 text-lime-300 font-mono-num text-[10px] font-bold">☢️ 방사능 보호 +1</span>`);
       }
       if (info.bagSlots) {
         badges.push(`<span class="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300 font-mono-num text-[10px] font-bold">🎒 수납 +${info.bagSlots}칸</span>`);
@@ -3660,6 +3675,33 @@
             </div>
           </div>
         `;
+      } else if (state.citySubTab === 'INN') {
+        const innCost = 120;
+        const canRest = state.credits >= innCost;
+        bodyHtml = `
+          <div class="bg-slate-950 border border-emerald-500/40 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="text-2xl">🏨</span>
+                <div>
+                  <h3 class="text-sm font-black text-emerald-300">제9격리도시 휴식 여관</h3>
+                  <p class="text-[10px] text-slate-400 mt-0.5">따뜻한 침상에서 휴식을 취해 체력과 기력을 50씩 회복합니다.</p>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-yellow-950 border border-yellow-500/40 text-yellow-300 font-mono-num text-[10px] font-bold">보유 💳 ${state.credits}</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-center font-mono-num text-[10px]">
+              <div><span class="text-slate-400">이용 요금</span><br><span class="text-yellow-300 font-black">💳 ${innCost}</span></div>
+              <div><span class="text-slate-400">체력 회복</span><br><span class="text-rose-400 font-black">+50 HP</span></div>
+              <div><span class="text-slate-400">기력 회복</span><br><span class="text-amber-400 font-black">+50 EN</span></div>
+            </div>
+
+            <button onclick="restAtCityInn()" ${!canRest ? 'disabled' : ''} class="w-full py-3 rounded-xl text-xs ${
+              canRest ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed font-bold'
+            }">${canRest ? `🛏️ 여관 휴식하기 (💳 ${innCost} · HP +50 / EN +50)` : `크레딧 부족 (필요: 💳 ${innCost})`}</button>
+          </div>
+        `;
       } else if (state.citySubTab === 'EXCHANGE') {
         bodyHtml = `
           <div class="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center space-y-2">
@@ -3697,16 +3739,34 @@
             <h2 class="text-sm font-black text-slate-100">제9격리도시 중앙 광장</h2>
           </div>
 
-          <div class="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
-            <button onclick="state.citySubTab='MILLA'; renderAll()" class="py-1.5 rounded-lg text-[11px] font-black ${state.citySubTab === 'MILLA' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'}">🏪 상인 밀라</button>
-            <button onclick="state.citySubTab='EXCHANGE'; renderAll()" class="py-1.5 rounded-lg text-[11px] font-bold ${state.citySubTab === 'EXCHANGE' ? 'bg-slate-800 text-amber-300' : 'text-slate-500'}">🔒 거래소</button>
-            <button onclick="state.citySubTab='GROUP'; renderAll()" class="py-1.5 rounded-lg text-[11px] font-bold ${state.citySubTab === 'GROUP' ? 'bg-slate-800 text-amber-300' : 'text-slate-500'}">🔒 그룹</button>
-            <button onclick="state.citySubTab='NOTICE'; renderAll()" class="py-1.5 rounded-lg text-[11px] font-bold ${state.citySubTab === 'NOTICE' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400'}">📡 공지</button>
+          <div class="grid grid-cols-5 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+            <button onclick="state.citySubTab='MILLA'; renderAll()" class="py-1.5 rounded-lg text-[10px] font-black ${state.citySubTab === 'MILLA' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'}">🏪 상인 밀라</button>
+            <button onclick="state.citySubTab='INN'; renderAll()" class="py-1.5 rounded-lg text-[10px] font-black ${state.citySubTab === 'INN' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'}">🏨 여관</button>
+            <button onclick="state.citySubTab='EXCHANGE'; renderAll()" class="py-1.5 rounded-lg text-[10px] font-bold ${state.citySubTab === 'EXCHANGE' ? 'bg-slate-800 text-amber-300' : 'text-slate-500'}">🔒 거래소</button>
+            <button onclick="state.citySubTab='GROUP'; renderAll()" class="py-1.5 rounded-lg text-[10px] font-bold ${state.citySubTab === 'GROUP' ? 'bg-slate-800 text-amber-300' : 'text-slate-500'}">🔒 그룹</button>
+            <button onclick="state.citySubTab='NOTICE'; renderAll()" class="py-1.5 rounded-lg text-[10px] font-bold ${state.citySubTab === 'NOTICE' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400'}">📡 공지</button>
           </div>
 
           ${bodyHtml}
         </div>
       `;
+    }
+
+    function restAtCityInn() {
+      if (!state) return;
+      const innCost = 120;
+      if (state.credits < innCost) {
+        addLog(`여관 이용을 위한 크레딧이 부족합니다. (필요: ${innCost})`, 'warn');
+        return;
+      }
+      const maxHp = getMaxHp();
+      state.credits -= innCost;
+      state.hp = Math.min(maxHp, state.hp + 50);
+      state.energy = Math.min(100, state.energy + 50);
+      if (state.energy >= 100) state.lastEnergyRegenAt = Date.now();
+      addLog(`🏨 여관에서 휴식하여 체력 +50, 기력 +50 회복했습니다! (비용: ${innCost} 크레딧)`, 'success');
+      flushSaveNow();
+      renderAll();
     }
 
     function calcItemSellPrice(inst) {
@@ -4209,18 +4269,24 @@
           icon = '🏭';
         }
 
+        const isExpiredSignal = Boolean(n.type === 'SIGNAL' && (n.expired || (n.expiresAt && n.expiresAt <= Date.now())));
         let countdownTag = '';
         if (n.type === 'SIGNAL' && n.expiresAt) {
-          const leftSec = Math.max(0, Math.floor((n.expiresAt - Date.now()) / 1000));
-          const mm = String(Math.floor(leftSec / 60)).padStart(2, '0');
-          const ss = String(leftSec % 60).padStart(2, '0');
-          countdownTag = `<span id="signal-countdown-badge" class="px-1.5 py-0.2 rounded bg-rose-600 text-white font-mono-num text-[10px] font-black ml-1">${mm}:${ss}</span>`;
+          if (isExpiredSignal) {
+            pinBg = 'bg-slate-900 border-slate-600 text-slate-400 opacity-75';
+            countdownTag = `<span class="px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 font-mono-num text-[9px] font-bold ml-1">신호종료</span>`;
+          } else {
+            const leftSec = Math.max(0, Math.floor((n.expiresAt - Date.now()) / 1000));
+            const mm = String(Math.floor(leftSec / 60)).padStart(2, '0');
+            const ss = String(leftSec % 60).padStart(2, '0');
+            countdownTag = `<span id="signal-countdown-badge" class="px-1.5 py-0.2 rounded bg-rose-600 text-white font-mono-num text-[10px] font-black ml-1">${mm}:${ss}</span>`;
+          }
         }
 
         return `
           <div onclick="selectMapNode('${n.id}')" style="left: ${n.x}px; top: ${n.y}px; transform: translate(-50%, -50%);"
                class="absolute cursor-pointer select-none group z-10">
-            ${(isSelected || n.type === 'SIGNAL') ? `<div class="w-16 h-16 rounded-full border-2 ${n.type === 'SIGNAL' ? 'border-rose-400' : 'border-amber-400'} absolute left-1/2 top-1/2 animate-radar pointer-events-none"></div>` : ''}
+            ${(isSelected || (n.type === 'SIGNAL' && !isExpiredSignal)) ? `<div class="w-16 h-16 rounded-full border-2 ${n.type === 'SIGNAL' ? 'border-rose-400' : 'border-amber-400'} absolute left-1/2 top-1/2 animate-radar pointer-events-none"></div>` : ''}
             <div class="flex flex-col items-center">
               <div class="w-12 h-12 rounded-2xl border-2 ${pinBg} ${isSelected ? 'ring-4 ring-amber-400/50 scale-110' : ''} flex items-center justify-center text-xl shadow-xl transition">
                 ${icon}
@@ -4263,15 +4329,21 @@
         const needKey = selNode.requiresKeycard && !state.bunkerUnlocked && !isHere;
         const canAffordEn = isHere || state.energy >= metrics.energyCost;
 
+        const isSelExpiredSignal = Boolean(selNode.type === 'SIGNAL' && (selNode.expired || (selNode.expiresAt && selNode.expiresAt <= Date.now())));
+
         let actionBtnHtml = '';
         if (isHere) {
           if (selNode.id === 'CITY_HUB') {
             actionBtnHtml = `<button onclick="switchMainTab('HIDEOUT')" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">🏠 은신처로 들어가기</button>`;
           } else if (selNode.type === 'WATCHTOWER') {
             actionBtnHtml = `<button onclick="openWatchtowerRepairModal()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">${state.watchtowerRepair?.repaired ? '✅ 감시탑 복구 완료됨' : '🗼 감시탑 복구 진행'}</button>`;
+          } else if (isSelExpiredSignal) {
+            actionBtnHtml = `<button disabled class="w-full py-2.5 rounded-xl bg-slate-800 text-slate-500 font-black text-xs cursor-not-allowed">📡 신호가 종료되어 파밍할 수 없습니다</button>`;
           } else {
             actionBtnHtml = `<button onclick="enterCurrentLocation()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">🔍 구역 진입 및 수색 시작</button>`;
           }
+        } else if (isSelExpiredSignal) {
+          actionBtnHtml = `<button disabled class="w-full py-2.5 rounded-xl bg-slate-800 text-slate-500 font-black text-xs cursor-not-allowed">📡 신호가 종료되어 파밍할 수 없습니다</button>`;
         } else if (needKey && !hasKeycard) {
           actionBtnHtml = `<button disabled class="w-full py-2.5 rounded-xl bg-slate-800 text-rose-400 font-black text-xs cursor-not-allowed">🔒 [벙커 보안 키카드]가 가방에 필요합니다</button>`;
         } else if (!canAffordEn) {
@@ -4434,11 +4506,10 @@
           state.travelProgress = 0;
 
           if (targetId === 'CITY_HUB') {
-            state.radiation = 0;
             state.bunkerUnlocked = false;
             state.activeNavTab = 'HIDEOUT';
             state.farmingSubView = 'MAP';
-            addLog('🏙️ 제9격리도시에 무사히 귀환했습니다! 방사능은 해독되었으나, 잃은 체력은 샤워 또는 소모품으로 회복해야 합니다.', 'success');
+            addLog('🏙️ 제9격리도시에 무사히 귀환했습니다! 방사능 수치는 유지되니 해독제·샤워장으로 관리하세요.', 'success');
           } else {
             state.selectedNodeId = targetId;
             state.mapInspectOpen = true;
@@ -4580,7 +4651,13 @@
       }
 
       state.energy -= scavengeEnCost;
-      state.radiation = Math.min(100, state.radiation + (zone.radPerTurn || 2));
+      const rawRadGain = zone.radPerTurn || 2;
+      const radProt = calcPlayerRadiationProtection();
+      const actualRadGain = Math.max(0, rawRadGain - radProt);
+      state.radiation = Math.min(100, state.radiation + actualRadGain);
+      if (radProt > 0) {
+        addLog(`🛡️ 방어구 방사능 보호(${radProt} 감소) 적용: 오염 +${actualRadGain}% (기본 +${rawRadGain}%)`, 'info');
+      }
       if (state.radiation >= 100 && Math.random() < 0.01) {
         handlePlayerCollapse('방사능 100% 치명 디버프(1% 즉사 판정)로 즉시 쓰러졌습니다!');
         return;
@@ -5250,6 +5327,15 @@
         addLog(`💨 [${enemy.name}]에게서 쓸만한 전리품을 찾지 못했습니다. (드랍 확률 ${Math.round(dropChance * 100)}%)`, 'info');
       }
 
+      const curZone = getAllWorldNodes()[state.location];
+      if (curZone && (curZone.danger || 0) >= 3 && Math.random() < 0.10) {
+        const kcRes = addLootToBagWithLog('벙커 보안 키카드', 1);
+        const kcQty = Math.max(0, kcRes?.added || 0);
+        if (kcQty > 0) {
+          rewardsList.push({ name: '벙커 보안 키카드', qty: kcQty });
+        }
+      }
+
       const baseCredits = enemy.id === 'wandering_infected'
         ? 7
         : Math.max(5, Math.round((enemy.exp || 15) * (7 / 15)));
@@ -5785,8 +5871,19 @@
 
     const PATCH_NOTES = [
       {
-        version: '1.8 패치',
+        version: '1.9 패치',
         tag: 'LATEST',
+        changes: [
+          '특별 신호 만료 처리: 신호 종료 후에도 해당 위치에 남아 있으며 파밍만 불가하도록 수정',
+          '도시 귀환 방사능 초기화 제거: 제9격리도시 귀환 시 방사능 수치 자동 초기화 삭제',
+          '도시 여관 추가: 상인 밀라 탭 바로 옆에 여관 탭 추가 (120 크레딧 소모 시 체력 +50, 기력 +50 회복)',
+          '전설 등급 명칭 통일 & 방사능 보호: 유물 등급 명칭을 전설로 변경하고, 희귀 이상 방어구 부위당 방사능 보호 +1 적용',
+          '벙커 보안 키카드 드랍 및 매입가 조정: 3레벨 이상 파밍지 몬스터 처치 시 10% 확률 드랍, 매입가 250 크레딧으로 변경(상점 구매 불가)'
+        ]
+      },
+      {
+        version: '1.8 패치',
+        tag: 'PREVIOUS',
         changes: [
           '은신처 수리키트 사용 지원: 창고·배낭에서 수리키트 클릭 시 수리 가능한 보유 장비 목록 팝업으로 수리 적용',
           '몬스터 처치 크레딧 지급: 처치 시 소량 크레딧 지급 (방황하는 감염자 기준 7 크레딧)',
@@ -5809,7 +5906,7 @@
         tag: 'PREVIOUS',
         changes: [
           '실험체 저거너트(BOSS) 출현 제한: 제4 군사벙커에서만 등장하도록 수정 및 비선공 조우 시 도주 불가 적용',
-          '레벨업 특성 희귀도 등장 확률 조정: 일반 70%, 고급 15%, 희귀 10%, 유물 5%로 개편',
+          '레벨업 특성 희귀도 등장 확률 조정: 일반 70%, 고급 15%, 희귀 10%, 전설 5%로 개편',
           '몬스터 처치 전리품 드랍률 상향: 기본 드랍 확률 60%로 증가',
           '기초 자재 파밍 개선: 소나무 통나무·식물 섬유·광석 등 기본 재료 드랍률 증가 및 드랍 시 최소 2스택 지급'
         ]
@@ -5839,7 +5936,7 @@
           '몬스터 벨런싱',
           '방어구 세분화: 기존 단일 방어구를 머리 방어구·가슴 방어구·다리 방어구 3부위로 분리 (기존 등급 체계 유지 및 부위별 방어력 합산 적용)',
           '파밍지 보급 상자 내 생수 드랍 확률 소폭 상향',
-          '행운 특성 개편: 일반 등급 전리품의 드랍 확률을 차감하여 해당 특성 등급(고급/희귀/유물)의 드랍 확률로 전환하도록 변경',
+          '행운 특성 개편: 일반 등급 전리품의 드랍 확률을 차감하여 해당 특성 등급(고급/희귀/전설)의 드랍 확률로 전환하도록 변경',
           '제작식 해금 레벨 대폭 상향: 1레벨, 5레벨, 10레벨, 15레벨 등 5레벨 단위로 순차 해금되도록 조정'
         ]
       },
@@ -5851,7 +5948,7 @@
           '샤워장 기능 추가: 생수 4개 소모 시 방사능 0% 완전 제거, 체력 +50 및 기력 +30 회복',
           '도시 귀환 시 체력 풀 회복 제거 (소모품 또는 샤워장으로만 체력 회복 가능)',
           '초반 지급 물품 중 생수 수량을 10개로 상향',
-          '신규 특성 [행운] 추가 (특성 등급별 전리품 드랍 확률 +1%, 유물 등급 +0.1% 증가)',
+          '신규 특성 [행운] 추가 (특성 등급별 전리품 드랍 확률 +1%, 전설 등급 +0.1% 증가)',
           '안전 창고에서 무기 슬롯 및 이동 팝업에 공격력 수치 표시 추가',
           '안전 창고·가방 간 스택 아이템 이동 시 드래그 슬라이더로 원하는 수량을 지정해 이동 가능하도록 개선'
         ]
