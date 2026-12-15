@@ -129,7 +129,7 @@
     <!-- 0. 타이틀 로비 화면 오버레이 -->
     <div id="lobby-screen" class="absolute inset-0 bg-slate-950 z-[90] flex flex-col justify-between p-5 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.14),transparent_55%)]">
       <div class="flex items-center justify-between text-[10px] font-mono-num text-slate-400">
-        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 2.1 // LOCAL-SAVE</span>
+        <span class="px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-bold">VER 2.2 // LOCAL-SAVE</span>
         <button onclick="openPatchNoteModal()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 font-sans font-black text-[10px] transition">
           📋 패치노트
         </button>
@@ -510,6 +510,10 @@
       '에너지 드링크': { icon: '⚡', rarity: 'UNCOMMON', category: 'CONSUMABLE', sellPrice: 20, healHp: 0, healEn: 45, healRad: 0, desc: '고카페인 전술 각성 음료. 기력을 45 즉시 회복합니다.' },
       '구급상자':     { icon: '🧰', rarity: 'UNCOMMON', category: 'CONSUMABLE', sellPrice: 24, healHp: 55, healEn: 5, healRad: 0, desc: '외상 치료제와 진통제가 담긴 구급상자. 체력을 55 회복합니다.' },
       '방사능 해독제': { icon: '🧪', rarity: 'RARE', category: 'CONSUMABLE', sellPrice: 30, healHp: 10, healEn: 10, healRad: -45, desc: '체내 방사성 동위원소를 배출하는 특수 혈청. 오염도를 45% 제거합니다.' },
+      '방사능 주사기': { icon: '💉', rarity: 'RARE', category: 'CONSUMABLE', sellPrice: 35, healHp: 15, healEn: 10, healRad: -50, desc: '폐병원에서 추출한 고농축 항방사능 주사제. 체력 15, 기력 10을 회복하고 오염도를 50% 제거합니다.' },
+      '엘릭서':       { icon: '🏺', rarity: 'RELIC', category: 'CONSUMABLE', sellPrice: 280, fullRestore: true, desc: '최상급 생명 정화 영약. 사용 시 모든 체력과 기력을 100% 회복하고 방사능 오염 수치를 0%로 초기화합니다.' },
+      '제세동기':     { icon: '💓', rarity: 'RELIC', category: 'DEFIBRILLATOR', sellPrice: 450, desc: '휴대용 자동 심장충격기. 휴대 배낭에 보유한 상태로 사망할 경우 자동으로 부활시키며 1회 작동 후 소멸합니다.' },
+      '랜덤 전설 아이템 상자': { icon: '🎁', rarity: 'RELIC', category: 'RELIC_BOX', sellPrice: 320, desc: '봉인된 특수 전설 보급함. 개봉 시 티타늄 합금, SCAR-L, 케블라 파워 헬멧/흉갑/각반 중 1종을 20% 동일 확률로 획득합니다.' },
 
       // [등급별 수리 키트]
       '간이 수리 키트':      { icon: '🔧', rarity: 'COMMON', category: 'REPAIR_KIT', sellPrice: 18, repairAmount: 10, maxUses: 1, desc: '[일반] 등급 수리 도구 (최대 1회 사용). 장비 등급과 무관하게 내구도를 10 복구합니다.' },
@@ -571,63 +575,65 @@
     // 3. 제작 레시피 데이터베이스 (은신처 + 현장 제작 공용)
     // ==========================================
     const RECIPES = [
-      // 재료 가공 (5레벨 단위 해금)
+      // 재료 가공 (5레벨 단위 해금, 전설 40레벨)
       { id: 'r_plank', unlockLv: 1, cat: 'MATERIAL', result: '소나무 판자', count: 2, materials: { '소나무 통나무': 2 } },
       { id: 'r_cloth', unlockLv: 1, cat: 'MATERIAL', result: '두꺼운 천', count: 1, materials: { '식물 섬유': 3 } },
       { id: 'r_ingot', unlockLv: 5, cat: 'MATERIAL', result: '철 주괴', count: 1, materials: { '철광석': 2, '고철': 1 } },
       { id: 'r_steel', unlockLv: 15, cat: 'MATERIAL', result: '강철판', count: 1, materials: { '철 주괴': 3, '고철': 2 } },
       { id: 'r_pcb', unlockLv: 20, cat: 'MATERIAL', result: '전자회로 기판', count: 1, materials: { '구리 배선': 2, '고무 부품': 2 } },
-      { id: 'r_titanium', unlockLv: 30, cat: 'MATERIAL', result: '티타늄 합금', count: 1, materials: { '강철판': 2, '전자회로 기판': 1 } },
+      { id: 'r_titanium', unlockLv: 40, cat: 'MATERIAL', result: '티타늄 합금', count: 1, materials: { '강철판': 2, '전자회로 기판': 1 } },
 
-      // 회복 & 탄약 (5레벨 단위 해금)
+      // 회복 · 특수 소모품 · 탄약
       { id: 'r_bandage', unlockLv: 1, cat: 'CONSUMABLE', result: '붕대', count: 2, materials: { '두꺼운 천': 2 } },
       { id: 'r_stew', unlockLv: 5, cat: 'CONSUMABLE', result: '당근 스튜', count: 1, materials: { '식물 섬유': 2, '생수': 1 } },
       { id: 'r_medkit', unlockLv: 10, cat: 'CONSUMABLE', result: '구급상자', count: 1, materials: { '붕대': 2, '생수': 1, '두꺼운 천': 1 } },
       { id: 'r_radaway', unlockLv: 15, cat: 'CONSUMABLE', result: '방사능 해독제', count: 1, materials: { '생수': 2, '식물 섬유': 3, '고무 부품': 1 } },
+      { id: 'r_elixir', unlockLv: 30, cat: 'CONSUMABLE', result: '엘릭서', count: 1, materials: { '구급상자': 3, '방사능 해독제': 2, '생수': 1 } },
+      { id: 'r_defib', unlockLv: 40, cat: 'CONSUMABLE', result: '제세동기', count: 1, materials: { '엘릭서': 2, '강철판': 2, '전자회로 기판': 1 } },
       { id: 'r_ammo_9', unlockLv: 5, cat: 'AMMO', result: '9mm 실탄', count: 15, materials: { '고철': 2, '철 주괴': 1 } },
       { id: 'r_ammo_12', unlockLv: 10, cat: 'AMMO', result: '12게이지 산탄', count: 10, materials: { '고철': 2, '구리 배선': 1 } },
       { id: 'r_ammo_556', unlockLv: 20, cat: 'AMMO', result: '5.56mm NATO탄', count: 15, materials: { '철 주괴': 2, '고무 부품': 1 } },
       { id: 'r_ammo_762', unlockLv: 25, cat: 'AMMO', result: '7.62mm 철갑탄', count: 12, materials: { '강철판': 1, '철 주괴': 1 } },
 
-      // 수리 키트 (5레벨 단위 해금)
+      // 수리 키트 (전설 40레벨)
       { id: 'r_rep_common', unlockLv: 1, cat: 'REPAIR_KIT', result: '간이 수리 키트', count: 1, materials: { '고철': 3, '소나무 판자': 1 } },
       { id: 'r_rep_uncommon', unlockLv: 10, cat: 'REPAIR_KIT', result: '표준 공구 수리 키트', count: 1, materials: { '철 주괴': 2, '고무 부품': 1, '고철': 2 } },
       { id: 'r_rep_rare', unlockLv: 20, cat: 'REPAIR_KIT', result: '군용 정밀 수리 키트', count: 1, materials: { '강철판': 1, '전자회로 기판': 1, '고무 부품': 1 } },
-      { id: 'r_rep_relic', unlockLv: 30, cat: 'REPAIR_KIT', result: '나노 합금 복원 키트', count: 1, materials: { '티타늄 합금': 1, '전자회로 기판': 2 } },
+      { id: 'r_rep_relic', unlockLv: 40, cat: 'REPAIR_KIT', result: '나노 합금 복원 키트', count: 1, materials: { '티타늄 합금': 1, '전자회로 기판': 2 } },
 
-      // 무기 (5레벨 단위 해금)
+      // 무기 (전설 무기 45레벨 해금)
       { id: 'r_spear', unlockLv: 1, cat: 'WEAPON', result: '나무 창', count: 1, materials: { '소나무 통나무': 3 } },
       { id: 'r_crowbar', unlockLv: 5, cat: 'WEAPON', result: '쇠지렛대', count: 1, materials: { '철 주괴': 2, '두꺼운 천': 1 } },
       { id: 'r_machete', unlockLv: 10, cat: 'WEAPON', result: '마체테', count: 1, materials: { '철 주괴': 3, '소나무 판자': 2, '두꺼운 천': 2 } },
       { id: 'r_sawmace', unlockLv: 20, cat: 'WEAPON', result: '톱날 철퇴', count: 1, materials: { '강철판': 2, '철 주괴': 3, '고무 부품': 2 } },
-      { id: 'r_katana', unlockLv: 30, cat: 'WEAPON', result: '카타나', count: 1, materials: { '티타늄 합금': 2, '강철판': 2, '두꺼운 천': 3 } },
+      { id: 'r_katana', unlockLv: 45, cat: 'WEAPON', result: '카타나', count: 1, materials: { '티타늄 합금': 2, '강철판': 2, '두꺼운 천': 3 } },
       { id: 'r_pipegun', unlockLv: 5, cat: 'WEAPON', result: '사제 파이프 권총', count: 1, materials: { '고철': 4, '소나무 판자': 2, '고무 부품': 1 } },
       { id: 'r_glock', unlockLv: 10, cat: 'WEAPON', result: '글록 17', count: 1, materials: { '철 주괴': 4, '고무 부품': 2, '구리 배선': 1 } },
       { id: 'r_shotgun', unlockLv: 15, cat: 'WEAPON', result: '전술 산탄총', count: 1, materials: { '철 주괴': 5, '소나무 판자': 3, '고무 부품': 2 } },
       { id: 'r_m16', unlockLv: 20, cat: 'WEAPON', result: 'M16 돌격소총', count: 1, materials: { '강철판': 3, '전자회로 기판': 1, '고무 부품': 2 } },
       { id: 'r_ak47', unlockLv: 25, cat: 'WEAPON', result: 'AK-47', count: 1, materials: { '강철판': 3, '철 주괴': 4, '소나무 판자': 2 } },
-      { id: 'r_scar', unlockLv: 35, cat: 'WEAPON', result: 'SCAR-L', count: 1, materials: { '티타늄 합금': 2, '강철판': 3, '전자회로 기판': 2 } },
+      { id: 'r_scar', unlockLv: 45, cat: 'WEAPON', result: 'SCAR-L', count: 1, materials: { '티타늄 합금': 2, '강철판': 3, '전자회로 기판': 2 } },
 
-      // 머리 방어구 (5레벨 단위 해금)
+      // 머리 방어구 (전설 40레벨)
       { id: 'r_head_rags', unlockLv: 1, cat: 'ARMOR', result: '누더기 두건', count: 1, materials: { '두꺼운 천': 2, '식물 섬유': 2 } },
       { id: 'r_head_leather', unlockLv: 10, cat: 'ARMOR', result: '강화 가죽 헬멧', count: 1, materials: { '두꺼운 천': 3, '철 주괴': 1, '고무 부품': 1 } },
       { id: 'r_head_tac', unlockLv: 15, cat: 'ARMOR', result: '전술 방탄 헬멧', count: 1, materials: { '강철판': 1, '두꺼운 천': 3, '고무 부품': 1 } },
       { id: 'r_head_swat', unlockLv: 25, cat: 'ARMOR', result: 'SWAT 진압 헬멧', count: 1, materials: { '강철판': 2, '전자회로 기판': 1, '고무 부품': 2 } },
-      { id: 'r_head_power', unlockLv: 35, cat: 'ARMOR', result: '케블라 파워 헬멧', count: 1, materials: { '티타늄 합금': 2, '강철판': 2, '전자회로 기판': 1 } },
+      { id: 'r_head_power', unlockLv: 40, cat: 'ARMOR', result: '케블라 파워 헬멧', count: 1, materials: { '티타늄 합금': 2, '강철판': 2, '전자회로 기판': 1 } },
 
-      // 가슴 방어구 (5레벨 단위 해금)
+      // 가슴 방어구 (전설 40레벨)
       { id: 'r_chest_rags', unlockLv: 1, cat: 'ARMOR', result: '누더기 셔츠', count: 1, materials: { '두꺼운 천': 3, '식물 섬유': 2 } },
       { id: 'r_chest_leather', unlockLv: 10, cat: 'ARMOR', result: '강화 가죽 재킷', count: 1, materials: { '두꺼운 천': 4, '철 주괴': 2, '고무 부품': 1 } },
       { id: 'r_chest_tac', unlockLv: 15, cat: 'ARMOR', result: '전술 방탄복', count: 1, materials: { '강철판': 2, '두꺼운 천': 5, '고무 부품': 2 } },
       { id: 'r_chest_swat', unlockLv: 25, cat: 'ARMOR', result: 'SWAT 진압 상의', count: 1, materials: { '강철판': 4, '전자회로 기판': 1, '고무 부품': 3 } },
-      { id: 'r_chest_power', unlockLv: 35, cat: 'ARMOR', result: '케블라 파워 흉갑', count: 1, materials: { '티타늄 합금': 3, '강철판': 3, '전자회로 기판': 2 } },
+      { id: 'r_chest_power', unlockLv: 40, cat: 'ARMOR', result: '케블라 파워 흉갑', count: 1, materials: { '티타늄 합금': 3, '강철판': 3, '전자회로 기판': 2 } },
 
-      // 다리 방어구 (5레벨 단위 해금)
+      // 다리 방어구 (전설 40레벨)
       { id: 'r_legs_rags', unlockLv: 1, cat: 'ARMOR', result: '누더기 바지', count: 1, materials: { '두꺼운 천': 2, '식물 섬유': 2 } },
       { id: 'r_legs_leather', unlockLv: 10, cat: 'ARMOR', result: '강화 가죽 각반', count: 1, materials: { '두꺼운 천': 3, '철 주괴': 1, '고무 부품': 1 } },
       { id: 'r_legs_tac', unlockLv: 15, cat: 'ARMOR', result: '전술 방탄 각반', count: 1, materials: { '강철판': 1, '두꺼운 천': 4, '고무 부품': 1 } },
       { id: 'r_legs_swat', unlockLv: 25, cat: 'ARMOR', result: 'SWAT 진압 각반', count: 1, materials: { '강철판': 3, '전자회로 기판': 1, '고무 부품': 2 } },
-      { id: 'r_legs_power', unlockLv: 35, cat: 'ARMOR', result: '케블라 파워 각반', count: 1, materials: { '티타늄 합금': 2, '강철판': 2, '전자회로 기판': 1 } },
+      { id: 'r_legs_power', unlockLv: 40, cat: 'ARMOR', result: '케블라 파워 각반', count: 1, materials: { '티타늄 합금': 2, '강철판': 2, '전자회로 기판': 1 } },
 
       // 배낭 (5레벨 단위 해금)
       { id: 'r_bag_c', unlockLv: 5, cat: 'BACKPACK', result: '낡은 천 배낭', count: 1, materials: { '두꺼운 천': 3, '식물 섬유': 3 } },
@@ -764,6 +770,43 @@
           <rect x="48" y="18" width="24" height="5" fill="#facc15"/>
           <circle cx="36" cy="44" r="7" fill="#b45309"/>
           <circle cx="84" cy="44" r="7" fill="#b45309"/>
+        </svg>`,
+      patient_infected: `
+        <svg viewBox="0 0 120 84" class="w-28 h-20">
+          <ellipse cx="60" cy="76" rx="26" ry="5" fill="#000" opacity="0.5"/>
+          <path d="M43 74 L47 45 L73 45 L77 74 Z" fill="#bae6fd" stroke="#38bdf8" stroke-width="1.5"/>
+          <path d="M41 48 L32 63 M79 48 L88 61" stroke="#7dd3fc" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="60" cy="27" r="14" fill="#84cc16"/>
+          <circle cx="55" cy="25" r="2.5" fill="#fef08a"/>
+          <circle cx="65" cy="26" r="2" fill="#fef08a"/>
+          <path d="M54 34 Q60 39 66 34" stroke="#65a30d" stroke-width="3" fill="none"/>
+        </svg>`,
+      infected_nurse: `
+        <svg viewBox="0 0 120 84" class="w-28 h-20">
+          <ellipse cx="60" cy="76" rx="28" ry="5" fill="#000" opacity="0.55"/>
+          <path d="M40 74 L46 38 L74 38 L80 74 Z" fill="#f8fafc"/>
+          <rect x="52" y="11" width="16" height="8" rx="2" fill="#f8fafc" stroke="#e11d48" stroke-width="1.5"/>
+          <path d="M60 13 V17 M58 15 H62" stroke="#e11d48" stroke-width="1.5"/>
+          <circle cx="60" cy="27" r="11" fill="#a3e635"/>
+          <path d="M76 52 L98 42" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+          <line x1="98" y1="42" x2="108" y2="38" stroke="#e2e8f0" stroke-width="2"/>
+        </svg>`,
+      bloody_doctor: `
+        <svg viewBox="0 0 120 84" class="w-28 h-20">
+          <ellipse cx="60" cy="76" rx="30" ry="5" fill="#000" opacity="0.6"/>
+          <path d="M38 74 L44 38 L76 38 L82 74 Z" fill="#e2e8f0"/>
+          <path d="M46 46 L54 62 M70 50 L62 68" stroke="#be123c" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="60" cy="25" r="12" fill="#94a3b8"/>
+          <rect x="51" y="22" width="18" height="4" rx="1" fill="#22d3ee"/>
+        </svg>`,
+      hospital_director_boss: `
+        <svg viewBox="0 0 120 84" class="w-32 h-22">
+          <ellipse cx="60" cy="77" rx="40" ry="6" fill="#000" opacity="0.7"/>
+          <path d="M28 75 L36 30 L84 30 L92 75 Z" fill="#1e293b" stroke="#f43f5e" stroke-width="2.5"/>
+          <path d="M46 32 L60 54 L74 32" fill="#f8fafc"/>
+          <circle cx="60" cy="19" r="13" fill="#4d7c0f" stroke="#fbbf24" stroke-width="2"/>
+          <circle cx="55" cy="18" r="2.5" fill="#f43f5e"/>
+          <circle cx="65" cy="18" r="2.5" fill="#f43f5e"/>
         </svg>`
     };
 
@@ -850,11 +893,65 @@
         tier: 'ELITE',
         behavior: 'PASSIVE',
         cannotEscape: true,
-        maxHp: 500,
-        atk: [40, 55],
-        exp: 300,
+        maxHp: 750,
+        atk: [48, 66],
+        exp: 360,
         dropRate: 0.60,
         loot: ['티타늄 합금', 'SCAR-L', '케블라 파워 흉갑', '케블라 파워 헬멧', '케블라 파워 각반', '나노 합금 복원 키트']
+      },
+      patient_infected: {
+        id: 'patient_infected',
+        name: '환자복을 입은 감염체',
+        tier: 'NORMAL',
+        behavior: 'PASSIVE',
+        maxHp: 68,
+        atk: [4, 6],
+        exp: 32,
+        dropRate: 0.60,
+        radOnHit: 3,
+        packOptions: [
+          { count: 1, weight: 80, dmgMult: 1.0, dropRate: 0.60 },
+          { count: 2, weight: 15, dmgMult: 1.5, dropRate: 0.65 },
+          { count: 3, weight: 5,  dmgMult: 2.0, dropRate: 0.70 }
+        ],
+        loot: ['붕대', '두꺼운 천', '구급상자', '생수']
+      },
+      infected_nurse: {
+        id: 'infected_nurse',
+        name: '감염된 간호사',
+        tier: 'ELITE',
+        behavior: 'AGGRESSIVE',
+        maxHp: 100,
+        atk: [14, 18],
+        exp: 55,
+        dropRate: 0.60,
+        guaranteedDrops: [{ name: '방사능 주사기', qty: 1 }],
+        loot: ['구급상자', '방사능 해독제', '에너지 드링크']
+      },
+      bloody_doctor: {
+        id: 'bloody_doctor',
+        name: '피투성이 의사',
+        tier: 'ELITE',
+        behavior: 'PASSIVE',
+        maxHp: 260,
+        atk: [15, 15],
+        exp: 95,
+        dropRate: 0.60,
+        guaranteedDrops: [{ name: '구급상자', qty: 2 }],
+        loot: ['방사능 해독제', '전자회로 기판', '에너지 드링크']
+      },
+      hospital_director_boss: {
+        id: 'hospital_director_boss',
+        name: '병원장 (BOSS)',
+        tier: 'ELITE',
+        behavior: 'PASSIVE',
+        cannotEscape: true,
+        maxHp: 550,
+        atk: [30, 30],
+        exp: 350,
+        dropRate: 0.60,
+        guaranteedDrops: [{ name: '엘릭서', qty: 1 }],
+        loot: ['구급상자', '방사능 해독제', '티타늄 합금']
       }
     };
 
@@ -887,10 +984,21 @@
         name: '소나무 외곽 숲',
         type: 'STATIC',
         danger: 1,
-        x: 340, y: 635,
+        x: 310, y: 610,
         radPerTurn: 2,
-        desc: '도시 남서쪽 성벽 너머 비교적 오염이 덜한 외곽 삼림지대. 목재와 섬유, 기초 고철을 안전하게 파밍하기 좋습니다.',
-        lootPreview: ['소나무 통나무', '식물 섬유', '고철', '생수'],
+        desc: '도시 남서쪽 성벽 너머 비교적 오염이 덜한 외곽 삼림지대. 소나무 통나무와 식물 섬유가 주로 채집됩니다.',
+        lootPreview: ['소나무 통나무', '식물 섬유', '생수', '고철'],
+        enemies: ['wandering_infected', 'rabid_hound', 'rad_mole']
+      },
+      abandoned_mine: {
+        id: 'abandoned_mine',
+        name: '버려진 광산',
+        type: 'STATIC',
+        danger: 1,
+        x: 520, y: 710,
+        radPerTurn: 2,
+        desc: '도시 남쪽 외곽의 옛 노천 채굴장. 철광석과 고철이 풍부하며 가끔 제련된 철 주괴도 발견됩니다.',
+        lootPreview: ['철광석', '고철', '철 주괴', '소나무 통나무'],
         enemies: ['wandering_infected', 'rabid_hound', 'rad_mole']
       },
       highway_reststop: {
@@ -916,12 +1024,26 @@
         lootPreview: ['철 주괴', '강철판', '전자회로 기판', '벙커 보안 키카드', '5.56mm NATO탄'],
         enemies: ['acid_spitter', 'stalker_mutant', 'bunker_guard']
       },
+      abandoned_hospital: {
+        id: 'abandoned_hospital',
+        name: '폐병원 (고위험 의료구역)',
+        type: 'STATIC',
+        danger: 3.5,
+        hasBoss: true,
+        x: 785, y: 145,
+        radPerTurn: 10,
+        requiresWatchtower: true,
+        desc: '격리 사태 당시 폐쇄된 대형 종합병원. 구급상자와 해독제 등 의료 물자가 풍부하지만 방사능 오염이 극심하며 병원장이 배회합니다.',
+        lootPreview: ['구급상자', '방사능 해독제', '방사능 주사기', '에너지 드링크', '엘릭서'],
+        enemies: ['patient_infected', 'infected_nurse', 'bloody_doctor', 'hospital_director_boss']
+      },
       military_bunker: {
         id: 'military_bunker',
         name: '제4 군사벙커 (심층 던전)',
         type: 'DUNGEON',
         danger: 4,
-        x: 990, y: 155,
+        hasBoss: true,
+        x: 990, y: 235,
         radPerTurn: 13,
         requiresWatchtower: true,
         requiresKeycard: true,
@@ -1564,6 +1686,9 @@
         mapNeedsCenter: true,
         bunkerUnlocked: false,
         monsterEncounterCount: 0,
+        hospitalExploreCount: 0,
+        hospitalRadImmune: false,
+        playerBleeding: false,
         deathReliefUsedCount: 0,
         watchtowerRepair: {
           repaired: false,
@@ -2321,7 +2446,11 @@
       const maxBag = getMaxBackpackSlots();
       const wName = state.equippedWeapon ? state.equippedWeapon.name : '맨손';
 
-      document.getElementById('hud-rad-text').textContent = `${state.radiation}%${radDebuff.tier !== 'NONE' ? (radDebuff.tier === 'RAD_100' ? ' (100%+)' : ' (50%+)') : ''}`;
+      const statusFlags = [];
+      if (state.hospitalRadImmune) statusFlags.push('🛡️오염면역');
+      if (state.playerBleeding) statusFlags.push('🩸출혈');
+      const flagSuffix = statusFlags.length ? ` ${statusFlags.join(' ')}` : '';
+      document.getElementById('hud-rad-text').textContent = `${state.radiation}%${radDebuff.tier !== 'NONE' ? (radDebuff.tier === 'RAD_100' ? ' (100%+)' : ' (50%+)') : ''}${flagSuffix}`;
       document.getElementById('hud-rad-bar').style.width = `${Math.max(0, Math.min(100, state.radiation))}%`;
 
       document.getElementById('equip-summary-bar').innerHTML = `
@@ -2511,9 +2640,13 @@
           const hasKit = getAllOwnedRepairKits().some(k => k.usesLeft >= 1);
           subButtons.push(`<button onclick="closeModal('item-detail-modal'); openRepairEquipmentWithKitModal('STORAGE:${indexOrSlot}')" ${!hasKit ? 'disabled' : ''} class="w-full py-2.5 rounded-xl ${hasKit ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed font-bold'} text-xs">🔧 수리</button>`);
         }
+        if (info.category === 'RELIC_BOX') {
+          subButtons.unshift(`<button onclick="openRelicItemBox('STORAGE', ${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">🎁 상자 열기</button>`);
+        }
         subButtons.push(`<button onclick="closeModal('item-detail-modal'); openTransferConfirmModal('STORAGE_TO_BAG', ${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">🎒 가방으로</button>`);
+        subButtons.push(`<button onclick="closeModal('item-detail-modal'); openDiscardItemModal('STORAGE', ${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-rose-900/90 hover:bg-rose-800 border border-rose-500/50 text-rose-200 font-black text-xs">🗑️ 버리기</button>`);
 
-        actionsHtml += `<div class="grid grid-cols-${subButtons.length} gap-2">${subButtons.join('')}</div>`;
+        actionsHtml += `<div class="grid grid-cols-${subButtons.length} gap-1.5">${subButtons.join('')}</div>`;
 
         if (info.category === 'REPAIR_KIT') {
           const targets = [];
@@ -2578,11 +2711,15 @@
           const hasKit = getAllOwnedRepairKits().some(k => k.usesLeft >= 1);
           subButtons.push(`<button onclick="closeModal('item-detail-modal'); openRepairEquipmentWithKitModal('BACKPACK:${indexOrSlot}')" ${!hasKit ? 'disabled' : ''} class="w-full py-2.5 rounded-xl ${hasKit ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed font-bold'} text-xs">🔧 수리</button>`);
         }
+        if (info.category === 'RELIC_BOX') {
+          subButtons.unshift(`<button onclick="openRelicItemBox('BACKPACK', ${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">🎁 상자 열기</button>`);
+        }
         if (state.location === 'CITY_HUB') {
           subButtons.push(`<button onclick="closeModal('item-detail-modal'); openTransferConfirmModal('BAG_TO_STORAGE', ${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">📥 창고로</button>`);
         }
+        subButtons.push(`<button onclick="closeModal('item-detail-modal'); openDiscardItemModal('BACKPACK', ${indexOrSlot})" class="w-full py-2.5 rounded-xl bg-rose-900/90 hover:bg-rose-800 border border-rose-500/50 text-rose-200 font-black text-xs">🗑️ 버리기</button>`);
         if (subButtons.length > 0) {
-          actionsHtml += `<div class="grid grid-cols-${subButtons.length} gap-2">${subButtons.join('')}</div>`;
+          actionsHtml += `<div class="grid grid-cols-${subButtons.length} gap-1.5">${subButtons.join('')}</div>`;
         }
 
         if (info.category === 'REPAIR_KIT') {
@@ -2759,16 +2896,157 @@
       if (!info || info.category !== 'CONSUMABLE') return false;
 
       const maxHp = getMaxHp();
-      if (info.healHp) state.hp = Math.min(maxHp, state.hp + info.healHp);
-      if (info.healEn) {
-        state.energy = Math.min(120, state.energy + info.healEn);
-        if (state.energy >= 100) state.lastEnergyRegenAt = Date.now();
+      if (info.fullRestore) {
+        state.hp = maxHp;
+        state.energy = 120;
+        state.lastEnergyRegenAt = Date.now();
+        state.radiation = 0;
+      } else {
+        if (info.healHp) state.hp = Math.min(maxHp, state.hp + info.healHp);
+        if (info.healEn) {
+          state.energy = Math.min(120, state.energy + info.healEn);
+          if (state.energy >= 120) state.lastEnergyRegenAt = Date.now();
+        }
+        if (info.healRad) state.radiation = Math.max(0, Math.min(100, state.radiation + info.healRad));
       }
-      if (info.healRad) state.radiation = Math.max(0, Math.min(100, state.radiation + info.healRad));
 
-      consumeItemFromContainer(container, inst.name, 1);
-      addLog(`💊 [${inst.name}]을(를) 사용했습니다.`, 'success');
+      let bleedMsg = '';
+      if ((inst.name === '붕대' || inst.name === '구급상자') && state.playerBleeding) {
+        state.playerBleeding = false;
+        bleedMsg = ' (출혈 상태가 지혈되었습니다!)';
+      }
+
+      const usedName = inst.name;
+      consumeItemFromContainer(container, usedName, 1);
+      addLog(`💊 [${usedName}]을(를) 사용했습니다.${bleedMsg}`, 'success');
       return true;
+    }
+
+    function openDiscardItemModal(source, idx) {
+      const container = source === 'STORAGE' ? state.storage : state.backpack;
+      const inst = container[idx];
+      if (!inst) return;
+      const info = ITEM_DB[inst.name] || { icon: '📦', rarity: 'COMMON', desc: '' };
+      const rMeta = RARITY_META[info.rarity];
+      const count = inst.count || 1;
+      const locLabel = source === 'STORAGE' ? '안전 창고' : '휴대 배낭';
+
+      const doDiscard = (dropCount) => {
+        if (typeof inst.durability === 'number' || typeof inst.usesLeft === 'number' || dropCount >= count) {
+          container.splice(idx, 1);
+        } else {
+          inst.count = count - dropCount;
+        }
+        addLog(`🗑️ ${locLabel}에서 [${inst.name}] x${dropCount}을(를) 버렸습니다.`, 'warn');
+        closeModal('confirm-modal');
+        if (!document.getElementById('quick-bag-modal').classList.contains('hidden')) renderQuickBagModalBody();
+        renderAll();
+      };
+
+      if (count > 1) {
+        openConfirmModal(
+          `🗑️ 아이템 버리기 (${locLabel})`,
+          `<div class="space-y-3">
+            <div class="p-3 rounded-xl border ${rMeta.border} ${rMeta.cardBg}">
+              <div class="text-sm font-black ${rMeta.text}">${info.icon} ${inst.name} (보유 ${count}개)</div>
+              <p class="text-[11px] text-rose-300 mt-1">버린 아이템은 복구할 수 없습니다.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400 font-bold">버릴 수량</span>
+                <span class="font-mono-num text-sm font-black text-rose-400"><span id="discard-slider-val">1</span> / ${count}개</span>
+              </div>
+              <input id="discard-qty-slider" type="range" min="1" max="${count}" value="1"
+                     oninput="document.getElementById('discard-slider-val').textContent = this.value"
+                     class="w-full accent-rose-500 cursor-pointer" />
+            </div>
+          </div>`,
+          [
+            {
+              label: '선택 수량 버리기',
+              style: 'bg-rose-600 hover:bg-rose-500 text-white font-black',
+              onClick: () => {
+                const s = document.getElementById('discard-qty-slider');
+                const v = s ? Math.max(1, Math.min(count, parseInt(s.value, 10) || 1)) : 1;
+                doDiscard(v);
+              }
+            },
+            {
+              label: `전체 (${count}개)`,
+              style: 'bg-rose-800 hover:bg-rose-700 text-white font-black',
+              onClick: () => doDiscard(count)
+            },
+            {
+              label: '취소',
+              style: 'bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold',
+              onClick: () => closeModal('confirm-modal')
+            }
+          ]
+        );
+      } else {
+        openConfirmModal(
+          `🗑️ 아이템 버리기 (${locLabel})`,
+          `<div class="p-3 rounded-xl border ${rMeta.border} ${rMeta.cardBg} space-y-1">
+            <div class="text-sm font-black ${rMeta.text}">${info.icon} ${inst.name}</div>
+            <p class="text-[11px] text-rose-300">정말 이 아이템을 버리시겠습니까? 버린 아이템은 사라집니다.</p>
+          </div>`,
+          [
+            {
+              label: '🗑️ 버리기 확정',
+              style: 'bg-rose-600 hover:bg-rose-500 text-white font-black',
+              onClick: () => doDiscard(1)
+            },
+            {
+              label: '취소',
+              style: 'bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold',
+              onClick: () => closeModal('confirm-modal')
+            }
+          ]
+        );
+      }
+    }
+
+    function openRelicItemBox(source, idx) {
+      const container = source === 'STORAGE' ? state.storage : state.backpack;
+      const inst = container[idx];
+      if (!inst || inst.name !== '랜덤 전설 아이템 상자') return;
+
+      const candidates = ['티타늄 합금', 'SCAR-L', '케블라 파워 헬멧', '케블라 파워 흉갑', '케블라 파워 각반'];
+      const picked = candidates[Math.floor(Math.random() * candidates.length)];
+      const pInfo = ITEM_DB[picked];
+      const rMeta = RARITY_META[pInfo.rarity];
+
+      container.splice(idx, 1);
+      const maxBag = getMaxBackpackSlots();
+      const bagRes = addItemCountToContainer(state.backpack, maxBag, picked, 1);
+      let destNote = '휴대 배낭에 보관되었습니다.';
+      if (bagRes.added <= 0) {
+        addItemCountToContainer(state.storage, state.storageCapacity, picked, 1);
+        destNote = '가방이 가득 차 안전 창고로 이동되었습니다.';
+      }
+
+      closeModal('item-detail-modal');
+      if (!document.getElementById('quick-bag-modal').classList.contains('hidden')) renderQuickBagModalBody();
+      addLog(`🎁 [랜덤 전설 아이템 상자]에서 [${picked}]을(를) 획득했습니다!`, 'event');
+      flushSaveNow();
+      renderAll();
+
+      openConfirmModal(
+        '🎁 랜덤 전설 아이템 상자 개봉!',
+        `<div class="p-3.5 rounded-xl border-2 ${rMeta.border} ${rMeta.cardBg} space-y-1.5">
+          <div class="text-xs text-amber-300 font-bold">전설 등급 보급품을 획득했습니다! (각 20% 확률)</div>
+          <div class="text-base font-black ${rMeta.text}">${pInfo.icon} ${picked}</div>
+          <p class="text-[11px] text-slate-300">${pInfo.desc}</p>
+          <div class="text-[10px] text-cyan-300 font-bold pt-1">📦 ${destNote}</div>
+        </div>`,
+        [
+          {
+            label: '확인',
+            style: 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black',
+            onClick: () => closeModal('confirm-modal')
+          }
+        ]
+      );
     }
 
     function equipItemFromBag(bagIdx) {
@@ -3274,14 +3552,20 @@
           if (state.craftFilter === 'CONSUMABLE') return r.cat === 'CONSUMABLE' || r.cat === 'AMMO';
           return r.cat === state.craftFilter;
         });
-        const list = state.craftFilter === 'ALL'
-          ? [...filteredList].sort((a, b) => {
-              const aLocked = state.level < (a.unlockLv || 1) ? 1 : 0;
-              const bLocked = state.level < (b.unlockLv || 1) ? 1 : 0;
-              if (aLocked !== bLocked) return aLocked - bLocked;
-              return (catOrderMap[a.cat] || 99) - (catOrderMap[b.cat] || 99);
-            })
-          : filteredList;
+        const list = [...filteredList].sort((a, b) => {
+          const aUnlocked = state.level >= (a.unlockLv || 1);
+          const bUnlocked = state.level >= (b.unlockLv || 1);
+          const aCanCraft = aUnlocked && Object.entries(a.materials).every(([m, req]) => getTotalOwnedMaterial(m) >= req) ? 0 : 1;
+          const bCanCraft = bUnlocked && Object.entries(b.materials).every(([m, req]) => getTotalOwnedMaterial(m) >= req) ? 0 : 1;
+          if (aCanCraft !== bCanCraft) return aCanCraft - bCanCraft;
+          const aLocked = aUnlocked ? 0 : 1;
+          const bLocked = bUnlocked ? 0 : 1;
+          if (aLocked !== bLocked) return aLocked - bLocked;
+          if (state.craftFilter === 'ALL') {
+            return (catOrderMap[a.cat] || 99) - (catOrderMap[b.cat] || 99);
+          }
+          return 0;
+        });
 
         subContentHtml = `
           <div class="flex gap-1 overflow-x-auto pb-1">
@@ -4177,16 +4461,19 @@
 
       const fieldCatOrderMap = { CONSUMABLE: 1, AMMO: 1, MATERIAL: 2, WEAPON: 3, ARMOR: 4, BACKPACK: 5, REPAIR_KIT: 6 };
       const sorted = [...filtered].sort((a, b) => {
-        const aLocked = state.level < (a.unlockLv || 1) ? 1 : 0;
-        const bLocked = state.level < (b.unlockLv || 1) ? 1 : 0;
+        const aUnlocked = state.level >= (a.unlockLv || 1);
+        const bUnlocked = state.level >= (b.unlockLv || 1);
+        const aCanCraft = aUnlocked && Object.entries(a.materials).every(([m, req]) => countItemInBackpack(m) >= req) ? 0 : 1;
+        const bCanCraft = bUnlocked && Object.entries(b.materials).every(([m, req]) => countItemInBackpack(m) >= req) ? 0 : 1;
+        if (aCanCraft !== bCanCraft) return aCanCraft - bCanCraft;
+        const aLocked = aUnlocked ? 0 : 1;
+        const bLocked = bUnlocked ? 0 : 1;
         if (aLocked !== bLocked) return aLocked - bLocked;
         if (state.fieldCraftFilter === 'ALL') {
           const catDiff = (fieldCatOrderMap[a.cat] || 99) - (fieldCatOrderMap[b.cat] || 99);
           if (catDiff !== 0) return catDiff;
         }
-        const aOk = Object.entries(a.materials).every(([m, req]) => countItemInBackpack(m) >= req) ? 0 : 1;
-        const bOk = Object.entries(b.materials).every(([m, req]) => countItemInBackpack(m) >= req) ? 0 : 1;
-        return aOk - bOk;
+        return 0;
       });
 
       body.innerHTML = `
@@ -5259,6 +5546,12 @@
         } else if (n.type === 'TREASURE') {
           pinBg = 'bg-yellow-950 border-yellow-400 text-yellow-200';
           icon = '💰';
+        } else if (n.id === 'abandoned_mine') {
+          pinBg = 'bg-slate-900 border-stone-400 text-stone-300';
+          icon = '⛏️';
+        } else if (n.id === 'abandoned_hospital') {
+          pinBg = 'bg-rose-950 border-rose-400 text-rose-200';
+          icon = '🏥';
         } else if (n.danger === 2) {
           pinBg = 'bg-slate-900 border-amber-400 text-amber-300';
           icon = '🛣️';
@@ -5291,7 +5584,8 @@
           <div onclick="selectMapNode('${n.id}')" style="left: ${n.x}px; top: ${n.y}px; transform: translate(-50%, -50%);"
                class="absolute cursor-pointer select-none group z-10">
             ${(isSelected || (n.type === 'SIGNAL' && !isExpiredSignal)) ? `<div class="w-16 h-16 rounded-full border-2 ${n.type === 'SIGNAL' ? 'border-rose-400' : 'border-amber-400'} absolute left-1/2 top-1/2 animate-radar pointer-events-none"></div>` : ''}
-            <div class="flex flex-col items-center">
+            <div class="flex flex-col items-center relative">
+              ${n.hasBoss ? `<span class="absolute -top-2.5 -left-3 px-1.5 py-0.2 rounded bg-rose-600 text-white font-mono-num text-[9px] font-black shadow border border-rose-300 z-20">[BOSS]</span>` : ''}
               <div class="w-12 h-12 rounded-2xl border-2 ${pinBg} ${isSelected ? 'ring-4 ring-amber-400/50 scale-110' : ''} flex items-center justify-center text-xl shadow-xl transition">
                 ${icon}
               </div>
@@ -5423,7 +5717,7 @@
               <path d="M 0 650 Q 260 610 525 650 T 1050 610" fill="none" stroke="rgba(16, 185, 129, 0.12)" stroke-width="24" stroke-linecap="round"/>
               <ellipse cx="525" cy="420" rx="285" ry="215" fill="none" stroke="rgba(148, 163, 184, 0.16)" stroke-width="4" stroke-dasharray="10 10"/>
               <!-- 거점 도시에서 감시탑 및 파밍지로 뻗어나가는 연결 도로 -->
-              <path d="M 600 470 L 600 270 M 600 470 L 340 635 M 600 470 L 910 650 M 600 270 L 210 185 M 600 270 L 990 155" fill="none" stroke="rgba(148, 163, 184, 0.24)" stroke-width="5" stroke-dasharray="10 8"/>
+              <path d="M 600 470 L 600 270 M 600 470 L 310 610 M 600 470 L 520 710 M 600 470 L 910 650 M 600 270 L 210 185 M 600 270 L 785 145 M 600 270 L 990 235" fill="none" stroke="rgba(148, 163, 184, 0.24)" stroke-width="5" stroke-dasharray="10 8"/>
               <!-- 중앙 제9격리도시 안전 반경 -->
               <circle cx="600" cy="470" r="115" fill="rgba(34, 211, 238, 0.06)" stroke="rgba(34, 211, 238, 0.32)" stroke-width="2" stroke-dasharray="6 6"/>
               <!-- 북동쪽 심층 오염 경계 -->
@@ -5524,6 +5818,8 @@
 
           if (targetId === 'CITY_HUB') {
             state.bunkerUnlocked = false;
+            state.hospitalExploreCount = 0;
+            state.hospitalRadImmune = false;
             state.activeNavTab = 'HIDEOUT';
             state.farmingSubView = 'MAP';
             addLog('🏙️ 제9격리도시에 무사히 귀환했습니다! 방사능 수치는 유지되니 해독제·샤워장으로 관리하세요.', 'success');
@@ -5610,11 +5906,14 @@
       const maxBag = getMaxBackpackSlots();
       container.innerHTML = `
         <div class="p-3 space-y-3 pb-6">
-          <div class="rounded-2xl overflow-hidden border ${zone.type === 'DUNGEON' ? 'border-amber-500/60' : 'border-slate-800'} bg-slate-950 p-3.5 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-500/40">
-                ${'💀'.repeat(zone.danger)} 위험도 Lv.${zone.danger}
-              </span>
+          <div class="rounded-2xl overflow-hidden border ${zone.type === 'DUNGEON' || zone.hasBoss ? 'border-rose-500/70' : 'border-slate-800'} bg-slate-950 p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5">
+                ${zone.hasBoss ? `<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-mono-num text-[10px] font-black animate-pulse">[BOSS] 주의</span>` : ''}
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-500/40">
+                  ${'💀'.repeat(Math.max(1, Math.floor(zone.danger)))} 위험도 Lv.${zone.danger}
+                </span>
+              </div>
               <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-lime-950 text-lime-300 border border-lime-500/40">
                 ☢️ 수색당 오염 +${zone.radPerTurn || 2}%
               </span>
@@ -5668,12 +5967,16 @@
       }
 
       state.energy -= scavengeEnCost;
-      const rawRadGain = zone.radPerTurn || 2;
-      const radProt = calcPlayerRadiationProtection();
-      const actualRadGain = Math.max(0, rawRadGain - radProt);
-      state.radiation = Math.min(100, state.radiation + actualRadGain);
-      if (radProt > 0) {
-        addLog(`🛡️ 방어구 방사능 보호(${radProt} 감소) 적용: 오염 +${actualRadGain}% (기본 +${rawRadGain}%)`, 'info');
+      if (state.hospitalRadImmune) {
+        addLog('🛡️ [소독실 오염 면역] 효과로 탐색 중 방사능 수치가 상승하지 않았습니다!', 'info');
+      } else {
+        const rawRadGain = zone.radPerTurn || 2;
+        const radProt = calcPlayerRadiationProtection();
+        const actualRadGain = Math.max(0, rawRadGain - radProt);
+        state.radiation = Math.min(100, state.radiation + actualRadGain);
+        if (radProt > 0) {
+          addLog(`🛡️ 방어구 방사능 보호(${radProt} 감소) 적용: 오염 +${actualRadGain}% (기본 +${rawRadGain}%)`, 'info');
+        }
       }
       if (state.radiation >= 100 && Math.random() < 0.01) {
         handlePlayerCollapse('방사능 100% 치명 디버프(1% 즉사 판정)로 즉시 쓰러졌습니다!');
@@ -5707,8 +6010,18 @@
     }
 
     function rollEnemySpawnInstance(template) {
+      const isLv4Bunker = state?.location === 'military_bunker';
+      const lv4HpMult = (isLv4Bunker && template.id !== 'juggernaut_boss') ? 1.5 : 1.0;
+      const lv4AtkMult = (isLv4Bunker && template.id !== 'juggernaut_boss') ? 1.2 : 1.0;
+      const scaledMaxHp = Math.round(template.maxHp * lv4HpMult);
+      const scaledAtk = [
+        Math.round(template.atk[0] * lv4AtkMult),
+        Math.round(template.atk[1] * lv4AtkMult)
+      ];
       const inst = {
         ...template,
+        maxHp: scaledMaxHp,
+        atk: scaledAtk,
         packCount: 1,
         packDmgMult: 1.0,
         dropRate: typeof template.dropRate === 'number' ? template.dropRate : 0.30
@@ -5727,7 +6040,7 @@
         inst.packCount = chosen.count;
         inst.packDmgMult = chosen.dmgMult;
         inst.dropRate = chosen.dropRate;
-        inst.maxHp = template.maxHp * chosen.count;
+        inst.maxHp = scaledMaxHp * chosen.count;
         inst.exp = template.exp * chosen.count;
         if (chosen.count > 1) {
           inst.name = `${template.name} (${chosen.count}마리 무리)`;
@@ -5740,6 +6053,25 @@
       const mobChance = (zone.danger === 1) ? 0.40 : 0.60; // 1레벨 파밍지 40%, 그 외 60%
       const eventChance = 0.10; // 특수 이벤트 발생 확률 10% (나머지 30% 상자 발견)
       const roll = Math.random();
+
+      const isHospital = zone.id === 'abandoned_hospital';
+      if (isHospital) {
+        state.hospitalExploreCount = (state.hospitalExploreCount || 0) + 1;
+        if (state.hospitalExploreCount >= 41) {
+          state.hospitalExploreCount = 0;
+          const bossTpl = ENEMY_DB.hospital_director_boss;
+          const spawnedBoss = rollEnemySpawnInstance(bossTpl);
+          state.pendingEncounterEnemy = spawnedBoss;
+          addLog('🚨 경고: 폐병원 41번째 연속 탐색 도달! [병원장 (BOSS)]이 모습을 드러냈습니다!', 'danger');
+          showPassiveEncounterPopup(spawnedBoss);
+          return;
+        }
+        // 10% 확률로 폐병원 전용 소독실 이벤트 등장
+        if (Math.random() < 0.10) {
+          showHospitalDisinfectionEvent();
+          return;
+        }
+      }
 
       if (roll < mobChance && zone.enemies && zone.enemies.length > 0) {
         const isMilitaryBunker = zone.id === 'military_bunker';
@@ -5756,8 +6088,8 @@
 
         if (!template) {
           const eligibleEnemies = isMilitaryBunker
-            ? zone.enemies
-            : zone.enemies.filter(id => id !== 'juggernaut_boss');
+            ? zone.enemies.filter(id => id !== 'hospital_director_boss')
+            : zone.enemies.filter(id => id !== 'juggernaut_boss' && id !== 'hospital_director_boss');
           const poolIds = eligibleEnemies.length > 0 ? eligibleEnemies : ['wandering_infected'];
           const enemyId = poolIds[Math.floor(Math.random() * poolIds.length)];
           template = ENEMY_DB[enemyId] || ENEMY_DB.wandering_infected;
@@ -5791,6 +6123,48 @@
 
       const chestType = rollChestCategory();
       showChestFoundPopup(chestType, zone);
+    }
+
+    function showHospitalDisinfectionEvent() {
+      const waterCount = countItemInBackpack('생수');
+      const canUse = waterCount >= 3;
+      document.getElementById('scavenge-modal-header').textContent = '🚿 폐병원 특수 구역 // 소독실';
+      document.getElementById('scavenge-modal-tag').textContent = 'HOSPITAL EVENT';
+      document.getElementById('scavenge-modal-body').innerHTML = `
+        <div class="p-3.5 rounded-xl bg-slate-950 border border-cyan-500/50 space-y-1.5">
+          <div class="text-sm font-black text-cyan-300">자동 살균 소독실 발견</div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">
+            아직 전력이 남아있는 응급 제독 샤워실입니다. <strong>생수 3개</strong>를 투입해 가동하면 현재 누적된 모든 방사능 오염을 제거하고,
+            <strong>다음 몬스터와 전투를 벌이기 전까지 탐색으로 인한 방사능 증가 면역</strong> 효과를 얻습니다.
+          </p>
+          <div class="text-[10px] font-mono-num text-cyan-200">가방 내 생수 보유량: ${waterCount} / 3개</div>
+        </div>
+        <div class="space-y-1.5">
+          <button id="disinfect-use-btn" ${!canUse ? 'disabled' : ''} class="w-full p-2.5 rounded-xl text-left text-xs font-bold transition ${
+            canUse
+              ? 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black'
+              : 'bg-slate-950 border border-slate-800 text-slate-600 cursor-not-allowed'
+          }">💧 [생수 3개]를 사용하여 오염 전량 제거 & 다음 전투 전까지 오염 면역</button>
+          <button onclick="closeModal('scavenge-modal'); renderAll()" class="w-full p-2.5 rounded-xl text-left text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">그냥 지나친다</button>
+        </div>
+      `;
+      const btn = document.getElementById('disinfect-use-btn');
+      if (btn && canUse) {
+        btn.onclick = () => {
+          consumeItemFromContainer(state.backpack, '생수', 3);
+          state.radiation = 0;
+          state.hospitalRadImmune = true;
+          gainExp(20);
+          const msg = '🚿 소독실을 가동해 방사능 오염을 0%로 완전히 제거하고, 다음 몬스터 전투 전까지 [오염 면역] 효과를 부여받았습니다!';
+          addLog(msg, 'event');
+          document.getElementById('scavenge-modal-body').innerHTML = `
+            <div class="p-3.5 rounded-xl bg-slate-950 border border-emerald-500/40 text-xs text-emerald-200 leading-relaxed">${msg}</div>
+            <button onclick="closeModal('scavenge-modal'); renderAll()" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">확인</button>
+          `;
+          renderHUD();
+        };
+      }
+      openModal('scavenge-modal');
     }
 
     function rollChestCategory() {
@@ -5843,12 +6217,20 @@
       const danger = zone.danger || 1;
 
       let pool = [];
-      if (chestType === 'MATERIAL_CHEST') {
-        pool = danger === 1
-          ? ['소나무 통나무', '소나무 통나무', '식물 섬유', '식물 섬유', '철광석', '철광석', '고철', '고철', '소나무 판자', '생수']
-          : danger === 2
-            ? ['철광석', '철광석', '고철', '고철', '소나무 통나무', '식물 섬유', '고무 부품', '구리 배선', '철 주괴', '간이 수리 키트', '생수']
-            : ['철광석', '고철', '철 주괴', '강철판', '전자회로 기판', '티타늄 합금', '벙커 보안 키카드'];
+      if (zoneId === 'abandoned_hospital') {
+        pool = chestType === 'MILITARY_CHEST'
+          ? ['구급상자', '방사능 해독제', '방사능 주사기', '에너지 드링크', '군용 정밀 수리 키트', '전술 방탄복']
+          : ['구급상자', '구급상자', '방사능 해독제', '방사능 해독제', '방사능 주사기', '에너지 드링크', '붕대', '생수'];
+      } else if (chestType === 'MATERIAL_CHEST') {
+        if (zoneId === 'abandoned_mine') {
+          pool = ['철광석', '철광석', '철광석', '철광석', '고철', '고철', '철 주괴', '소나무 통나무', '생수'];
+        } else if (danger === 1) {
+          pool = ['소나무 통나무', '소나무 통나무', '소나무 통나무', '식물 섬유', '식물 섬유', '식물 섬유', '소나무 판자', '두꺼운 천', '철광석', '고철', '생수'];
+        } else if (danger === 2) {
+          pool = ['철광석', '철광석', '고철', '고철', '소나무 통나무', '식물 섬유', '고무 부품', '구리 배선', '철 주괴', '간이 수리 키트', '생수'];
+        } else {
+          pool = ['철광석', '고철', '철 주괴', '강철판', '전자회로 기판', '티타늄 합금', '벙커 보안 키카드'];
+        }
       } else if (chestType === 'MEDICAL_CHEST') {
         pool = danger <= 2
           ? ['붕대', '생수', '생수', '통조림', '당근 스튜', '구급상자', '에너지 드링크']
@@ -6013,6 +6395,65 @@
       const pMult = enemy.packDmgMult || 1.0;
       const radTag = enemy.radOnHit ? ` (적중 시 방사능 +${enemy.radOnHit}%)` : '';
       const r = Math.random() * 100;
+
+      if (enemy.id === 'juggernaut_boss') {
+        if (r < 35) {
+          return { type: 'GROUND_SHATTER', dmg: 30, label: '🌋 [특수 스킬: 지반 무너뜨리기] 고정 피해 30 + 다음 2턴 회피 불가!' };
+        }
+        if (r < 55) {
+          const dmg = Math.round(enemy.atk[1] * 1.5 * pMult);
+          return { type: 'HEAVY', dmg, label: '⚠️ [강공격 예고] 거대한 주먹으로 지면을 강타하려 합니다!' };
+        }
+        const baseD = Math.floor(enemy.atk[0] + Math.random() * (enemy.atk[1] - enemy.atk[0] + 1));
+        return { type: 'NORMAL', dmg: Math.round(baseD * pMult), label: '🗡️ [일반 공격] 육중한 돌진을 준비합니다.' };
+      }
+
+      if (enemy.id === 'patient_infected') {
+        if (r < 28) {
+          return { type: 'VOMIT', radAmount: 12, label: '🤮 [특수 스킬: 토하기] 피해 0 · 회피 실패 시 오염 +12%!' };
+        }
+        if (r < 42) {
+          return { type: 'WAIT', label: '💤 [숨고르기] 비틀거리며 거리를 잽니다.' };
+        }
+        const baseD = Math.floor(enemy.atk[0] + Math.random() * (enemy.atk[1] - enemy.atk[0] + 1));
+        return { type: 'NORMAL', dmg: Math.round(baseD * pMult), label: `🗡️ [일반 공격] 감염된 손톱으로 할퀴려 합니다.${radTag}` };
+      }
+
+      if (enemy.id === 'infected_nurse') {
+        if (r < 35) {
+          const baseD = Math.floor(enemy.atk[0] + Math.random() * (enemy.atk[1] - enemy.atk[0] + 1));
+          return { type: 'SHARP_SYRINGE', dmg: Math.round(baseD * 2), label: '💉 [특수 스킬: 날카로운 주사기] 2배 피해 + 출혈 부여!' };
+        }
+        const baseD = Math.floor(enemy.atk[0] + Math.random() * (enemy.atk[1] - enemy.atk[0] + 1));
+        return { type: 'NORMAL', dmg: baseD, label: '🗡️ [일반 공격] 오염된 메스를 휘두릅니다.' };
+      }
+
+      if (enemy.id === 'bloody_doctor') {
+        if (r < 32) {
+          return { type: 'GIVE_DISEASE_AND_CURE', healHp: 30, radAdd: 30, label: '🧪 [특수 스킬: 병주고 약주기] 체력 +30 회복 & 오염 +30% (오염 100% 시 즉사)!' };
+        }
+        if (r < 55 && enemy.hp < enemy.maxHp) {
+          return { type: 'SELF_DIAGNOSIS', healSelf: 70, label: '🩺 [특수 스킬: 자가진단] 자신의 체력을 +70 회복하려 합니다!' };
+        }
+        return { type: 'NORMAL', dmg: enemy.atk[0], label: '🗡️ [일반 공격] 수술용 톱을 겨눕니다.' };
+      }
+
+      if (enemy.id === 'hospital_director_boss') {
+        if (r < 22) {
+          return { type: 'VOMIT', radAmount: 18, label: '🤮 [강화 스킬: 독성 토하기 1.5x] 회피 실패 시 오염 +18%!' };
+        }
+        if (r < 44) {
+          return { type: 'SHARP_SYRINGE', dmg: Math.round(enemy.atk[0] * 3), label: '💉 [강화 스킬: 특대 주사기 1.5x] 치명 피해 + 출혈 부여!' };
+        }
+        if (r < 64) {
+          return { type: 'GIVE_DISEASE_AND_CURE', healHp: 45, radAdd: 45, label: '🧪 [강화 스킬: 병주고 약주기 1.5x] 체력 +45 & 오염 +45% (오염 100% 시 즉사)!' };
+        }
+        if (r < 80 && enemy.hp < enemy.maxHp) {
+          return { type: 'SELF_DIAGNOSIS', healSelf: 105, label: '🩺 [강화 스킬: 자가진단 1.5x] 자신의 체력을 +105 회복하려 합니다!' };
+        }
+        return { type: 'NORMAL', dmg: enemy.atk[0], label: '🗡️ [일반 공격] 병원장의 강타 공격이 다가옵니다. (오염 +5%)' };
+      }
+
       if (enemy.tier === 'ELITE') {
         if (r < 20) {
           const dmg = Math.round(enemy.atk[1] * 1.65 * pMult);
@@ -6046,6 +6487,10 @@
 
     function startCombat(template, playerFirst = false, enemyAmbush = false) {
       const enemy = { ...template, hp: template.maxHp, charged: false };
+      if (state.hospitalRadImmune) {
+        state.hospitalRadImmune = false;
+        addLog('🛡️ 몬스터와 조우하여 [소독실 오염 면역] 효과가 해제되었습니다.', 'info');
+      }
 
       state.activeNavTab = 'FARMING';
       state.farmingSubView = 'COMBAT';
@@ -6053,6 +6498,7 @@
         enemy,
         intent: rollEnemyIntent(enemy),
         turn: 1,
+        dodgeLockedTurns: 0,
         fx: null,
         subPanel: null,
         logs: [
@@ -6078,6 +6524,10 @@
         if (enemy.radOnHit) {
           state.radiation = Math.min(100, state.radiation + enemy.radOnHit);
           radAddMsg = ` (방사능 +${enemy.radOnHit}%)`;
+        }
+        if (enemy.id === 'infected_nurse') {
+          state.playerBleeding = true;
+          radAddMsg += ' · 🩸 [출혈] 부여 (붕대/구급상자로 해제)';
         }
 
         addLog(`🔥 [${enemy.name}]의 기습 공격! 방어력 ${def} 차감 후 체력 -${taken} 피해!${radAddMsg}`, 'danger');
@@ -6177,6 +6627,11 @@
           return;
         }
       } else if (actionType === 'DODGE') {
+        if ((state.combat.dodgeLockedTurns || 0) > 0) {
+          addLog(`🚫 지반 붕괴 여파로 앞으로 ${state.combat.dodgeLockedTurns}턴 동안 회피를 사용할 수 없습니다!`, 'warn');
+          renderAll();
+          return;
+        }
         isDodging = true;
         addLog('💨 자세를 낮추고 회피 기동 태세에 들어갑니다!', 'info');
       } else if (actionType === 'ESCAPE') {
@@ -6220,10 +6675,48 @@
         enemy.hp = Math.min(enemy.maxHp, enemy.hp + healAmt);
         addLog(`💚 [${enemy.name}]이(가) 변이 재생 스킬로 체력을 +${healAmt} 회복했습니다!`, 'warn');
         state.combat.fx = null;
+      } else if (intent.type === 'SELF_DIAGNOSIS') {
+        const healAmt = intent.healSelf || 70;
+        enemy.hp = Math.min(enemy.maxHp, enemy.hp + healAmt);
+        addLog(`🩺 [${enemy.name}]이(가) [자가진단]으로 체력을 +${healAmt} 회복했습니다!`, 'warn');
+        state.combat.fx = null;
       } else if (intent.type === 'CHARGE') {
         enemy.charged = true;
         addLog(`⚡ [${enemy.name}]이(가) 에너지를 폭주시켰습니다! 다음 공격 위력이 1.5배 증가합니다!`, 'danger');
         state.combat.fx = null;
+      } else if (intent.type === 'GROUND_SHATTER') {
+        const fixedDmg = intent.dmg || 30;
+        state.hp = Math.max(0, state.hp - fixedDmg);
+        state.combat.dodgeLockedTurns = 2;
+        addLog(`🌋 [${enemy.name}]의 [지반 무너뜨리기]! 고정 피해 -${fixedDmg} 및 다음 2턴간 회피 사용 불가!`, 'danger');
+        state.combat.fx = { type: 'ENEMY_HIT', dmgText: `지반붕괴 -${fixedDmg}`, isCrit: true };
+        if (state.hp <= 0) {
+          handlePlayerCollapse(`[${enemy.name}]의 지반 무너뜨리기에 휩쓸려 쓰러졌습니다!`);
+          return;
+        }
+      } else if (intent.type === 'VOMIT') {
+        if (isDodging && Math.random() < getCombatDodgeChance()) {
+          addLog(`✨ 회피 성공! [${enemy.name}]의 [토하기] 오염 분출을 피해냈습니다!`, 'success');
+          state.combat.fx = { type: 'DODGE', dmgText: '회피 성공!', isCrit: false };
+        } else {
+          const radAdd = intent.radAmount || 12;
+          state.radiation = Math.min(100, state.radiation + radAdd);
+          addLog(`🤮 [${enemy.name}]의 [토하기]에 노출되어 방사능 오염 수치가 +${radAdd}% 상승했습니다!`, 'danger');
+          state.combat.fx = { type: 'ENEMY_HIT', dmgText: `오염 +${radAdd}%`, isCrit: false };
+        }
+      } else if (intent.type === 'GIVE_DISEASE_AND_CURE') {
+        const healPlayer = intent.healHp || 30;
+        const radAdd = intent.radAdd || 30;
+        if (state.radiation >= 100) {
+          state.hp = 0;
+          addLog(`☠️ [${enemy.name}]의 [병주고 약주기]! 이미 방사능 오염 수치가 100% 이상인 상태에서 투약받아 즉사했습니다!`, 'danger');
+          handlePlayerCollapse(`[${enemy.name}]의 병주고 약주기(오염 100% 이상 즉사 판정)로 쓰러졌습니다!`);
+          return;
+        }
+        state.hp = Math.min(getMaxHp(), state.hp + healPlayer);
+        state.radiation = Math.min(100, state.radiation + radAdd);
+        addLog(`🧪 [${enemy.name}]의 [병주고 약주기]! 체력이 +${healPlayer} 회복되었으나 방사능 오염이 +${radAdd}% 상승했습니다!`, 'warn');
+        state.combat.fx = { type: 'ENEMY_HIT', dmgText: `HP+${healPlayer} / 오염+${radAdd}%`, isCrit: false };
       } else {
         enemy.charged = false;
         const baseRawDmg = Math.round((intent.dmg || enemy.atk[0]) * chargeMult);
@@ -6241,19 +6734,28 @@
 
           const radNote = radDebuff.incomingDmgMult > 1 ? ` · 방사능피해x${radDebuff.incomingDmgMult.toFixed(2)}` : '';
           let radHitNote = '';
-          if (enemy.radOnHit) {
-            state.radiation = Math.min(100, state.radiation + enemy.radOnHit);
-            radHitNote = ` · 방사능 +${enemy.radOnHit}%`;
+          const hitRad = enemy.radOnHit || (enemy.id === 'hospital_director_boss' ? 5 : 0);
+          if (hitRad > 0) {
+            state.radiation = Math.min(100, state.radiation + hitRad);
+            radHitNote = ` · 방사능 +${hitRad}%`;
+          }
+          if (intent.type === 'SHARP_SYRINGE') {
+            state.playerBleeding = true;
+            radHitNote += ' · 🩸 [출혈] 부여';
           }
           const mitText = isDodging ? ` (방어 ${def} + 회피경감 5${radNote}${radHitNote})` : ` (방어 ${def} 차감${radNote}${radHitNote})`;
           addLog(`💥 [${enemy.name}]의 공격에 ${finalDmg} 피해를 입었습니다!${mitText}`, 'danger');
-          state.combat.fx = { type: 'ENEMY_HIT', dmgText: `-${finalDmg}`, isCrit: intent.type === 'HEAVY' };
+          state.combat.fx = { type: 'ENEMY_HIT', dmgText: `-${finalDmg}`, isCrit: intent.type === 'HEAVY' || intent.type === 'SHARP_SYRINGE' };
 
           if (state.hp <= 0) {
             handlePlayerCollapse(`[${enemy.name}]과의 교전 중 치명상을 입고 쓰러졌습니다!`);
             return;
           }
         }
+      }
+
+      if ((state.combat.dodgeLockedTurns || 0) > 0 && intent.type !== 'GROUND_SHATTER') {
+        state.combat.dodgeLockedTurns = Math.max(0, state.combat.dodgeLockedTurns - 1);
       }
 
       // 방사능 100% 턴 종료 디버프: 매 턴 5 고정 피해 + 1% 즉사 확률
@@ -6267,6 +6769,15 @@
         if (Math.random() < radDebuff.instantKillChance) {
           state.hp = 0;
           handlePlayerCollapse('방사능 100% 디버프(1% 즉사 확률 발동)로 즉시 쓰러졌습니다!');
+          return;
+        }
+      }
+
+      if (state.playerBleeding) {
+        state.hp = Math.max(0, state.hp - 2);
+        addLog('🩸 출혈 지속 피해: 매 턴 체력 -2 피해를 입었습니다! (붕대 또는 구급상자로 지혈)', 'danger');
+        if (state.hp <= 0) {
+          handlePlayerCollapse('과다 출혈로 쓰러졌습니다!');
           return;
         }
       }
@@ -6374,6 +6885,36 @@
         }
       }
 
+      if (Array.isArray(enemy.guaranteedDrops)) {
+        enemy.guaranteedDrops.forEach(gd => {
+          const gRes = addLootToBagWithLog(gd.name, gd.qty || 1);
+          const gQty = Math.max(0, gRes?.added || 0);
+          if (gQty > 0) rewardsList.push({ name: gd.name, qty: gQty });
+        });
+      }
+
+      if (curZone && curZone.id === 'abandoned_hospital' && Math.random() < 0.40) {
+        const radRes = addLootToBagWithLog('방사능 해독제', 1);
+        const rQty = Math.max(0, radRes?.added || 0);
+        if (rQty > 0) rewardsList.push({ name: '방사능 해독제', qty: rQty });
+      }
+
+      if (enemy.id === 'hospital_director_boss') {
+        if (Math.random() < 0.50) {
+          const exElixir = addLootToBagWithLog('엘릭서', 1);
+          if ((exElixir?.added || 0) > 0) rewardsList.push({ name: '엘릭서', qty: 1 });
+        }
+        if (Math.random() < 0.10) {
+          const defibRes = addLootToBagWithLog('제세동기', 1);
+          if ((defibRes?.added || 0) > 0) rewardsList.push({ name: '제세동기', qty: 1 });
+        }
+      }
+
+      if (enemy.id === 'juggernaut_boss') {
+        const rBox = addLootToBagWithLog('랜덤 전설 아이템 상자', 1);
+        if ((rBox?.added || 0) > 0) rewardsList.push({ name: '랜덤 전설 아이템 상자', qty: 1 });
+      }
+
       const baseCredits = enemy.id === 'wandering_infected'
         ? 7
         : Math.max(5, Math.round((enemy.exp || 15) * (7 / 15)));
@@ -6443,6 +6984,39 @@
     }
 
     function handlePlayerCollapse(reason) {
+      // 가방에 [제세동기] 보유 시 사망하지 않고 즉시 자동 부활 후 제세동기 소멸
+      const defibIdx = Array.isArray(state.backpack)
+        ? state.backpack.findIndex(it => it && it.name === '제세동기')
+        : -1;
+      if (defibIdx >= 0) {
+        consumeItemFromContainer(state.backpack, '제세동기', 1);
+        const maxHp = getMaxHp();
+        state.hp = maxHp;
+        state.playerBleeding = false;
+        if (state.radiation >= 100) state.radiation = 90;
+        addLog(`💓 치명상을 입었으나 가방 속 [제세동기]가 자동 작동하여 즉시 부활했습니다! (체력 ${maxHp}/${maxHp} 회복 · 제세동기 소멸)`, 'event');
+        flushSaveNow();
+        renderAll();
+        openConfirmModal(
+          '💓 제세동기 자동 부활 작동!',
+          `<div class="p-3.5 rounded-xl bg-emerald-950/50 border-2 border-emerald-400 space-y-1.5">
+            <div class="text-sm font-black text-emerald-300">사망 직전 제세동기가 가동되었습니다!</div>
+            <p class="text-[11px] text-slate-200 leading-relaxed">가방에 보유 중이던 <strong>[제세동기]</strong>가 소모되면서 체력이 최대치로 회복되었으며 가방 속 전리품을 모두 지켜냈습니다.</p>
+          </div>`,
+          [
+            {
+              label: '생존 계속하기',
+              style: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black',
+              onClick: () => closeModal('confirm-modal')
+            }
+          ]
+        );
+        return;
+      }
+
+      state.playerBleeding = false;
+      state.hospitalExploreCount = 0;
+      state.hospitalRadImmune = false;
       const lostSlots = state.backpack.length;
       state.backpack = [];
       state.combat = null;
@@ -6644,10 +7218,17 @@
               <span>⚔️ 공격 (${wName})</span>
               <span class="text-[10px] font-mono-num opacity-90 mt-0.5">피해 ${atkRange[0]}~${atkRange[1]}${ammoStr}</span>
             </button>
-            <button onclick="playerCombatAction('DODGE')" class="p-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-[0.98] text-white font-black text-xs shadow-lg flex flex-col items-center justify-center">
-              <span>💨 회피 기동</span>
-              <span class="text-[10px] opacity-90 mt-0.5">회피 ${dodgePct}% · 실패 시 피해 -5 경감</span>
-            </button>
+            ${(state.combat.dodgeLockedTurns || 0) > 0 ? `
+              <button disabled class="p-2 rounded-xl bg-slate-900 border border-rose-500/40 text-rose-400 font-black text-xs cursor-not-allowed flex flex-col items-center justify-center">
+                <span>🚫 회피 불가 (${state.combat.dodgeLockedTurns}턴)</span>
+                <span class="text-[10px] opacity-85 mt-0.5">지반 붕괴 디버프 적용 중</span>
+              </button>
+            ` : `
+              <button onclick="playerCombatAction('DODGE')" class="p-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-[0.98] text-white font-black text-xs shadow-lg flex flex-col items-center justify-center">
+                <span>💨 회피 기동</span>
+                <span class="text-[10px] opacity-90 mt-0.5">회피 ${dodgePct}% · 실패 시 피해 -5 경감</span>
+              </button>
+            `}
             <button onclick="playerCombatAction('ESCAPE')" ${enemy.cannotEscape ? 'disabled' : ''} class="p-2 rounded-xl ${
               enemy.cannotEscape
                 ? 'bg-slate-900 border border-slate-800 text-slate-600 cursor-not-allowed'
@@ -7021,8 +7602,21 @@
 
     const PATCH_NOTES = [
       {
-        version: '2.1 패치',
+        version: '2.2 패치',
         tag: 'LATEST',
+        changes: [
+          '아이템 버리기 기능 추가 (가방·안전 창고에서 원하는 수량 버리기 가능)',
+          '제작·현장 제작 정렬 개선: 현재 재료를 보유해 즉시 제작 가능한 아이템이 최상단에 표시되도록 변경',
+          '1레벨 파밍지 분할: [소나무 외곽 숲](목재·섬유 특화)과 [버려진 광산](광석 특화)으로 분리',
+          '신규 아이템 [엘릭서](30레벨 해금) 및 사망 시 자동 부활 아이템 [제세동기](40레벨 해금) 추가',
+          '3.5레벨 파밍지 [폐병원] 추가 (전용 소독실 이벤트, 신규 몬스터 3종 및 보스 병원장 추가)',
+          '보스 구역 [BOSS] 경고 표시 추가, 4레벨 벙커 몬스터 상향 및 저거너트 스킬·랜덤 전설 상자 드랍 추가',
+          '전설 아이템 제작 해금 레벨 상향 (일반 전설 장비 40레벨, 전설 무기 45레벨)'
+        ]
+      },
+      {
+        version: '2.1 패치',
+        tag: 'PREVIOUS',
         changes: [
           '최대 기력 상한 120 상향 및 도시 내 기력 자연 회복 속도 2배 적용 (30초당 +1)',
           '파밍지 의료 상자 에너지 드링크 출현 추가 및 15% 추가 드랍 확률 적용',
